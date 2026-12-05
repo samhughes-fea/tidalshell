@@ -1,0 +1,34 @@
+__pycache__/
+.venv/
+*.pyc
+.tidalshell_cache/
+out/
+# run output of scripts/ and examples/ (decks, solver files, JSON, plots)
+runs/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+# downloaded solver / XFOIL binaries and conda environments (see README)
+tools/
+
+# Private input data (PRIVATE_DATA_DIR, PRIVATE_STANDARDS_DIR, PRIVATE_MATERIALS_DIR
+# default to these folders): never commit them
+private_data/
+private_standards/
+private_materials/
+
+# WISDEM run output (scripts/wisdem_check.py)
+outputs/
+
+# BECAS (DTU) is licensed under a signed agreement: its source, docs and any BECAS
+# input/output files must never be committed, anywhere in the tree
+**/BECAS*/
+**/*BECAS*.zip
+**/becas/
+**/becas_*/
+*.becas
+
+# report build output
+docs/report/build/
+docs/report/build.log

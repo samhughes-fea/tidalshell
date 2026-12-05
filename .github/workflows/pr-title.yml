@@ -1,0 +1,22 @@
+# Synced from the shared development standard 0.2.1. Edit it there, not here.
+name: pr-title
+
+# The PR title must be a Conventional Commit, the owner the only author, and the
+# PR carries one type label; the checks themselves are shared. Lines that agent
+# tooling adds to the PR body are removed first, which needs write access.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  conventional:
+    permissions:
+      contents: read
+      pull-requests: write # the strip-attribution job edits the PR body
+    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-pr-title.yml@b51de1884cb0a4e38f76bd9fa25de92a8ac3ad2a # pinned by the sync
+    with:
+      scopes: "cli aero blade wingbox structure kernel geometry composite mesh section loads openfast solvers strength export results reference core benchmarks suite"

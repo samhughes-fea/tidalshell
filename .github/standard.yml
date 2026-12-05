@@ -1,0 +1,46 @@
+# This repository's values for the shared development standard. It is not listed in
+# the guidelines repository's repos.yml; its thin files
+# (workflows, issue forms, the AGENTS.md and SECURITY.md blocks) are rendered from
+# this file. From a checkout of repository-guidelines beside this one:
+#   python scripts/render.py --values ../tidalshell/.github/standard.yml --target ../tidalshell
+# https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/repo-profile.md
+repo: tidalshell
+owner: samhughes-fea
+private: false # public: codeql.yml and private-words.yml are rendered
+profile: python-package # type: orchestrator (SCOPE.md)
+package: tidalshell
+version-file: src/__init__.py # the package folder is src/ itself (package-dir)
+python: ["3.11", "3.12"]
+pypi: false
+docs-site: false # no docs site yet
+plan-doc: docs/status.md
+scopes: # commit scopes and area labels
+  cli: Command line, composition root, parameters and factories (cli.py, app.py, params.py)
+  aero: XFOIL, polars and the BEM hand-off (aero/)
+  blade: Blade domain adapter onto the structure model (blade/)
+  wingbox: Wing-box domain adapter (wingbox/)
+  structure: Domain-free thin-walled structure model (structure/)
+  kernel: Implicit kernel, SDF leaves and the feature DAG (kernel/)
+  geometry: Adapter to implicit-geometry-kernel (geometry/)
+  composite: Materials, laminates and their assignment (composite/)
+  mesh: Shell mesh quality, material axes and edge helpers (mesh/)
+  section: Section properties and beam cross-checks (section/)
+  loads: Load cases, design load cases and envelopes (loads/)
+  openfast: OpenFAST as an external load solver (openfast/)
+  solvers: Solver runners and adapters for Nastran, MYSTRAN, CalculiX and Abaqus (solvers/)
+  strength: Ply stress recovery and failure criteria (strength/)
+  export: Nastran bulk data and the sidecar JSON (export/)
+  results: Result records, gates and reports data (results/)
+  reference: Blades from windIO layers (reference/, io/)
+  core: Value types, spanwise laws, interfaces and errors (core/)
+  benchmarks: The benchmark matrix and its scripts (scripts/)
+  suite: Tool pins, the registry and boundaries (suite_manifest.toml, repos.toml)
+tests:
+  system-packages: [libgeos-dev, libglu1-mesa]
+  # The geometry kernel is a submodule, pinned past its last release (docs/setup.md).
+  setup: |
+    git submodule update --init --depth 1 external/implicit-geometry-kernel
+    pip install -e external/implicit-geometry-kernel "shapely==2.2.0"
+  install: pip install -e ".[dev,suite,windio]"
+  # The shell solver adapters need the suite extra (shell-fem and its laminates).
+  core-install-skip: [tidalshell.solvers.shell]

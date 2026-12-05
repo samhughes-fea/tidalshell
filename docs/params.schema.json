@@ -1,0 +1,797 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ModelParams",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "blade": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "span": {
+          "type": "number"
+        },
+        "hub_radius": {
+          "type": "number"
+        },
+        "chord": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "z": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "kind": {
+                  "enum": [
+                    "pchip",
+                    "linear"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "twist_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "z": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "kind": {
+                  "enum": [
+                    "pchip",
+                    "linear"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "thickness_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "z": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "kind": {
+                  "enum": [
+                    "pchip",
+                    "linear"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "pitch_axis": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "z": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "kind": {
+                  "enum": [
+                    "pchip",
+                    "linear"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "te_thickness": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "z": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "kind": {
+                  "enum": [
+                    "pchip",
+                    "linear"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "root_cylinder_end": {
+          "type": "number"
+        },
+        "transition_end": {
+          "type": "number"
+        },
+        "cst_upper": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "cst_lower": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "n_airfoil_points": {
+          "type": "integer"
+        }
+      }
+    },
+    "structure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "skin_layup": {
+          "type": "string"
+        },
+        "caps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "side": {
+                "type": "string"
+              },
+              "center": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "z": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "values": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "kind": {
+                        "enum": [
+                          "pchip",
+                          "linear"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "width": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "z": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "values": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "kind": {
+                        "enum": [
+                          "pchip",
+                          "linear"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "layup": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "webs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "position": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "z": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "values": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "kind": {
+                        "enum": [
+                          "pchip",
+                          "linear"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "layup": {
+                "type": "string"
+              },
+              "junction": {
+                "type": "string"
+              },
+              "tilt_deg": {
+                "type": "number"
+              },
+              "z_start": {
+                "type": "number"
+              },
+              "z_end": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "stringers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "side": {
+                "type": "string"
+              },
+              "position": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "z": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "values": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "kind": {
+                        "enum": [
+                          "pchip",
+                          "linear"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "height": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "z": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "values": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "kind": {
+                        "enum": [
+                          "pchip",
+                          "linear"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "layup": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "ribs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "z": {
+                "type": "number"
+              },
+              "layup": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "bond": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "te_width": {
+              "type": "number"
+            },
+            "web_fillet": {
+              "type": "number"
+            },
+            "layup": {
+              "type": "string"
+            }
+          }
+        },
+        "core": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "material": {
+              "type": "string"
+            }
+          }
+        },
+        "ramp_ratio": {
+          "type": "number"
+        },
+        "wall_reference": {
+          "type": "string"
+        },
+        "web_junction": {
+          "type": "string"
+        },
+        "fill": {
+          "type": "string"
+        }
+      }
+    },
+    "materials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "e1": {
+            "type": "number"
+          },
+          "e2": {
+            "type": "number"
+          },
+          "nu12": {
+            "type": "number"
+          },
+          "g12": {
+            "type": "number"
+          },
+          "rho": {
+            "type": "number"
+          },
+          "g1z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "g2z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "xt": {
+            "type": "number"
+          },
+          "xc": {
+            "type": "number"
+          },
+          "yt": {
+            "type": "number"
+          },
+          "yc": {
+            "type": "number"
+          },
+          "s": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "layups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "material": {
+                  "type": "string"
+                },
+                "thickness": {
+                  "type": "number"
+                },
+                "angle": {
+                  "type": "number"
+                },
+                "n_start": {
+                  "type": "integer"
+                },
+                "z_start": {
+                  "type": "number"
+                },
+                "z_end": {
+                  "type": "number"
+                },
+                "n_end": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "base_inside": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "mesh": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "chord_element_size": {
+          "type": "number"
+        },
+        "span_element_size": {
+          "type": "number"
+        },
+        "root_refinement_end": {
+          "type": "number"
+        },
+        "root_refinement_factor": {
+          "type": "number"
+        },
+        "field_resolution": {
+          "type": "number"
+        },
+        "coarse_factor": {
+          "type": "integer"
+        },
+        "snap_tolerance": {
+          "type": "number"
+        },
+        "loop_bias": {
+          "type": "number"
+        },
+        "curvature_angle_deg": {
+          "type": "number"
+        },
+        "max_grading": {
+          "type": "number"
+        },
+        "chordal_tolerance": {
+          "type": "number"
+        },
+        "min_element_size": {
+          "type": "number"
+        },
+        "curvature_smoothing": {
+          "type": "number"
+        },
+        "size_gradation": {
+          "type": "number"
+        },
+        "element_order": {
+          "type": "integer"
+        },
+        "curve_tolerance": {
+          "type": "number"
+        },
+        "loft_passes": {
+          "type": "integer"
+        },
+        "min_station_gap": {
+          "type": "number"
+        },
+        "zone_length_ratio": {
+          "type": "number"
+        },
+        "max_aspect": {
+          "type": "number"
+        },
+        "transition_factor": {
+          "type": "number"
+        },
+        "pilot_spacing": {
+          "type": "number"
+        },
+        "zone_boundaries": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "refine_bands": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "aero": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rho": {
+          "type": "number"
+        },
+        "mu": {
+          "type": "number"
+        },
+        "velocity": {
+          "type": "number"
+        },
+        "tsr": {
+          "type": "number"
+        },
+        "pitch_deg": {
+          "type": "number"
+        },
+        "n_blades": {
+          "type": "integer"
+        },
+        "ncrit": {
+          "type": "number"
+        },
+        "n_stations": {
+          "type": "integer"
+        },
+        "alpha_min": {
+          "type": "number"
+        },
+        "alpha_max": {
+          "type": "number"
+        },
+        "alpha_step": {
+          "type": "number"
+        },
+        "hub_depth": {
+          "type": "number"
+        },
+        "p_atm": {
+          "type": "number"
+        },
+        "p_vapour": {
+          "type": "number"
+        },
+        "gravity": {
+          "type": "number"
+        },
+        "xfoil_max_tc": {
+          "type": "number"
+        }
+      }
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "beam_theory": {
+          "enum": [
+            "euler_bernoulli",
+            "timoshenko",
+            "warping",
+            "reddy",
+            "gbt"
+          ]
+        },
+        "section_source": {
+          "enum": [
+            "elastodyn_scalars",
+            "thin_wall",
+            "coupled_6x6",
+            "solid_2d"
+          ]
+        },
+        "shell_kinematics": {
+          "enum": [
+            "fsdt",
+            "clpt",
+            "condensed_refined_zigzag",
+            "layerwise"
+          ]
+        },
+        "loss_model": {
+          "enum": [
+            "none",
+            "prandtl",
+            "prandtl_buhl"
+          ]
+        },
+        "rotation_terms": {
+          "enum": [
+            "none",
+            "centrifugal",
+            "centrifugal_coriolis",
+            "added_mass"
+          ]
+        }
+      }
+    }
+  }
+}

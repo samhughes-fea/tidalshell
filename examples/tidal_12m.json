@@ -1,0 +1,439 @@
+{
+  "name": "tidal_12m",
+  "blade": {
+    "span": 12.0,
+    "hub_radius": 1.0,
+    "chord": {
+      "z": [
+        0.0,
+        0.5,
+        2.0,
+        4.0,
+        7.0,
+        10.0,
+        12.0
+      ],
+      "values": [
+        1.0,
+        1.0,
+        1.6,
+        1.4,
+        1.05,
+        0.75,
+        0.5
+      ],
+      "kind": "pchip"
+    },
+    "twist_deg": {
+      "z": [
+        0.0,
+        2.0,
+        4.0,
+        7.0,
+        10.0,
+        12.0
+      ],
+      "values": [
+        20.0,
+        19.0,
+        11.0,
+        5.0,
+        2.0,
+        1.0
+      ],
+      "kind": "pchip"
+    },
+    "thickness_ratio": {
+      "z": [
+        0.0,
+        0.5,
+        2.0,
+        4.0,
+        7.0,
+        12.0
+      ],
+      "values": [
+        1.0,
+        1.0,
+        0.3,
+        0.24,
+        0.21,
+        0.18
+      ],
+      "kind": "pchip"
+    },
+    "pitch_axis": {
+      "z": [
+        0.0,
+        0.5,
+        2.0,
+        12.0
+      ],
+      "values": [
+        0.5,
+        0.5,
+        0.3,
+        0.3
+      ],
+      "kind": "pchip"
+    },
+    "te_thickness": {
+      "z": [
+        0.0
+      ],
+      "values": [
+        0.0025
+      ],
+      "kind": "pchip"
+    },
+    "root_cylinder_end": 0.5,
+    "transition_end": 2.0,
+    "cst_upper": [
+      0.19,
+      0.24,
+      0.22,
+      0.27,
+      0.24,
+      0.27
+    ],
+    "cst_lower": [
+      -0.19,
+      -0.26,
+      -0.21,
+      -0.1,
+      0.02,
+      0.1
+    ],
+    "n_airfoil_points": 121
+  },
+  "structure": {
+    "skin_layup": "skin",
+    "caps": [
+      {
+        "name": "cap_ss",
+        "side": "suction",
+        "center": {
+          "z": [
+            0.0
+          ],
+          "values": [
+            0.325
+          ],
+          "kind": "pchip"
+        },
+        "width": {
+          "z": [
+            0.0,
+            2.0,
+            12.0
+          ],
+          "values": [
+            0.35,
+            0.4,
+            0.12
+          ],
+          "kind": "pchip"
+        },
+        "layup": "spar_cap"
+      },
+      {
+        "name": "cap_ps",
+        "side": "pressure",
+        "center": {
+          "z": [
+            0.0
+          ],
+          "values": [
+            0.325
+          ],
+          "kind": "pchip"
+        },
+        "width": {
+          "z": [
+            0.0,
+            2.0,
+            12.0
+          ],
+          "values": [
+            0.35,
+            0.4,
+            0.12
+          ],
+          "kind": "pchip"
+        },
+        "layup": "spar_cap"
+      }
+    ],
+    "webs": [
+      {
+        "name": "web_fore",
+        "position": {
+          "z": [
+            0.0
+          ],
+          "values": [
+            0.25
+          ],
+          "kind": "pchip"
+        },
+        "layup": "web",
+        "junction": "shared",
+        "tilt_deg": 0.0
+      },
+      {
+        "name": "web_aft",
+        "position": {
+          "z": [
+            0.0
+          ],
+          "values": [
+            0.4
+          ],
+          "kind": "pchip"
+        },
+        "layup": "web",
+        "junction": "shared",
+        "tilt_deg": 0.0
+      }
+    ],
+    "stringers": [],
+    "ribs": [
+      {
+        "name": "rib_root",
+        "z": 0.8,
+        "layup": "rib"
+      },
+      {
+        "name": "rib_mid",
+        "z": 6.0,
+        "layup": "rib"
+      }
+    ],
+    "bond": {
+      "enabled": true,
+      "te_width": 0.03,
+      "web_fillet": 0.01,
+      "layup": "skin"
+    },
+    "core": {
+      "enabled": false,
+      "material": "foam"
+    },
+    "ramp_ratio": 20.0
+  },
+  "materials": [
+    {
+      "name": "ud_glass",
+      "kind": "mat8",
+      "e1": 41800000000.0,
+      "e2": 14000000000.0,
+      "nu12": 0.28,
+      "g12": 5470000000.0,
+      "rho": 1915.0,
+      "g1z": null,
+      "g2z": null,
+      "xt": 903000000.0,
+      "xc": 660000000.0,
+      "yt": 40000000.0,
+      "yc": 141000000.0,
+      "s": 63000000.0
+    },
+    {
+      "name": "biax_glass",
+      "kind": "mat8",
+      "e1": 13900000000.0,
+      "e2": 13900000000.0,
+      "nu12": 0.53,
+      "g12": 11500000000.0,
+      "rho": 1845.0,
+      "g1z": null,
+      "g2z": null,
+      "xt": 144000000.0,
+      "xc": 213000000.0,
+      "yt": 144000000.0,
+      "yc": 213000000.0,
+      "s": 50000000.0
+    },
+    {
+      "name": "triax_glass",
+      "kind": "mat8",
+      "e1": 21800000000.0,
+      "e2": 14700000000.0,
+      "nu12": 0.48,
+      "g12": 9400000000.0,
+      "rho": 1845.0,
+      "g1z": null,
+      "g2z": null,
+      "xt": 460000000.0,
+      "xc": 350000000.0,
+      "yt": 60000000.0,
+      "yc": 140000000.0,
+      "s": 60000000.0
+    },
+    {
+      "name": "foam",
+      "kind": "mat8",
+      "e1": 256000000.0,
+      "e2": 256000000.0,
+      "nu12": 0.3,
+      "g12": 22000000.0,
+      "rho": 200.0,
+      "g1z": null,
+      "g2z": null,
+      "xt": 0.0,
+      "xc": 0.0,
+      "yt": 0.0,
+      "yc": 0.0,
+      "s": 0.0
+    },
+    {
+      "name": "adhesive",
+      "kind": "mat1",
+      "e1": 3500000000.0,
+      "e2": 0.0,
+      "nu12": 0.38,
+      "g12": 0.0,
+      "rho": 1150.0,
+      "g1z": null,
+      "g2z": null,
+      "xt": 0.0,
+      "xc": 0.0,
+      "yt": 0.0,
+      "yc": 0.0,
+      "s": 0.0
+    }
+  ],
+  "layups": [
+    {
+      "name": "skin",
+      "groups": [
+        {
+          "material": "triax_glass",
+          "thickness": 0.0012,
+          "angle": 0.0,
+          "n_start": 3,
+          "z_start": 0.0,
+          "z_end": 1000.0,
+          "n_end": null
+        },
+        {
+          "material": "triax_glass",
+          "thickness": 0.0012,
+          "angle": 0.0,
+          "n_start": 10,
+          "z_start": 0.0,
+          "z_end": 2.5,
+          "n_end": 0
+        }
+      ],
+      "base": null,
+      "base_inside": false
+    },
+    {
+      "name": "spar_cap",
+      "groups": [
+        {
+          "material": "ud_glass",
+          "thickness": 0.001,
+          "angle": 0.0,
+          "n_start": 30,
+          "z_start": 0.0,
+          "z_end": 12.001,
+          "n_end": 6
+        }
+      ],
+      "base": "skin",
+      "base_inside": false
+    },
+    {
+      "name": "web",
+      "groups": [
+        {
+          "material": "biax_glass",
+          "thickness": 0.001,
+          "angle": 45.0,
+          "n_start": 2,
+          "z_start": 0.0,
+          "z_end": 1000.0,
+          "n_end": null
+        },
+        {
+          "material": "foam",
+          "thickness": 0.015,
+          "angle": 0.0,
+          "n_start": 1,
+          "z_start": 0.0,
+          "z_end": 1000.0,
+          "n_end": null
+        },
+        {
+          "material": "biax_glass",
+          "thickness": 0.001,
+          "angle": -45.0,
+          "n_start": 2,
+          "z_start": 0.0,
+          "z_end": 1000.0,
+          "n_end": null
+        }
+      ],
+      "base": null,
+      "base_inside": false
+    },
+    {
+      "name": "rib",
+      "groups": [
+        {
+          "material": "biax_glass",
+          "thickness": 0.001,
+          "angle": 45.0,
+          "n_start": 8,
+          "z_start": 0.0,
+          "z_end": 1000.0,
+          "n_end": null
+        }
+      ],
+      "base": null,
+      "base_inside": false
+    }
+  ],
+  "mesh": {
+    "chord_element_size": 0.025,
+    "span_element_size": 0.06,
+    "root_refinement_end": 1.0,
+    "root_refinement_factor": 0.5,
+    "field_resolution": 0.003,
+    "coarse_factor": 8,
+    "snap_tolerance": 0.002,
+    "loop_bias": 1.0,
+    "zone_length_ratio": 2.0,
+    "max_aspect": 4.0,
+    "transition_factor": 3.0,
+    "pilot_spacing": 0.25,
+    "zone_boundaries": []
+  },
+  "aero": {
+    "rho": 1025.0,
+    "mu": 0.00108,
+    "velocity": 2.5,
+    "tsr": 5.5,
+    "pitch_deg": 0.0,
+    "n_blades": 3,
+    "ncrit": 3.0,
+    "n_stations": 14,
+    "alpha_min": -8.0,
+    "alpha_max": 20.0,
+    "alpha_step": 0.5,
+    "hub_depth": 25.0,
+    "p_atm": 101325.0,
+    "p_vapour": 1700.0,
+    "gravity": 9.81,
+    "xfoil_max_tc": 0.4
+  },
+  "options": {
+    "beam_theory": "euler_bernoulli",
+    "section_source": "elastodyn_scalars",
+    "shell_kinematics": "fsdt",
+    "loss_model": "none",
+    "rotation_terms": "none"
+  }
+}

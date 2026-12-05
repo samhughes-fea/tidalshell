@@ -1,0 +1,10 @@
+# Linters, pinned on purpose (the development standard's ci page): a new rule set is
+# a deliberate change, so Dependabot leaves ruff and mypy alone.
+ruff==0.17.4
+mypy==2.4.1
+# What mypy needs to import, so the types it checks are real, at the versions the
+# test install resolves (numpy below 2 for pyNastran). The suite's own packages are
+# not on PyPI; mypy treats them as Any here and checks them in a full install.
+numpy==1.26.4
+scipy==1.17.1
+numba==0.68.1

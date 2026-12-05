@@ -1,0 +1,3 @@
+[submodule "external/implicit-geometry-kernel"]
+	path = external/implicit-geometry-kernel
+	url = https://github.com/samhughes-fea/implicit-geometry-kernel.git

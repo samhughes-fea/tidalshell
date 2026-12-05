@@ -1,0 +1,242 @@
+# Registry of the repositories tidalshell works with: the single source of truth
+# for each one's role and its hard boundaries. docs/boundaries.md explains it.
+#
+# Roles (each is also a GitHub topic on the repository, set from this file by
+# scripts/sync_repo_topics.py):
+#   guideline     general rules every repository follows; no code of the suite
+#   orchestrator  composes the tools and databases into runs; owns no physics
+#   tool          one engineering capability, as an importable package
+#   database      curated inputs and validation data; no analysis code
+#
+# Private repositories (the input databases and the projects that run studies) are
+# not listed here: this registry is public. Tools refer to them only generically.
+#
+# Per repository:
+#   role          one of the roles above
+#   private       the repository's visibility
+#   owns          what this repository is the only home for
+#   never         what it must not hold, with where that belongs instead
+#   imports       suite packages its src/ may import (tools only); anything not
+#                 listed is forbidden, and imports point one way only
+#   aliases       older names still used in pins or paths
+#
+# Change a boundary here and in docs/boundaries.md in the same pull request.
+
+owner = "samhughes-fea"
+
+[repos.repository-guidelines]
+role = "guideline"
+private = false
+summary = "General development standard synced into every tool repository."
+owns = [
+  "shared rules, commits, labels, releasing, CI and repository settings",
+  "the repos.yml values rendered into each tool repository's workflows and AGENTS.md",
+]
+never = [
+  "the boundaries between specific tools (tidalshell, this registry)",
+  "engineering code or blade data",
+]
+
+[repos.tidalshell]
+role = "orchestrator"
+private = false
+summary = "Runs the tools on reference and product blades for benchmarking, verification and validation."
+owns = [
+  "run composition: which tool runs on which input, in what order",
+  "the locked suite (suite_manifest.toml) and this registry",
+  "adapters that hand data from one tool's contract to another's",
+  "external solver decks and runners (Nastran, MYSTRAN, CalculiX, Abaqus, OpenFAST)",
+  "the solver adapter layer: one model per family (shell FE, section, beam) to every solver, suite tool or external code, and one result record (docs/solver_adapters.md)",
+  "adapters to external section codes (BECAS, PreComp, SONATA, ANBA4, VABS) and their readers",
+  "design load cases, load envelopes and the benchmark matrix",
+  "the report writers and acceptance-gate checks that compare tools with references (the studies themselves, their data and results stay private)",
+  "the turbine placement of a blade (hub, azimuth, precone, tilt, yaw), passed to tools as vectors in B",
+  "which ply book and which material source a run uses, and solver cards (PCOMP, Z0, THETA) written from the kernel's layers and plybook's laminates",
+]
+never = [
+  "geometry, a blade's shape or its mesh (implicit-geometry-kernel)",
+  "ply or laminate constitutive behaviour (laminate-constitutive-model)",
+  "ply books, layups, ply drop or stagger rules (plybook)",
+  "cross-section stiffness (anisotropic-section-model)",
+  "beam elements or beam solves (1d-fem)",
+  "shell elements of its own (shell-fem)",
+  "blade-element momentum (bem)",
+  "rotor assembly (rotor-dynamics)",
+  "blade, material or design-standard data, or results computed from them (private databases and the projects that run studies)",
+]
+imports = [
+  "implicit-geometry-kernel", "laminate-constitutive-model", "shell-fem",
+  "anisotropic-section-model", "1d-fem", "bem", "rotor-dynamics", "plybook",
+]
+
+[repos.implicit-geometry-kernel]
+role = "tool"
+private = false
+package = "implicit_geometry_kernel"
+summary = "The source of truth for blade and section geometry and the analysis shell mesh."
+owns = [
+  "aerofoils, planform, span laws and lofts",
+  "structural layout: skins, caps, webs, cores, ribs, tip closure, gauges in metres",
+  "where each ply lies, in metres: the named ply extents plybook hands it, placed on sections and the mesh",
+  "section cuts, the shell graph and section geometric properties",
+  "the conforming analysis shell mesh (production mesh for every consumer)",
+  "readers that turn published formats (windIO, CSV, Selig) into geometry",
+  "frame maps of vectors (geometry), but no loads",
+  "the coordinate frames R, B, S, S', C, E and the beam-axis frame (see [frames])",
+]
+never = [
+  "materials, ply definitions or angles, ABD or section stiffness (plybook, laminate-constitutive-model, anisotropic-section-model)",
+  "loads, solvers, element formulations or solver decks (shell-fem, 1d-fem, tidalshell)",
+  "a production mesh from Gmsh (Gmsh is the optional benchmark wrapper only)",
+  "data for specific confidential blades (private blade catalogue)",
+]
+imports = []
+
+[repos.laminate-constitutive-model]
+role = "tool"
+private = false
+package = "laminate_constitutive_model"
+summary = "Constitutive behaviour of composite plies and laminates, NumPy only."
+owns = [
+  "orthotropic materials, material cards, hygrothermal properties",
+  "plies and laminates: Q, Q-bar, invariants, ABD and offsets",
+  "through-thickness theories as generalised section matrices",
+  "ply stress and strain recovery and failure criteria",
+  "the ply material frame M: the ply rotation from the kernel's laminate frame E",
+]
+never = [
+  "geometry, meshes or solvers",
+  "measured coupon data or the material library itself (private materials data)",
+  "the stiffness of a whole cross-section (anisotropic-section-model)",
+  "ply books or layups (plybook)",
+]
+imports = []
+
+[repos.plybook]
+role = "tool"
+private = false
+package = "plybook"
+summary = "The ply book of a blade: plies, materials, angles, stacking and drop rules, bound to the kernel's layers as laminates."
+owns = [
+  "ply definitions: material card, ply thickness, fibre angle about e1 of E, stacking sequence",
+  "ply groups and drop design rules (stagger, ramp ratio, plies per step), producing named ply extents",
+  "the material and fibre-orientation half of windIO layer tables, and parametric ply books",
+  "the laminate of each kernel element and wall, as laminate maps and callbacks for the tools",
+  "ply tables and drop reports",
+]
+never = [
+  "where a ply lies in metres: placing bands on sections or the mesh (implicit-geometry-kernel)",
+  "ply or laminate constitutive behaviour (laminate-constitutive-model)",
+  "measured material data or blade definitions (private databases)",
+  "solver cards such as PCOMP (tidalshell)",
+]
+imports = ["implicit-geometry-kernel", "laminate-constitutive-model"]
+
+[repos.shell-fem]
+role = "tool"
+private = false
+package = "shell_fem"
+summary = "Layered shell and solid finite elements: the high-fidelity reference model."
+owns = [
+  "shell and layered solid elements, links, springs and supports",
+  "the 3D blade model built on the kernel's shell mesh, with laminates from plybook",
+  "a mesh-level Layup for meshes that are not the kernel's",
+  "linear and nonlinear statics, buckling, mass, through-thickness stress and failure",
+  "beam section properties extracted from the shell model, as a reference",
+]
+never = [
+  "blade or section geometry, or its own production mesh (implicit-geometry-kernel)",
+  "laminate constitutive behaviour (laminate-constitutive-model)",
+  "cross-section stiffness models (anisotropic-section-model)",
+  "beam solvers (1d-fem)",
+  "writers, runners or readers of other solvers (Nastran, CalculiX, Abaqus): tidalshell",
+]
+imports = ["implicit-geometry-kernel", "laminate-constitutive-model"]
+
+[repos.anisotropic-section-model]
+role = "tool"
+private = false
+package = "anisotropic_section_model"
+summary = "What is this cross-section? Stiffness, mass and stress recovery of one section."
+owns = [
+  "6x6 Timoshenko and 4x4 classical stiffness, mass, shear/tension/mass centres",
+  "thin-walled and solid section models, warping, GBT, pretwist and taper modifiers",
+  "section stress recovery, ply stresses and failure exposures",
+  "BeamDyn and windIO export of section tables",
+  "the versioned section contract (SECTION_API) read by 1d-fem",
+]
+never = [
+  "anything along the span: beam elements, solves, load cases (1d-fem)",
+  "blade or section geometry (implicit-geometry-kernel; read by duck typing)",
+  "laminate constitutive behaviour (laminate-constitutive-model)",
+  "ply books or layups (plybook; it takes plybook's laminates through its laminates map, without importing it)",
+  "whole-blade shell models (shell-fem; tests and examples only)",
+  "running other section codes (BECAS, PreComp, SONATA, ANBA4, VABS) or keeping their computed results (tidalshell); comparisons with published numbers stay",
+]
+imports = ["laminate-constitutive-model"]
+
+[repos.1d-fem]
+role = "tool"
+private = false
+package = "onedfem"
+summary = "What does the beam do? Beam finite elements for slender composite structures."
+owns = [
+  "beam, bar and truss elements, from Euler-Bernoulli to geometrically exact",
+  "assembly, supports, loads; static, eigen, buckling, harmonic, transient solves",
+  "rotating structures and the blade's own (centrifugally stiffened) modes",
+  "ply checks along the beam, envelopes and sensitivities of beam responses",
+]
+never = [
+  "a cross-section's stiffness (anisotropic-section-model, through the section provider)",
+  "laminate constitutive behaviour (laminate-constitutive-model)",
+  "ply books, layups or ply drop rules (plybook; it takes plybook's laminates through its laminates map, without importing it)",
+  "blade geometry (implicit-geometry-kernel)",
+  "rotor assembly across blades, hub and shaft (rotor-dynamics)",
+  "running other solvers (OpenFAST, CalculiX, PreComp) to make its references (tidalshell)",
+]
+imports = ["anisotropic-section-model", "laminate-constitutive-model", "implicit-geometry-kernel"]
+
+[repos.bem]
+role = "tool"
+private = false
+package = "bem"
+summary = "Steady blade-element momentum for one blade."
+owns = [
+  "steady BEM: Prandtl and Buhl corrections, the Ning guaranteed-convergence fallback",
+  "operating states: parked rotors, sheared and yawed inflow, propeller-brake",
+  "rotor totals: thrust, torque, power, Cp, Ct",
+  "section polars: the XFOIL driver as a polar provider, Viterna extrapolation, spanwise interpolation",
+  "aerodynamic load cases: distributed lift, drag and pitch moment in the blade frame, and chordwise Cp(x/c) per station at the solved angle of attack",
+]
+never = [
+  "geometry (chord, twist and aerofoil coordinates arrive as inputs; no kernel import)",
+  "meshes, structural stiffness or rotor assembly",
+  "mapping Cp onto a shell mesh or writing solver load cards (tidalshell)",
+]
+imports = []
+
+[repos.rotor-dynamics]
+role = "tool"
+private = false
+package = "rotor_dynamics"
+summary = "Assembles a rotor from blade modal models, hub, shaft and loads."
+owns = [
+  "assembled rotor frequencies with rotation, blade-mode participation",
+  "modal response of the assembled rotor to load series",
+]
+never = [
+  "blade modes or the blade eigenproblem (1d-fem, later shell-fem)",
+  "blade sections or geometry (anisotropic-section-model, implicit-geometry-kernel)",
+  "aerodynamics (bem)",
+]
+imports = []
+
+[frames]
+R = "implicit-geometry-kernel"
+B = "implicit-geometry-kernel"
+S = "implicit-geometry-kernel"
+"S'" = "implicit-geometry-kernel"
+C = "implicit-geometry-kernel"
+E = "implicit-geometry-kernel"
+M = "laminate-constitutive-model"
+beam-axis = "implicit-geometry-kernel"

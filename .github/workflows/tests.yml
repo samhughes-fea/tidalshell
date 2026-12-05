@@ -1,0 +1,39 @@
+# Synced from the shared development standard 0.2.1. Edit it there, not here.
+name: tests
+
+# The standard checks, the same in every repository (shared): lint and type
+# check, the test suite on the Python matrix, the wheel alone, and the examples.
+# A pull request takes the fast lane (tests not marked slow, oldest and newest
+# Python); main, the nightly run and a pull request labelled full-ci run
+# everything. Checks only this repository needs go in a workflow of its own.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A label other than full-ci gets a group of its own, so it cancels nothing.
+  group: tests-${{ github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'full-ci' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  tests:
+    # A label other than full-ci starts no new run.
+    if: github.event.action != 'labeled' || github.event.label.name == 'full-ci'
+    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-tests.yml@b51de1884cb0a4e38f76bd9fa25de92a8ac3ad2a # pinned by the sync
+    with:
+      package: "tidalshell"
+      python: '["3.11", "3.12"]'
+      system-packages: "libgeos-dev libglu1-mesa"
+      setup: "git submodule update --init --depth 1 external/implicit-geometry-kernel\npip install -e external/implicit-geometry-kernel \"shapely==2.2.0\"\n"
+      install: "pip install -e \".[dev,suite,windio]\""
+      coverage: true
+      core-install-skip: "tidalshell.solvers.shell"
+      coverage-floor: 0

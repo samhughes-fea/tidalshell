@@ -1,0 +1,48 @@
+# Synced from the shared development standard 0.2.1. Edit it there, not here.
+name: label-sync
+
+# Applies the shared labels, an `area:` label per scope and the repository's own
+# labels, and deletes any other label. The values come from the guidelines'
+# repos.yml; change them there. It runs when the sync changes this file (a new
+# scope, or a change to the shared labels moving the pin below), and weekly to
+# remove labels made by hand.
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/label-sync.yml"]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  sync:
+    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-label-sync.yml@b51de1884cb0a4e38f76bd9fa25de92a8ac3ad2a # pinned by the sync
+    with:
+      guidelines-ref: "b51de1884cb0a4e38f76bd9fa25de92a8ac3ad2a"
+      areas: |
+        {
+          "cli": "Command line, composition root, parameters and factories (cli.py, app.py, params.py)",
+          "aero": "XFOIL, polars and the BEM hand-off (aero/)",
+          "blade": "Blade domain adapter onto the structure model (blade/)",
+          "wingbox": "Wing-box domain adapter (wingbox/)",
+          "structure": "Domain-free thin-walled structure model (structure/)",
+          "kernel": "Implicit kernel, SDF leaves and the feature DAG (kernel/)",
+          "geometry": "Adapter to implicit-geometry-kernel (geometry/)",
+          "composite": "Materials, laminates and their assignment (composite/)",
+          "mesh": "Shell mesh quality, material axes and edge helpers (mesh/)",
+          "section": "Section properties and beam cross-checks (section/)",
+          "loads": "Load cases, design load cases and envelopes (loads/)",
+          "openfast": "OpenFAST as an external load solver (openfast/)",
+          "solvers": "Solver runners and adapters for Nastran, MYSTRAN, CalculiX and Abaqus (solvers/)",
+          "strength": "Ply stress recovery and failure criteria (strength/)",
+          "export": "Nastran bulk data and the sidecar JSON (export/)",
+          "results": "Result records, gates and reports data (results/)",
+          "reference": "Blades from windIO layers (reference/, io/)",
+          "core": "Value types, spanwise laws, interfaces and errors (core/)",
+          "benchmarks": "The benchmark matrix and its scripts (scripts/)",
+          "suite": "Tool pins, the registry and boundaries (suite_manifest.toml, repos.toml)"
+        }
+      labels: "[]"

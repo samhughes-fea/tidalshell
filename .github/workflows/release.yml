@@ -1,0 +1,32 @@
+# Synced from the shared development standard 0.2.1. Edit it there, not here.
+name: release
+
+# Tags and releases a merged "chore(release): prepare X.Y.Z" pull request; the
+# steps are shared. Run it by hand with a commit SHA to finish a release.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit on main to release (the release PR's commit)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-release.yml@b51de1884cb0a4e38f76bd9fa25de92a8ac3ad2a # pinned by the sync
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      package: "tidalshell"
+      version-line: ""
+      version-file: "src/__init__.py"
+      stable: false
+      sha: ${{ inputs.sha }}
