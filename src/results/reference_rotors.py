@@ -478,22 +478,32 @@ def _strip_heave_plates(root: Path, spec: dict[str, Any], blade: str,
     source = ("placeholder site density" if spec.get("density") == Site().rho
               else "rotor table density")
     return plates_from_kernel(
-        kernel, _kernel_span(kernel, 0.5 * (z[:-1] + z[1:]), z[0], z[-1]),
+        kernel, _kernel_z(kernel, 0.5 * (z[:-1] + z[1:]), z),
         float(spec["density"]), source)
 
 
-def _kernel_span(kernel: Any, z: np.ndarray, root_z: float, tip_z: float) -> np.ndarray:
-    """Beam span positions as the kernel blade's ``z`` at the same span fraction.
+def _kernel_z(kernel: Any, z: np.ndarray, nodes: np.ndarray) -> np.ndarray:
+    """Beam positions ``z`` as the kernel blade's ``z``, matched in metres from the root.
 
-    ElastoDyn places its stations by fraction of its own blade length
-    (``BlFract``, ``TipRad - HubRad``), and the windIO file the kernel lofts may
-    state another length for the same blade (a lofted 9.0 m against an 8.85 m
-    structural span, for example), so a section is matched by its fraction, not
-    by metres.
+    ElastoDyn's ``BlFract`` times ``TipRad - HubRad`` is metres from the blade
+    root. The RM1 deck (r-test ``MHK_RM1_Fixed``) lays Bir's 74 stations
+    (0 to 8.85 m, Table 3/4) at those metres on a 9.0 m blade and pads a last
+    0.15 m element that copies the tip, while the windIO loft is Bir's 8.85 m
+    blade. So sections are matched in metres, and a position on the deck's
+    padded last element takes the loft's tip section, as the deck takes the
+    tip properties there. Running further past the loft tip is an error: the
+    two blades would then differ by more than that padding.
     """
     zk = np.array([float(st.z) for st in kernel.stations])
-    fraction = (np.asarray(z, dtype=float) - root_z) / (tip_z - root_z)
-    return zk[0] + fraction * (zk[-1] - zk[0])
+    nodes = np.asarray(nodes, dtype=float)
+    out = zk[0] + (np.asarray(z, dtype=float) - nodes[0])
+    tip = float(zk[-1])
+    past = zk[0] + (nodes[-1] - nodes[0]) - tip
+    if past > 1.0e-6 and (nodes.size < 2 or zk[0] + (nodes[-2] - nodes[0]) > tip + 1.0e-6):
+        raise ValueError(
+            f"the beam runs {past:.3g} m past the kernel blade's tip ({tip:g} m) over more "
+            "than its last element; the ElastoDyn and windIO blades differ in length")
+    return np.minimum(out, tip)
 
 
 def _geometry_file(root: Path, blade: str) -> Path | None:
@@ -541,7 +551,7 @@ def _coupled_6x6(
     twist = _twist_nodes(root, spec, z)
     rates = pretwist_rates(scalar.coordinates, twist)
     analyses = []
-    for i, zi in enumerate(z_mid):
+    for i, zi in enumerate(_kernel_z(kernel, z_mid, z)):
         try:
             laminates = _kind_laminates(wind, kernel, float(zi))
             geo = thin_walled_from_cut(kernel.section_at(float(zi)), laminates)

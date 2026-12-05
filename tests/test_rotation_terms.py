@@ -224,12 +224,25 @@ def test_plates_from_the_kernel_sit_at_the_mid_chord_in_b() -> None:
     assert abs(plates.chord_direction[0, 0]) == pytest.approx(np.sin(np.radians(10.0)))
 
 
-def test_beam_sections_meet_the_kernel_blade_at_the_same_span_fraction() -> None:
-    """An ElastoDyn blade (9.0 m) and its windIO loft (8.85 m) can differ in length."""
+def test_beam_sections_meet_the_kernel_blade_in_metres() -> None:
+    """RM1's deck lays Bir's 8.85 m stations at their metres on a 9.0 m blade and
+    pads the last 0.15 m; the windIO loft is Bir's 8.85 m blade."""
     from types import SimpleNamespace
 
-    from tidalshell.results.reference_rotors import _kernel_span
+    from tidalshell.results.reference_rotors import _kernel_z
 
     kernel = SimpleNamespace(stations=[SimpleNamespace(z=0.0), SimpleNamespace(z=8.85)])
-    z = _kernel_span(kernel, np.array([0.0, 4.5, 9.0]), 0.0, 9.0)
-    assert z == pytest.approx([0.0, 4.425, 8.85])
+    nodes = np.array([0.0, 4.5, 8.85, 9.0])
+    z = _kernel_z(kernel, np.array([0.0, 4.5, 8.7, 8.925]), nodes)
+    # Metres, not span fraction: 4.5 m stays 4.5 m; the padded element takes the tip.
+    assert z == pytest.approx([0.0, 4.5, 8.7, 8.85])
+
+
+def test_beam_past_the_kernel_tip_by_more_than_one_element_is_an_error() -> None:
+    from types import SimpleNamespace
+
+    from tidalshell.results.reference_rotors import _kernel_z
+
+    kernel = SimpleNamespace(stations=[SimpleNamespace(z=0.0), SimpleNamespace(z=8.85)])
+    with pytest.raises(ValueError, match="differ in length"):
+        _kernel_z(kernel, np.array([4.0, 8.95]), np.array([0.0, 8.9, 9.0]))
