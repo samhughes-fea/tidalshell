@@ -183,8 +183,14 @@ def test_added_mass_rung_hands_the_plates_to_1d_fem_and_lowers_the_modes() -> No
     assert wet["added_mass"]["model"] == "strip_heave"
     assert wet["added_mass"]["added_mass_per_length_kg_m"][0] == pytest.approx(
         1025.0 * np.pi * 0.05**2 / 4)
-    # M_a is positive semi-definite: no frequency rises, the heave mode falls.
-    assert np.all(np.asarray(wet["frequencies_hz"]) <= np.asarray(still["frequencies_hz"]) + 1e-9)
+    # M_a is positive semi-definite: no frequency rises (Courant-Fischer), the heave mode falls.
+    # Each run is solved to about 1e-8 relative only: 1d-fem's eigen BCs are a 1e36 penalty
+    # on K, and dense eigh on that pencil splits this beam's doubled still-air pair
+    # (I_y = I_z) by 1.0e-8 relative on CI (35.66936063 and 35.66936099 Hz). So "no rise"
+    # holds to that precision; 1e-6 relative keeps two decades above it.
+    wet_hz = np.asarray(wet["frequencies_hz"])
+    still_hz = np.asarray(still["frequencies_hz"])
+    assert np.all(wet_hz <= still_hz * (1.0 + 1.0e-6))
     assert wet["frequencies_hz"][0] < still["frequencies_hz"][0]
 
 
