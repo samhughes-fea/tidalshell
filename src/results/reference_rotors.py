@@ -529,7 +529,7 @@ def _coupled_6x6(
     from anisotropic_section_model.thin_walled.from_geometry import thin_walled_from_cut
     from anisotropic_section_model.thin_walled.taper import section_taper_from_geometry
 
-    from ..geometry.blade import kernel_blade_from_windio
+    from ..geometry.blade import kernel_blade_from_windio, placed_twist_rad
     from ..io.windio import read_windio
     from .beam_6x6 import (
         analysis_from_thin_walled,
@@ -538,6 +538,7 @@ def _coupled_6x6(
         element_name,
         pretwist_rates,
         station_table,
+        takes_pretwist,
         with_geometry,
     )
 
@@ -548,8 +549,9 @@ def _coupled_6x6(
     kernel = kernel_blade_from_windio(wind)
     z = np.asarray(scalar.coordinates[:, 0], dtype=float)
     z_mid = 0.5 * (z[:-1] + z[1:])
-    twist = _twist_nodes(root, spec, z)
-    rates = pretwist_rates(scalar.coordinates, twist)
+    # The cuts are the kernel's, already twisted; the rates come from the same twist,
+    # at the same kernel positions.
+    rates = pretwist_rates(scalar.coordinates, placed_twist_rad(kernel, _kernel_z(kernel, z, z)))
     analyses = []
     for i, zi in enumerate(_kernel_z(kernel, z_mid, z)):
         try:
@@ -564,11 +566,11 @@ def _coupled_6x6(
             taper = section_taper_from_geometry(kernel, float(zi), laminates, step)
         except (ValueError, KeyError):
             taper = None
-        try:
-            analyses.append(with_geometry(
-                analysis, pretwist_rate=float(rates[i]), taper=taper))
-        except ValueError:
-            analyses.append(with_geometry(analysis, pretwist_rate=0.0, taper=taper))
+        # No pretwist here: 1d-fem applies the element rate to the assigned section.
+        section = with_geometry(analysis, taper=taper)
+        if not takes_pretwist(section, float(rates[i])):
+            rates[i] = 0.0
+        analyses.append(section)
     beam = beam_from_analyses(
         scalar.coordinates, analyses, scalar.distributed, scalar.outer_profile,
         element_type=element_name(chosen), pretwist_rate=rates)
@@ -586,14 +588,6 @@ def _coupled_6x6(
         "modulus_role": "E=70e9 is not used; the 6x6 is the ply-book section",
         "torsion": "GJ is the anisotropic-section-model 6x6 term, not the J_t stand-in",
     }
-
-
-def _twist_nodes(root: Path, spec: dict[str, Any], span: np.ndarray) -> np.ndarray:
-    path = spec.get("aerodyn")
-    if path is None or not (root / path).is_file():
-        return np.zeros(span.size)
-    z, twist, _chord, _names = _aerodyn(root / path)
-    return np.interp(span, z, twist)
 
 
 def _kind_laminates(wind: Any, kernel: Any, z: float) -> dict[str, Any]:

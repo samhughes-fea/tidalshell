@@ -2,8 +2,8 @@
 
 The production beam stays Euler-Bernoulli on ElastoDyn scalars. This module
 builds the labelled variant: a Timoshenko element whose section stiffness and
-mass come from ``ThinWalledSectionAnalysis``, with pretwist and taper when the
-geometry supplies them. It does not promote that rung. Reports read the
+mass come from ``ThinWalledSectionAnalysis``, with taper when the geometry supplies
+it; 1d-fem adds the pretwist from the element rates. It does not promote that rung. Reports read the
 station table this writer stores; they do not call a solver.
 """
 
@@ -15,6 +15,7 @@ from typing import Any
 
 import numpy as np
 
+from ..core.types import FloatArray
 from ..model_options import BEAM_ELEMENT, TIMOSHENKO_ELEMENT, ModelOptions
 from .limit_states import BeamModel
 from .section_recovery import NAMED_TERMS, named_from_section
@@ -42,20 +43,33 @@ def analysis_from_thin_walled(section: Any, laminates: Mapping[int, Any], *,
     return SectionAnalysis.from_thin_walled(thin), thin
 
 
-def with_geometry(analysis: Any, *, pretwist_rate: float = 0.0, taper: Any = None) -> Any:
-    """Apply pretwist and a ``SectionTaper`` when they are held.
+def with_geometry(analysis: Any, *, taper: Any = None) -> Any:
+    """Apply a ``SectionTaper`` when one is held.
 
-    ``pretwist_rate`` (rad/m) is about 1d-fem's beam axis x, as ``pretwist_rates`` gives
-    it and 1d-fem's element ``pretwist_rate`` takes it. ASM's ``with_pretwist`` (section
-    contract 3) takes the rate about B's +Z, and x to Z is a reflection, so it gets
-    ``-pretwist_rate`` (ASM U6 migration table; 1d-fem ``sections.element_pretwist``).
+    Pretwist is not applied here. 1d-fem pretwists every assigned section by the element
+    ``pretwist_rate`` it is given (``element_1D_base.section_analysis`` calls
+    ``sections.element_pretwist``), so a section that already carries it would be
+    pretwisted twice. Pass the rates to ``beam_from_analyses`` instead.
     """
     out = analysis
-    if pretwist_rate:
-        out = out.with_pretwist(-float(pretwist_rate))
     if taper is not None:
         out = out.with_taper(taper)
     return out
+
+
+def takes_pretwist(analysis: Any, rate: float) -> bool:
+    """Whether the section accepts 1d-fem's pretwist at ``rate`` (rad/m about beam x).
+
+    1d-fem calls ``with_pretwist(-rate)`` on the section in B when an element is built;
+    a section that refuses it would fail there, so its element gets rate 0.
+    """
+    if not rate:
+        return True
+    try:
+        analysis.with_pretwist(-float(rate))
+    except ValueError:
+        return False
+    return True
 
 
 def beam_from_analyses(
@@ -128,13 +142,22 @@ def blade_mass_kg(analyses: Sequence[Any], coordinates: np.ndarray) -> float:
     return float(np.sum(mass * lengths))
 
 
-def pretwist_rates(coordinates: np.ndarray, twist_deg: Sequence[float]) -> np.ndarray:
-    """Pretwist rad/m from nodal twist, beam ``x`` along the span."""
+def pretwist_rates(coordinates: FloatArray,
+                   placed_twist_rad: Sequence[float] | FloatArray) -> FloatArray:
+    """Element pretwist rad/m about 1d-fem's beam axis ``x``, from the kernel's twist.
+
+    ``placed_twist_rad`` is the kernel's placed twist ``tau`` at each node
+    (``geometry.blade.placed_twist_rad``): nose up positive, a turn of the section by
+    ``-tau`` about the span. 1d-fem's beam axes ``(x, y, z) = (Z, Y, X)`` are a cyclic
+    relabelling of the kernel's Cartesian ``(z, x, y)``, so the rate about ``x`` is
+    ``-dtau/dz``, as 1d-fem's ``blade_beam_job`` writes it. For a windIO or AeroDyn twist
+    ``theta`` (nose down, ``tau = -theta``) that is ``+dtheta/dz``.
+    """
     coords = np.asarray(coordinates, dtype=float)
-    twist = np.radians(np.asarray(twist_deg, dtype=float))
+    tau = np.asarray(placed_twist_rad, dtype=float)
     length = np.linalg.norm(np.diff(coords, axis=0), axis=1)
     length = np.maximum(length, 1.0e-12)
-    return -(twist[1:] - twist[:-1]) / length
+    return -(tau[1:] - tau[:-1]) / length
 
 
 def fidelity_rungs(
