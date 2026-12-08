@@ -5,11 +5,12 @@
 
 [packages]
 shell-fem = "91930956ba02bf29abff312bc3f6395324624e24"
-# 1d-fem main after v0.6.0 (#126 per-element strip_heave plates) and its own pins,
-# LCM v0.5.0 and ASM v0.12.0 (section contract 3, frame B)
-"1d-fem" = "48fde3bca79abf68656ef1eb6e620e44456789f7"
+# 1d-fem main after v0.6.0 (#126 per-element strip_heave plates; #141 rotary added inertia and
+# the weight-and-buoyancy prestress, merge commit) and its own pins,
+# LCM v0.5.0 and ASM v0.15.0 (section contract 3.3, frame B)
+"1d-fem" = "61716d18b0260e302e2a85e3feebcca7ec4ff06d"
 laminate-constitutive-model = "9fa2998117ffb96ab153afb761887bd33f936abe"
-anisotropic-section-model = "ecbf729b17cd1b81f3e379664231dbda1eb1233e"
+anisotropic-section-model = "20026b0c75f007f81f3a45c5b8aa23b8a399af98"
 # Submodule pin: kernel main after v0.9.8 (#195 chord_point and oml_area in B; #182
 # chord_directions; #173, #174, #185 for the partition mesher). shell-fem below pins the
 # v0.9.8 release; main adds #196 (windIO reader), #197 (mesh side, station nodes, element

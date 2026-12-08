@@ -6,7 +6,13 @@ import numpy as np
 import pytest
 
 from tidalshell.model_options import ModelOptions
-from tidalshell.results.added_mass import StripHeavePlates, plates_from_kernel
+from tidalshell.results.added_mass import (
+    Buoyancy,
+    StripHeavePlates,
+    buoyancy_from_kernel,
+    gravity_in_b,
+    plates_from_kernel,
+)
 from tidalshell.results.limit_states import (
     FREQUENCY_GATE,
     BeamModel,
@@ -233,3 +239,83 @@ def test_beam_sections_meet_the_kernel_blade_at_the_same_span_fraction() -> None
     kernel = SimpleNamespace(stations=[SimpleNamespace(z=0.0), SimpleNamespace(z=8.85)])
     z = _kernel_span(kernel, np.array([0.0, 4.5, 9.0]), 0.0, 9.0)
     assert z == pytest.approx([0.0, 4.425, 8.85])
+
+
+def _buoyancy(azimuth_deg: float, n_elem: int = 4, weight: bool = True) -> Buoyancy:
+    z = (np.arange(n_elem) + 0.5) * 0.5 / n_elem
+    return Buoyancy(
+        rho_fluid=1025.0, gravity_b=gravity_in_b(azimuth_deg, 9.81), z=z,
+        area=np.full(n_elem, 1.0e-4), centre=np.zeros((n_elem, 2)), density_source="test",
+        azimuth_deg=azimuth_deg, weight=weight)
+
+
+def test_gravity_in_b_follows_the_azimuth_and_pitch() -> None:
+    g = 9.81
+    assert gravity_in_b(0.0, g) == pytest.approx([0.0, 0.0, -g])          # up: towards the root
+    assert gravity_in_b(180.0, g) == pytest.approx([0.0, 0.0, g], abs=1e-12)
+    # 3 o'clock: gravity in the rotor plane, towards the leading edge at zero pitch
+    assert gravity_in_b(90.0, g) == pytest.approx([0.0, -g, 0.0], abs=1e-12)
+    # pitched to feather by 90 degrees, the rotor-plane gravity is flapwise
+    pitched = gravity_in_b(90.0, g, pitch_deg=90.0)
+    assert abs(pitched[0]) == pytest.approx(g) and abs(pitched[1]) < 1e-12
+
+
+def test_buoyancy_hands_1d_fem_a_beam_axis_gravity() -> None:
+    b = Buoyancy(1025.0, np.array([1.0, 2.0, 3.0]), np.array([0.1]), np.array([0.2]),
+                 np.array([[0.01, 0.05]]), "test")
+    settings = b.settings()
+    assert settings["gravity"] == (3.0, 2.0, 1.0)      # B (X, Y, Z) is beam (z, y, x)
+    assert settings["weight"] is True
+    assert np.asarray(settings["centre"]).shape == (1, 2)
+    record = b.record()
+    assert record["buoyancy_per_length_n_m"][0] == pytest.approx(1025.0 * np.sqrt(14.0) * 0.2)
+    with pytest.raises(ValueError, match="zero outer-mould-line area"):
+        Buoyancy(1025.0, np.zeros(3), np.array([0.1]), np.array([0.0]), np.zeros((1, 2)))
+
+
+def test_buoyancy_from_the_kernel_is_the_displaced_area_and_its_centroid() -> None:
+    from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+
+    foil = Airfoil.naca4("0018")
+    stations = [Station(0.0, 1.0, foil, twist=0.0, pitch_axis=0.3),
+                Station(4.0, 0.5, foil, twist=0.0, pitch_axis=0.3)]
+    kernel = BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
+                           shear_web_thickness=0.004, web_positions=(0.2, 0.55),
+                           pitch_axis=0.3)
+    b = buoyancy_from_kernel(kernel, [0.0, 4.0], 1025.0, gravity_in_b(0.0, 9.81), "test")
+    chord = np.array([1.0, 0.5])
+    # a NACA 4-digit section encloses about 0.685 t c**2
+    assert b.area == pytest.approx(0.685 * 0.18 * chord**2, rel=0.02)
+    # symmetric section, untwisted: the centroid is on the chord, about 0.42 c from the
+    # leading edge, so 0.12 c behind the pitch axis along Y_B
+    assert np.abs(b.centre[:, 0]) == pytest.approx([0.0, 0.0], abs=1e-6)
+    assert b.centre[:, 1] / chord == pytest.approx([0.12, 0.12], abs=0.01)
+
+
+def test_in_water_rung_takes_weight_and_buoyancy_into_the_parked_modes() -> None:
+    """Hanging (6 o'clock) stiffens and standing (12 o'clock) softens the first bending mode."""
+    in_water = ModelOptions(rotation_terms="added_mass")
+    plates = _plates()
+    settings = eigen_settings(in_water, 0.0, (0.0, 0.0, 0.0), plates.settings(),
+                              _buoyancy(0.0).settings())
+    assert settings["hydrostatic"]["gravity"] == pytest.approx((-9.81, 0.0, 0.0))
+    assert "hydrostatic" not in eigen_settings(in_water, 0.0, (0.0, 0.0, 0.0), plates.settings())
+    beam = _beam()
+    beam.added_mass = plates
+    without = _beam_modes(beam, in_water, omega=0.0)
+    assert without["buoyancy"] is None
+    first = {}
+    for azimuth in (0.0, 180.0):
+        beam.buoyancy = _buoyancy(azimuth)
+        wet = _beam_modes(beam, in_water, omega=0.0)
+        assert wet["buoyancy"]["azimuth_deg"] == azimuth
+        first[azimuth] = wet["frequencies_hz"][0]
+    assert first[180.0] > without["frequencies_hz"][0] > first[0.0]
+
+
+def test_rotary_inertia_is_on_for_the_plates_and_recorded() -> None:
+    plates = _plates()
+    assert plates.settings()["rotary_inertia"] is True
+    record = plates.record()
+    assert record["rotary_added_inertia_kg_m2_per_m"][0] == pytest.approx(
+        1025.0 * np.pi * (0.05 / 2.0) ** 4 / 8.0)

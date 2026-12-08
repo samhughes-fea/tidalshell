@@ -9,6 +9,13 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Added
 
+- Rotary added inertia and buoyancy on the in-water rung (`rotation_terms='added_mass'`):
+  the strip-heave plates turn on 1d-fem's `rotary_inertia`, and `Buoyancy`,
+  `buoyancy_from_kernel` and `gravity_in_b` (`results.added_mass`) hand 1d-fem's
+  `hydrostatic` prestress the section weight and the buoyancy at the centroid of the
+  kernel's outer-mould-line area (`geometry.blade.oml_areas_b`). The 1d-fem pin moves to
+  the merge of 1d-fem #141.
+
 - The shared development standard: tidalshell is the suite's orchestrator. Its
   values are in `.github/standard.yml`, and from them the synced workflows (PR title
   and authorship, labels, the shared tests, release), issue forms, Dependabot,

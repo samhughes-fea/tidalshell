@@ -488,7 +488,7 @@ def kernel_blade_from_windio(w: Any, *, n_stations: int = N_STATIONS,
 
 
 __all__ = ["N_AIRFOIL_POINTS", "N_STATIONS", "OML_TOLERANCE", "PlanformGeometry",
-           "kernel_blade_from_params", "kernel_blade_from_windio", "oml_gap",
+           "kernel_blade_from_params", "kernel_blade_from_windio", "oml_areas_b", "oml_gap",
            "planform_stations", "polyline_gap", "windio_structure"]
 
 
@@ -501,3 +501,19 @@ def chord_points_b(blade: Any, z: Sequence[float] | FloatArray, fraction: float)
 
     return np.asarray(chord_point(blade, np.asarray(z, dtype=float), fraction),
                       dtype=float).reshape(-1, 3)
+
+
+def oml_areas_b(blade: Any, z: Sequence[float] | FloatArray) -> tuple[FloatArray, FloatArray]:
+    """The kernel's area inside the outer mould line at each ``z`` and its centroid ``(X, Y)`` in B.
+
+    Returns ``area`` ``(n,)`` in m**2 and ``centroid`` ``(n, 2)`` in m from the blade
+    frame's origin. Walls and cavities are not subtracted (the displaced area of a
+    sealed section).
+    """
+    from implicit_geometry_kernel.blade import oml_area
+
+    zs = np.asarray(z, dtype=float).reshape(-1)
+    cuts = [oml_area(blade, float(v)) for v in zs]
+    area = np.array([c.area for c in cuts], dtype=float)
+    centroid = np.array([c.centroid for c in cuts], dtype=float).reshape(-1, 2)
+    return area, centroid

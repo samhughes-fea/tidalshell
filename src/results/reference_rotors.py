@@ -24,7 +24,13 @@ import yaml
 from ..loads.matrix import run_dlc_matrix
 from ..loads.tidal import Site
 from ..model_options import ModelOptions
-from .added_mass import StripHeavePlates, plates_from_kernel
+from .added_mass import (
+    Buoyancy,
+    StripHeavePlates,
+    buoyancy_from_kernel,
+    gravity_in_b,
+    plates_from_kernel,
+)
 from .limit_states import (
     DESIGN_LIFE_YEARS,
     BeamModel,
@@ -41,6 +47,10 @@ _MODULUS_PA = 70.0e9
 # of the reference build). Sizes are not adjusted to meet the 2% frequency or
 # compliance gate.
 _ELEMENT_EDGE_DEFAULT_M = min(0.3, 1.5)
+# The rotor files hold no pitch or azimuth; every run, and the parked blade's weight and
+# buoyancy on the added_mass rung, use these (azimuth 0 is the blade at 12 o'clock).
+_PITCH_DEG = 0.0
+_AZIMUTH_DEG = 0.0
 _NO_LAMINATE = "this rotor has no published laminate"
 
 
@@ -70,7 +80,7 @@ def record_reference(reference_root: str | Path, blade: str, rotor: Mapping[str,
     outer = _outer(root, spec)
     run = run_dlc_matrix(
         blade, outer, _polar, reference_root=root, hub_radius=outer.hub_radius,
-        n_blades=int(spec["n_blades"]), pitch_deg=0.0, azimuth_deg=0.0,
+        n_blades=int(spec["n_blades"]), pitch_deg=_PITCH_DEG, azimuth_deg=_AZIMUTH_DEG,
         density_kg_m3=float(spec["density"]), options=chosen, standards_root=standards_root)
     run.pitch_source = "not in the rotor file; this run uses 0"
     run.azimuth_source = "not in the rotor file; this run uses 0"
@@ -457,14 +467,19 @@ def _structure(root: Path, spec: dict[str, Any],
         beam, extra = _coupled_6x6(root, spec, blade, beam, chosen)
         note.update(extra)
     if chosen.rotation_terms == "added_mass":
-        beam.added_mass = _strip_heave_plates(root, spec, blade, beam)
+        beam.added_mass, beam.buoyancy = _in_water(root, spec, blade, beam)
         note["added_mass"] = beam.added_mass.record()
+        note["buoyancy"] = beam.buoyancy.record()
     return beam, hub, float(length), _published(root, spec), note
 
 
-def _strip_heave_plates(root: Path, spec: dict[str, Any], blade: str,
-                        beam: BeamModel) -> StripHeavePlates:
-    """Each element's plate from the kernel blade of the catalogue's windIO file."""
+def _in_water(root: Path, spec: dict[str, Any], blade: str,
+              beam: BeamModel) -> tuple[StripHeavePlates, Buoyancy]:
+    """Each element's plate and buoyancy from the kernel blade of the catalogue's windIO file.
+
+    The parked blade sits at the run's azimuth and pitch (``_AZIMUTH_DEG``,
+    ``_PITCH_DEG``), in the run's fluid density and the site's gravity.
+    """
     from ..geometry.blade import kernel_blade_from_windio
     from ..io.windio import read_windio
 
@@ -477,9 +492,11 @@ def _strip_heave_plates(root: Path, spec: dict[str, Any], blade: str,
     z = np.asarray(beam.coordinates[:, 0], dtype=float)
     source = ("placeholder site density" if spec.get("density") == Site().rho
               else "rotor table density")
-    return plates_from_kernel(
-        kernel, _kernel_span(kernel, 0.5 * (z[:-1] + z[1:]), z[0], z[-1]),
-        float(spec["density"]), source)
+    sections = _kernel_span(kernel, 0.5 * (z[:-1] + z[1:]), z[0], z[-1])
+    rho = float(spec["density"])
+    gravity = gravity_in_b(_AZIMUTH_DEG, Site().gravity, _PITCH_DEG)
+    return (plates_from_kernel(kernel, sections, rho, source),
+            buoyancy_from_kernel(kernel, sections, rho, gravity, source, _AZIMUTH_DEG))
 
 
 def _kernel_span(kernel: Any, z: np.ndarray, root_z: float, tip_z: float) -> np.ndarray:

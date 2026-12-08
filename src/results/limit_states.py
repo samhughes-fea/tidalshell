@@ -53,7 +53,7 @@ from ..stage_log import (
 )
 from ..strength.evaluate import FailureEvaluator
 from ..strength.recovery import POSITIONS, PlyResults
-from .added_mass import StripHeavePlates
+from .added_mass import Buoyancy, StripHeavePlates
 from .matrix_run import STATUS_RUN, TRACKS, CaseRecord, MatrixRun
 from .performance import write_performance_report
 from .rotation_terms import eigen_settings, gyroscopic_in_blade, solves_variant, uses_added_mass
@@ -104,6 +104,9 @@ class BeamModel:
     #: 1d-fem ``strip_heave`` plates per element (``results.added_mass``), placed by the
     #: geometry kernel. Needed on ``rotation_terms='added_mass'`` only.
     added_mass: StripHeavePlates | None = None
+    #: Weight and buoyancy of the blade in water (``results.added_mass.Buoyancy``) from
+    #: the kernel's outer-mould-line areas. Used on ``rotation_terms='added_mass'`` only.
+    buoyancy: Buoyancy | None = None
 
 
 @dataclass
@@ -525,6 +528,8 @@ def _beam_modes(beam: BeamModel, options: ModelOptions | None = None,
         recorded["gyroscopic"] = gyroscopic_in_blade(chosen)
     if uses_added_mass(chosen) and beam.added_mass is not None:
         recorded["added_mass"] = beam.added_mass.record()
+    if uses_added_mass(chosen):
+        recorded["buoyancy"] = None if beam.buoyancy is None else beam.buoyancy.record()
     return recorded
 
 
@@ -819,6 +824,7 @@ def _elements(beam: BeamModel, distributed: np.ndarray) -> dict[str, object]:
         "ids": ids, "point": point, "distributed": load,
         "material": beam.material, "section": beam.section,
         "added_mass": beam.added_mass,
+        "buoyancy": beam.buoyancy,
     }
 
 
@@ -929,9 +935,11 @@ def _make_eigen_runner(built: dict[str, object], options: ModelOptions,
     origin = np.asarray(built["coordinates"][0], dtype=float)
     settings = _spectral(built)
     plates = built.get("added_mass")
+    buoyancy = built.get("buoyancy")
     settings["simulation_settings"] = eigen_settings(
         options, omega, origin,
-        None if plates is None else plates.settings())  # type: ignore[attr-defined]
+        None if plates is None else plates.settings(),  # type: ignore[attr-defined]
+        None if buoyancy is None else buoyancy.settings())  # type: ignore[attr-defined]
     return EigenSimulationRunner(settings=settings, job_name="vibration")
 
 
