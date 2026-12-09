@@ -77,7 +77,7 @@ blade and one load case, one entry per solver that ran.
 | shell-fem CalculiX cross-check examples 07, 25, 32 | shell-fem (local checks) | none |
 | BECAS writer, reader and MATLAB/Octave driver, recorded numbers with provenance | anisotropic-section-model `benchmarks/becas_same_mesh/` (never BECAS itself) | imports the adapter for section studies |
 | PreComp (through WISDEM), SONATA, ANBA4 | anisotropic-section-model (to write) | imports them; 1d-fem's `make_precomp_reference.py` imports it too |
-| Beam against shell on a reference blade (1d-fem's `make_shell_reference.py` scripts) | tidalshell `benchmarks/beam_vs_shell/` (to move: a cross-tool study) | owns it |
+| Beam against shell on a reference blade (1d-fem's `make_shell_reference.py` scripts) | tidalshell `benchmarks/beam_vs_shell/` (moved 2026-12: `sections/` from 1d-fem `validation/iea15mw_sections`, `blade/` from 1d-fem `examples/blade_beam`) | owns it |
 | OpenFAST decks, runner, output reader | tidalshell `src/openfast/`, `src/io/openfast.py` | owns it; to be wrapped as `tidalshell.solvers.beam.openfast` |
 
 What stays in the tools besides their adapters: anything a tool computes itself, and

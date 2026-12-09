@@ -30,6 +30,15 @@ from the same geometry and laminates, so their results can be compared one to on
 
 ## In progress
 
+* **Beam against shell studies moved here (2026-12-09, G-0024/G-0026).** The cross-tool
+  comparisons of 1d-fem against shell-fem are in `benchmarks/beam_vs_shell/`: `sections/`
+  (IEA 15 MW root, max chord, 70 % span; the shell matches the thin-walled section within
+  0.02 % in EA and bending, 0.63 % in GJ, 0.29 % of the chord in the centres, as 1d-fem
+  reported) and `blade/` (the outboard-segment beam against shell-fem and CalculiX shells;
+  `pytest -m slow tests/test_beam_vs_shell_blade.py`). Ported from archive PRs #73 and #74;
+  1d-fem #150 and #151 remove them there. 1d-fem's PreComp and CalculiX prism checks and
+  shell-fem example 25 stay in the tools.
+
 * Move the tool pins to release tags as each tool releases (rule 20).
 
 ## To do (in order)
