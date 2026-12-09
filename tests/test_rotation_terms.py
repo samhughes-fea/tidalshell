@@ -231,8 +231,8 @@ def test_plates_from_the_kernel_sit_at_the_mid_chord_in_b() -> None:
 
 
 def test_beam_sections_meet_the_kernel_blade_in_metres() -> None:
-    """RM1's deck lays Bir's 8.85 m stations at their metres on a 9.0 m blade and
-    pads the last 0.15 m; the windIO loft is Bir's 8.85 m blade."""
+    """A deck that lays 8.85 m of stations at their metres on a 9.0 m blade and
+    pads the last 0.15 m, against an 8.85 m windIO loft."""
     from types import SimpleNamespace
 
     from tidalshell.results.reference_rotors import _kernel_z

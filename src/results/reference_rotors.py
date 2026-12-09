@@ -486,12 +486,11 @@ def _kernel_z(kernel: Any, z: np.ndarray, nodes: np.ndarray) -> np.ndarray:
     """Beam positions ``z`` as the kernel blade's ``z``, matched in metres from the root.
 
     ElastoDyn's ``BlFract`` times ``TipRad - HubRad`` is metres from the blade
-    root. The RM1 deck (r-test ``MHK_RM1_Fixed``) lays Bir's 74 stations
-    (0 to 8.85 m, Table 3/4) at those metres on a 9.0 m blade and pads a last
-    0.15 m element that copies the tip, while the windIO loft is Bir's 8.85 m
-    blade. So sections are matched in metres, and a position on the deck's
-    padded last element takes the loft's tip section, as the deck takes the
-    tip properties there. Running further past the loft tip is an error: the
+    root. A reference deck may lay its published stations (0 to 8.85 m, say)
+    at those metres on a longer blade (9.0 m) and pad a last element that copies
+    the tip, while the windIO loft is the published 8.85 m blade. So sections
+    are matched in metres, and a position on the deck's padded last element
+    takes the loft's tip section, as the deck takes the tip properties there. Running further past the loft tip is an error: the
     two blades would then differ by more than that padding.
     """
     zk = np.array([float(st.z) for st in kernel.stations])
