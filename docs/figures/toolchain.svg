@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 472" width="760" height="472" role="img" aria-label="tidalshell feeds the tools and compares; every number in between comes from a tool" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13">
+<title>tidalshell feeds the tools and compares; every number in between comes from a tool</title>
+<style>
+.bg{fill:#ffffff} .box{fill:none;stroke:#8c959f;stroke-width:1.25} .glue{fill:#ddf4ff;stroke:#0969da;stroke-width:2}
+.edge{fill:none;stroke:#8c959f;stroke-width:1.25} .head{fill:#8c959f} .ink{fill:#1f2328} .quiet{fill:#59636e}
+@media (prefers-color-scheme: dark) {
+.bg{fill:#0d1117} .box{stroke:#6e7681} .glue{fill:#0c2d6b;stroke:#4493f8} .edge{stroke:#6e7681} .head{fill:#6e7681} .ink{fill:#e6edf3} .quiet{fill:#9198a1}
+}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bg" x="0" y="0" width="760" height="472"/>
+<text class="ink" x="24" y="34" font-size="15" font-weight="600">tidalshell feeds the tools and compares; every number in between comes from a tool</text>
+<path class="edge" d="M104 112V134" marker-end="url(#a)"/>
+<path class="edge" d="M288 112V134" marker-end="url(#a)"/>
+<path class="edge" d="M472 112V134" marker-end="url(#a)"/>
+<path class="edge" d="M656 112V134" marker-end="url(#a)"/>
+<path class="edge" d="M136 176V206" marker-end="url(#a)"/>
+<path class="edge" d="M380 176V206" marker-end="url(#a)"/>
+<path class="edge" d="M248 244H266" marker-end="url(#a)"/>
+<path class="edge" d="M492 244H510" marker-end="url(#a)"/>
+<path class="edge" d="M104 300V318" marker-end="url(#a)"/>
+<path class="edge" d="M288 300V318" marker-end="url(#a)"/>
+<path class="edge" d="M656 300V318" marker-end="url(#a)"/>
+<path class="edge" d="M368 348H390" marker-end="url(#a)"/>
+<path class="edge" d="M104 376V406" marker-end="url(#a)"/>
+<path class="edge" d="M472 376V406" marker-end="url(#a)"/>
+<path class="edge" d="M656 376V406" marker-end="url(#a)"/>
+<path class="edge" d="M380 280V300"/>
+<path class="edge" d="M104 300H656"/>
+<rect class="box" x="24" y="56" width="160" height="56" rx="8"/>
+<text class="ink" x="104" y="80" text-anchor="middle" font-weight="600">Run choices</text>
+<text class="quiet" x="104" y="98" text-anchor="middle" font-size="11.5">blade, materials, h, solvers</text>
+<rect class="box" x="208" y="56" width="160" height="56" rx="8"/>
+<text class="ink" x="288" y="80" text-anchor="middle" font-weight="600">Blade database</text>
+<text class="quiet" x="288" y="98" text-anchor="middle" font-size="11.5">windIO document</text>
+<rect class="box" x="392" y="56" width="160" height="56" rx="8"/>
+<text class="ink" x="472" y="80" text-anchor="middle" font-weight="600">Materials database</text>
+<text class="quiet" x="472" y="98" text-anchor="middle" font-size="11.5">material cards</text>
+<rect class="box" x="576" y="56" width="160" height="56" rx="8"/>
+<text class="ink" x="656" y="80" text-anchor="middle" font-weight="600">Standards database</text>
+<text class="quiet" x="656" y="98" text-anchor="middle" font-size="11.5">load cases, factors</text>
+<rect class="glue" x="24" y="136" width="712" height="40" rx="8"/>
+<text class="ink" x="380" y="160" text-anchor="middle" font-weight="600">tidalshell: reads the inputs, calls the tools, pins the suite</text>
+<rect class="box" x="24" y="208" width="224" height="72" rx="8"/>
+<text class="ink" x="136" y="232" text-anchor="middle" font-size="12.5" font-weight="600">implicit-geometry-kernel</text>
+<text class="quiet" x="136" y="250" text-anchor="middle" font-size="11.5">windIO blade, layer extents,</text>
+<text class="quiet" x="136" y="266" text-anchor="middle" font-size="11.5">mesh with layer keys</text>
+<rect class="box" x="268" y="208" width="224" height="72" rx="8"/>
+<text class="ink" x="380" y="232" text-anchor="middle" font-size="12.5" font-weight="600">plybook</text>
+<text class="quiet" x="380" y="250" text-anchor="middle" font-size="11.5">ply book from windIO or groups,</text>
+<text class="quiet" x="380" y="266" text-anchor="middle" font-size="11.5">laminate per element and wall</text>
+<rect class="box" x="512" y="208" width="224" height="72" rx="8"/>
+<text class="ink" x="624" y="232" text-anchor="middle" font-size="12.5" font-weight="600">laminate-constitutive-model</text>
+<text class="quiet" x="624" y="250" text-anchor="middle" font-size="11.5">MaterialCard, Ply, Laminate,</text>
+<text class="quiet" x="624" y="266" text-anchor="middle" font-size="11.5">ABD, failure</text>
+<rect class="box" x="24" y="320" width="160" height="56" rx="8"/>
+<text class="ink" x="104" y="344" text-anchor="middle" font-weight="600">shell-fem</text>
+<text class="quiet" x="104" y="362" text-anchor="middle" font-size="11.5">per-element laminates</text>
+<rect class="box" x="208" y="320" width="160" height="56" rx="8"/>
+<text class="ink" x="288" y="344" text-anchor="middle" font-size="12.5" font-weight="600">section model (ASM)</text>
+<text class="quiet" x="288" y="362" text-anchor="middle" font-size="11.5">per-wall laminates</text>
+<rect class="box" x="392" y="320" width="160" height="56" rx="8"/>
+<text class="ink" x="472" y="344" text-anchor="middle" font-weight="600">1d-fem</text>
+<text class="quiet" x="472" y="362" text-anchor="middle" font-size="11.5">beams from ASM sections</text>
+<rect class="box" x="576" y="320" width="160" height="56" rx="8"/>
+<text class="ink" x="656" y="344" text-anchor="middle" font-weight="600">External solvers</text>
+<text class="quiet" x="656" y="362" text-anchor="middle" font-size="11.5">decks from tidalshell</text>
+<rect class="glue" x="24" y="408" width="712" height="40" rx="8"/>
+<text class="ink" x="380" y="432" text-anchor="middle" font-weight="600">tidalshell compares: published results, beam vs shell, old vs new stacks</text>
+</svg>

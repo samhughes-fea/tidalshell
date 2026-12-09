@@ -71,43 +71,7 @@ from a tool. This is the laminate tool chain the suite is moving to: plybook's l
 do not yet reach shell-fem, the section model or the solver decks (see
 [status](status.md)).
 
-```mermaid
-flowchart TB
-    run["<b>Run choices</b><br/>blade, materials, h, solvers"]
-    blades["<b>Blade database</b><br/>windIO document"]
-    materials["<b>Materials database</b><br/>material cards"]
-    standards["<b>Standards database</b><br/>load cases, factors"]
-    ts["<b>tidalshell</b>: reads the inputs, calls the tools, pins the suite"]
-    run --> ts
-    blades --> ts
-    materials --> ts
-    standards --> ts
-
-    kernel["<b>implicit-geometry-kernel</b><br/>windIO blade, layer extents,<br/>mesh with layer keys"]
-    plybook["<b>plybook</b><br/>ply book from windIO or groups,<br/>laminate per element and wall"]
-    lcm["<b>laminate-constitutive-model</b><br/>MaterialCard, Ply, Laminate,<br/>ABD, failure"]
-    ts --> kernel
-    ts --> plybook
-    kernel --> plybook
-    plybook --> lcm
-
-    shell["<b>shell-fem</b><br/>per-element laminates"]
-    asm["<b>anisotropic-section-model</b><br/>per-wall laminates"]
-    beam["<b>1d-fem</b><br/>beams from section tables"]
-    external["<b>External solvers</b><br/>decks written by tidalshell"]
-    plybook --> shell
-    plybook --> asm
-    plybook --> external
-    asm --> beam
-
-    compare["<b>tidalshell compares</b>: published results, beam vs shell, old vs new stacks"]
-    shell --> compare
-    beam --> compare
-    external --> compare
-
-    classDef glue fill:#e8f0fe,stroke:#1a73e8,stroke-width:2px,color:#202124
-    class ts,compare glue
-```
+![tidalshell feeds the tools and compares; every number in between comes from a tool](figures/toolchain.svg)
 
 The kernel's mesh and section cuts also go straight to shell-fem and the section model;
 plybook adds only the laminate each element or wall needs, keyed by the layer names the
