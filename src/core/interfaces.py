@@ -91,6 +91,11 @@ class PartitionedShellMesh:
     stations: tuple[float, ...]
     owner: tuple[float, ...] = ()
 
+    @property
+    def name(self) -> tuple[str, ...]:
+        """``region`` under the kernel's own name, so tools that take a kernel mesh take this one."""
+        return self.region
+
 
 class ShellGeometry(ABC):
     """A blade's geometry from an external geometry kernel: its span and its shell mesh."""

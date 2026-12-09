@@ -9,6 +9,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- The suite moves to laminate-constitutive-model v0.8.0 (0c417b9) and anisotropic-section-model v0.19.0 (2c16ff1), through shell-fem main after #109 (e10a76f: per-element `build_layered`, kernel v0.9.9) and 1d-fem main after #174 (78c43ab: beam nodes at ply drops), in `suite_manifest.toml`, the `suite` extra and `docs/setup.md`. `PartitionedShellMesh` gains `name`, the kernel's word for `region`, which shell-fem's kernel-mesh builder reads; the old shell-fem pin carried a tidalshell-only shim for it. This is step 6 of the laminate tool-chain plan: the suite installs on one constitutive model, so plybook can join it.
 - The geometry kernel pin moves to its v0.9.9 release (8a20590): the submodule, `suite_manifest.toml`, `pyproject.toml` (`>=0.9.9,<0.9.10`), `KERNEL_SERIES` and `docs/setup.md`. 0.9.9 removes the ruled mesher, which tidalshell no longer used; the production-mesh test now checks that no kernel warning fires. No result changes in the test suite (#17).
 
 ### Added

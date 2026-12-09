@@ -22,10 +22,9 @@ validation = ["pyNastran>=1.4", "matplotlib>=3.7", "pypdf>=4"]  # pypdf: tables 
 windio = ["pyyaml>=6"]  # reference blades in windIO format (tidalshell.io.windio)
 # Full reference-rotor suite. Benchmark-only installs omit this extra.
 suite = [
-    "shell-fem @ git+https://github.com/samhughes-fea/shell-fem.git@91930956ba02bf29abff312bc3f6395324624e24",
-    "onedfem @ git+https://github.com/samhughes-fea/1d-fem.git@48fde3bca79abf68656ef1eb6e620e44456789f7",
-    # laminate-constitutive-model (v0.5.0) and anisotropic-section-model (v0.12.0, section
-    # contract 3) come from 1d-fem's own requirements. They are not listed here because pip
+    "shell-fem @ git+https://github.com/samhughes-fea/shell-fem.git@e10a76ff977ed32d0a19ae54aeb99e49550d0285",
+    "onedfem @ git+https://github.com/samhughes-fea/1d-fem.git@78c43ab38d10f6ba9d710686e7eb6191024cebb6",
+    # laminate-constitutive-model (v0.8.0) and anisotropic-section-model (v0.19.0) come from 1d-fem's own requirements. They are not listed here because pip
     # refuses two different direct URLs for one package, even when both name the same
     # commit. suite_manifest.toml locks their commits and tests/test_suite_contracts.py
     # checks the installed ones.
