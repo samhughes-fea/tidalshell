@@ -18,6 +18,14 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- `tidalshell.solvers.shell` imports shell-fem's Nastran, CalculiX and in-process
+  adapters instead of keeping copies (G-0024). Its API is unchanged; the solvers are thin
+  mappers over shell-fem's adapters (`solvers/shell/solvers.py`), and the writers,
+  readers and deck helpers are re-exported from shell-fem. The copied `calculix.py`,
+  `nastran.py`, `decks.py`, `shellfem.py`, their writer and reader tests and
+  `scripts/shell_solver_benchmark.py` are removed (shell-fem's `shell-fem-benchmarks`
+  replaces the script). Ported from the archived repository's #65.
+
 - `docs/boundaries.md` and `repos.toml` state anisotropic-section-model's line with each
   neighbour (takes, gives, never), the thermal and hygral split and the local-rates rule,
   and list the overlaps found at its boundaries. Ported from the archived repository's #72.
