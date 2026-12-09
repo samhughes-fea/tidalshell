@@ -1,7 +1,8 @@
 """Root load envelope of the design load cases (plan Step 4).
 
-Sweeps every placeholder environment over azimuth (rotating cases trace closed loops in the
-flap-edge plane; parked cases give one point per parked azimuth). Hydrodynamic section
+Sweeps every DNV-ST-0164 template row on the placeholder site file over azimuth
+(rotating cases trace closed loops in the flap-edge plane; parked cases give one point per
+parked azimuth). Hydrodynamic section
 forces are the one bem load case from the design loop. Gravity, hydrostatic pressure and
 centrifugal load still follow the azimuth and the placeholder site. Root loads are the
 statics of those applied loads. Critical states are the extremes along directions in the
@@ -48,7 +49,7 @@ from tidalshell.loads.tidal import (
     DesignLoadCase,
     Site,
     azimuth_sweep,
-    placeholder_cases,
+    placeholder_design_cases,
 )
 
 
@@ -146,10 +147,9 @@ def main() -> None:
     model = create_builder(workers=4).build(params)
     section = loop_section_load(model, args.polars)
     builder = DesignLoadBuilder(None, Site())
-    cases = list(placeholder_cases())
-    if args.no_hydrostatic:
-        from dataclasses import replace
-        cases = [replace(c, hydrostatic=False) for c in cases]
+    from tidal_benchmark_loads import reference_root
+
+    cases, _ = placeholder_design_cases(reference_root(), hydrostatic=not args.no_hydrostatic)
     points, loads = sweep(model, builder, cases, args.step, section_load=section)
     crit = select(points)
     tag = f"{params.name}_{args.case}" + ("_flooded" if args.no_hydrostatic else "")

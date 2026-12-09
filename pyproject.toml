@@ -56,6 +56,9 @@ packages = [
     "tidalshell.structure", "tidalshell.wingbox",
 ]
 
+[tool.setuptools.package-data]
+"tidalshell.loads" = ["*.yaml"]  # the placeholder tidal site file
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]  # so tests can import helpers as tests.test_*

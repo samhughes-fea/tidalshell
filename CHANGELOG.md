@@ -18,6 +18,13 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- Design load cases read their rows, load factors and tidal site from data, not code:
+  `loads/factors.py` picks each row's partial load factor from the design standards
+  database's factor table, the wind cases come from its IEC template rows, and the tidal
+  chain runs the DNV-ST-0164 rows on a site file (`loads/placeholder_tidal_site.yaml`).
+  The hard-coded `iec_dlcs`, `GAMMA_F` and `placeholder_cases` are gone. Ported from the
+  archived repository's #70.
+
 - Boundaries follow G-0024 again: a tool owns the adapters to the external programs its
   local checks use and tidalshell imports them; tidalshell owns global V&V and only the
   adapters no single tool needs (OpenFAST, MYSTRAN). The reference databases are
