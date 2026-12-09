@@ -134,6 +134,6 @@ def test_the_run_does_not_invent_bins_factors_or_retune_the_mesh() -> None:
     pins = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     # The version has one home, src/__init__.py, which pyproject.toml reads.
     assert '__version__ = "0.1.0"' in (ROOT / "src" / "__init__.py").read_text(encoding="utf-8")
-    assert "implicit-geometry-kernel>=0.9.9,<0.9.10" in pins
+    assert "implicit-geometry-kernel>=0.9.10,<0.9.12" in pins
     gate = (ROOT / "scripts" / "kernel_convergence.py").read_text(encoding="utf-8")
     assert "THRESHOLD = 0.02" in gate
