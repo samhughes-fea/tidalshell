@@ -44,18 +44,25 @@ tidalshell                      orchestrator: imports every tool, reads the priv
 private databases              data only: read from separate checkouts, never imported
 ```
 
-| Tool | May import from the suite |
-|---|---|
-| implicit-geometry-kernel | nothing |
-| laminate-constitutive-model | nothing (NumPy only) |
-| plybook | implicit-geometry-kernel, laminate-constitutive-model (shell-fem, anisotropic-section-model and 1d-fem take its laminates through the maps and callbacks they already accept, so none of them imports it) |
-| shell-fem | implicit-geometry-kernel, laminate-constitutive-model |
-| anisotropic-section-model | laminate-constitutive-model (the kernel is read by duck typing; shell-fem only in tests and examples) |
-| 1d-fem | anisotropic-section-model, laminate-constitutive-model, implicit-geometry-kernel (optional) |
-| bem | nothing (chord, twist and aerofoil coordinates arrive as inputs) |
-| rotor-dynamics | nothing (blade modes and loads arrive as arrays) |
+| Tool | Layer | May import from the suite |
+|---|---|---|
+| implicit-geometry-kernel | 1 | nothing |
+| bem | 1 | nothing (chord, twist and aerofoil coordinates arrive as inputs) |
+| laminate-constitutive-model | 2 | nothing (NumPy only) |
+| plybook | 3 | implicit-geometry-kernel, laminate-constitutive-model (shell-fem, anisotropic-section-model and 1d-fem take its laminates through the maps and callbacks they already accept, so none of them imports it) |
+| shell-fem | 4 | implicit-geometry-kernel, laminate-constitutive-model |
+| anisotropic-section-model | 5 | laminate-constitutive-model (the kernel is read by duck typing; shell-fem only in tests and examples) |
+| 1d-fem | 6 | anisotropic-section-model, laminate-constitutive-model, implicit-geometry-kernel (optional) |
+| rotor-dynamics | 7 | nothing (1d-fem's blade modes and bem's loads arrive as arrays) |
 
-Each tool repository enforces its own row with an import-boundary test.
+Two registries describe the suite, and they answer different questions. The **layer**
+is a tool's place in the release and import order; its one home is `layer` in
+repository-guidelines' `repos.yml` ([G-0022](https://github.com/samhughes-fea/repository-guidelines/blob/main/decisions/G-0022-layer-order-lives-in-repos-yml.md)), and the column above copies it. A
+tool may import only tools in lower layers, but need not import any: rotor-dynamics sits
+in layer 7 because it consumes what 1d-fem and bem produce, while today it imports
+nothing. The **imports** are what a tool's `src/` may import; their home is `imports` in
+`repos.toml`, and each tool repository enforces its own row with an import-boundary test.
+A change to either is made in its home and copied here.
 
 ## The hard boundaries
 
@@ -94,16 +101,17 @@ private materials data and are passed in as data.
 The ply book of a blade: which plies exist, their material cards, thicknesses and fibre
 angles (about e1 of the kernel's E), their stacking order, and the design rules for where
 they start and stop (drop schedules, stagger, ramp ratio, plies per step). plybook turns
-ply groups and drop rules into named ply extents for the kernel to place, reads the
-material and fibre-orientation half of a windIO layer table (the kernel reads the arc and
-thickness half under the same layer names), and turns the layer keys the kernel reports
+ply groups and drop rules into named ply extents for the kernel to place, builds plies
+from the material and fibre-orientation half of a windIO layer table it is handed (the
+kernel places the arc and thickness half under the same layer names), and turns the layer keys the kernel reports
 into laminate-constitutive-model laminates, as the laminate maps and callbacks shell-fem,
 anisotropic-section-model and 1d-fem already accept. It never places a band on a section
 (kernel), computes a stiffness (laminate-constitutive-model) or writes a solver card
-(tidalshell). It holds no blade or material data: a blade's published layer table comes
-from the private blade catalogue and material cards from that catalogue (design plies)
-or the private materials data (fitted cards), all passed in as data; which ply book and which
-material source a run uses is tidalshell's run composition. Owner's decision of 2026-12-04, after tidalshell's own layups were found to
+(tidalshell). plybook never reads a database: the orchestrator loads a blade's layer
+table from the blade catalogue and material cards from that catalogue (design plies) or
+the materials data (fitted cards), and populates plybook with that data or data derived
+from it. Which ply book and which material source a run uses is tidalshell's run
+composition. Owner's decision of 2026-12-04, after tidalshell's own layups were found to
 compute geometry and laminates; shell-fem keeps its mesh-level `Layup` for meshes that are
 not the kernel's.
 
@@ -147,6 +155,20 @@ rotor-dynamics assembles a rotor from blade modal models, hub, shaft and load se
 never computes blade modes or sections: centrifugal stiffening and the blade eigenproblem
 stay in the tool that produced the modes (1d-fem, later shell-fem).
 
+### Load cases: four meanings, four owners
+
+"Load case" names four different things in the suite. Use the qualified name.
+
+| Term | Owner | What it is |
+|---|---|---|
+| DLC template | the design standards database, with each rotor's DLC parameters in the blade catalogue | the site-invariant rows of one standard's DLC table and the standard's partial safety factor tables, as data; a rotor's operating speeds, controller states and faults |
+| Design load case | tidalshell | a template row bound to a rotor and a site and expanded into operating points: wind or current conditions, rotor speed, pitch, yaw, gravity and the factors that apply. tidalshell builds the cases, chooses which ones a study runs, applies the factors and forms envelopes across cases (`src/loads/`) |
+| Aerodynamic load case | bem | the distributed lift, drag and pitch moment in B and the chordwise Cp, for one operating point tidalshell hands it. Mapping it onto a mesh (PLOAD4) is tidalshell's |
+| Solver load case | shell-fem, 1d-fem | one set of applied loads and supports for one solve. A tool's envelope (for example 1d-fem's) is the extreme of its own responses over the solver load cases it is given; which cases those are, and their factors, is tidalshell's |
+
+No tool's `src/` reads a DLC template or a site file, and no tool holds a partial safety
+factor of a standard. A tool that needs a factor takes it as an input.
+
 ### Databases (private)
 
 The input databases are private repositories and are not named in this public
@@ -168,6 +190,23 @@ checkout through the same settings and skip when it is absent (the blade catalog
 rules). plybook goes further and never reads a database at all. Never commit a checkout, a submodule or copies of the files, and never
 commit results computed from them: the studies that run on private data, and their
 results, live in a private project.
+
+**Material cards.** Three kinds of card exist, each with one home:
+
+| Card | Source of truth | What it describes |
+|---|---|---|
+| Design ply | the blade's own definition in the blade catalogue (its windIO `materials` block) | the ply a published blade was designed with |
+| Fitted | the materials database | one tested laminate state, with measured principal-axis statics and S-N fits; fields not measured are marked missing |
+| Curated | the materials database | a ply from coupon or manufacturer data, with a page citation |
+
+Any other list of design plies (a materials index in the blade catalogue, a design-ply
+mirror in the materials database) is a derived index, never a second source: a run loads
+design plies from the blade's definition. The orchestrator chooses per run which kind a
+ply book uses and turns the card into a laminate-constitutive-model `MaterialCard`. A
+fitted card is not a ply card as it stands (no ply thickness, out-of-plane constants
+often missing), so the conversion reports every missing field and never fills one by
+estimate. laminate-constitutive-model owns the card type and a small handbook library for
+its examples, not a material library of record.
 
 A database never stores the output of the suite's own codes: a benchmark that checks a
 code against its own output proves nothing.
@@ -277,6 +316,7 @@ extended:
 | `src/io/windio.py`, `windio_v1.py`, `windio_anchors.py`, `sector_layup.py`, `dtu.py` (own blade readers that build geometry and layups) | implicit-geometry-kernel (geometric half: planform, arcs, anchors); plybook (material and fibre-orientation half) |
 | `src/structure/model.py` (own implicit thin-walled structures) | implicit-geometry-kernel |
 | `src/strength/recovery.py` (own ply strain and stress recovery from a shell solution) | shell-fem (recovery on its model), laminate-constitutive-model (ply stress from strain) |
+| `src/loads/wind.py` `iec_dlcs` and `GAMMA_F`, `src/loads/tidal.py` `placeholder_cases` (hard-coded DLC rows and partial safety factors) | the design standards database's DLC templates and factor tables, read through `src/loads/matrix.py` |
 | `src/strength/factors.py` (GL2010 material factors in code) | the design standards database's partial safety factor tables, read at run time |
 
 ## Adapter work still to do
