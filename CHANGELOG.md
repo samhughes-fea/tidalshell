@@ -18,6 +18,10 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- `docs/boundaries.md` and `repos.toml` state anisotropic-section-model's line with each
+  neighbour (takes, gives, never), the thermal and hygral split and the local-rates rule,
+  and list the overlaps found at its boundaries. Ported from the archived repository's #72.
+
 - The DLC template reader and inflow expansion (`read_template`, `template_rows`,
   `inflow_points` and their helpers) move from `loads/matrix.py` to a new
   `loads/templates.py`, which imports nothing else from `tidalshell.loads`. This removes
