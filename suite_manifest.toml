@@ -10,11 +10,11 @@ shell-fem = "91930956ba02bf29abff312bc3f6395324624e24"
 "1d-fem" = "48fde3bca79abf68656ef1eb6e620e44456789f7"
 laminate-constitutive-model = "9fa2998117ffb96ab153afb761887bd33f936abe"
 anisotropic-section-model = "ecbf729b17cd1b81f3e379664231dbda1eb1233e"
-# Submodule pin: kernel main after v0.9.8 (#195 chord_point and oml_area in B; #182
-# chord_directions; #173, #174, #185 for the partition mesher). shell-fem below pins the
-# v0.9.8 release; main adds #196 (windIO reader), #197 (mesh side, station nodes, element
-# axes, layer extents) and #195, all additions.
-implicit-geometry-kernel = "9a4b2946db288eb8843e1c6f7edeb4389ff21e63"
+# Submodule pin: the kernel v0.9.9 release (#195 chord_point and oml_area in B; #182
+# chord_directions; #173, #174, #185 for the partition mesher; #196 windIO reader; #197
+# mesh side, station nodes, element axes, layer extents). It removes the ruled mesher
+# (#208), which tidalshell no longer uses. shell-fem below still pins its v0.9.8 build.
+implicit-geometry-kernel = "8a20590aba35d74afc3448b52b61ab8f7f380ced"
 bem = "dcdffb942692c84aa262dbdf39041ada2a8cc6d7"
 rotor-dynamics = "253f79b8a1fe4a0cf10ad92648e9744249cb4fec"
 

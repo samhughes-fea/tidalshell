@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 # implicit-geometry-kernel is not on PyPI: install it from the external/ submodule first
 # (pip install -e external/implicit-geometry-kernel); see docs/setup.md
 dependencies = ["numpy>=1.26", "scipy>=1.11", "pyyaml>=6", "numba>=0.59", "gmsh==4.15.2",
-                "implicit-geometry-kernel>=0.9.8,<0.9.9",
+                "implicit-geometry-kernel>=0.9.9,<0.9.10",
                 "bem @ git+https://github.com/samhughes-fea/bem.git@dcdffb942692c84aa262dbdf39041ada2a8cc6d7",
                 "rotor-dynamics @ git+https://github.com/samhughes-fea/rotor-dynamics.git@253f79b8a1fe4a0cf10ad92648e9744249cb4fec"]
 

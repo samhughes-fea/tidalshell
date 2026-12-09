@@ -7,6 +7,10 @@ summarised in [docs/status.md](docs/status.md).
 
 ## [Unreleased]
 
+### Changed
+
+- The geometry kernel pin moves to its v0.9.9 release (8a20590): the submodule, `suite_manifest.toml`, `pyproject.toml` (`>=0.9.9,<0.9.10`), `KERNEL_SERIES` and `docs/setup.md`. 0.9.9 removes the ruled mesher, which tidalshell no longer used; the production-mesh test now checks that no kernel warning fires. No result changes in the test suite (#PR).
+
 ### Added
 
 - The shared development standard: tidalshell is the suite's orchestrator. Its
