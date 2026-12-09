@@ -4,17 +4,21 @@ tidalshell is the orchestrator and the adapter for end-to-end benchmark studies 
 reference blades (owner, 2026-12-04). One model of a blade goes to every solver that can
 take it, the suite's own tools and the external codes alike, and every result comes back
 in one record so that the codes can be compared. This page is the design of that adapter
-layer and the plan for moving the adapters that still live in the tools into it.
+layer and of who owns each adapter in it.
 
-The rule, from [boundaries.md](boundaries.md#orchestrator-tidalshell): a tool owns its
-own physics and nothing else. Writing another code's input, running it and reading its
-output is tidalshell's. That holds for every family:
+The rule is the suite standard
+[G-0024](https://github.com/samhughes-fea/repository-guidelines/blob/main/decisions/G-0024-local-and-global-verification-and-validation.md)
+(owner, 2026-12-04; it replaced an earlier plan to move every adapter here): verification
+and validation is local in the tools and global here, and each external program has one
+adapter with one owner. The tool whose own local checks use a program owns its writer,
+runner and reader as an optional, lazily loaded part. tidalshell imports those adapters
+behind its family interface and writes its own only for programs no single tool needs.
 
-| Family | Suite tool | External codes (adapters in tidalshell) |
+| Family | Suite tool | External codes: adapter owner |
 |---|---|---|
-| Shell FE | shell-fem | Nastran, MYSTRAN, CalculiX, Abaqus |
-| Cross-section | anisotropic-section-model | BECAS, SONATA, ANBA4, PreComp, VABS |
-| Beam and aeroelastic | 1d-fem, bem, rotor-dynamics | OpenFAST (ElastoDyn, BeamDyn, AeroDyn) |
+| Shell FE | shell-fem | Nastran, CalculiX, Abaqus: shell-fem. MYSTRAN: tidalshell |
+| Cross-section | anisotropic-section-model | BECAS, PreComp, SONATA, ANBA4, VABS: anisotropic-section-model |
+| Beam and aeroelastic | 1d-fem, bem, rotor-dynamics | OpenFAST (ElastoDyn, BeamDyn, AeroDyn): tidalshell |
 
 ## Principles
 
@@ -64,49 +68,19 @@ Each family adds its model and result types and its adapters:
 The blade-level comparison record stays `tidalshell.results.record.ResultRecord`: one
 blade and one load case, one entry per solver that ran.
 
-## Where each adapter comes from
+## Where each adapter lives
 
-| Adapter | Was | Moves to | Step |
-|---|---|---|---|
-| Nastran writer, F06 reader, runner (generic shell mesh) | shell-fem `simulation_runner/backends/nastran.py` | `tidalshell.solvers.shell.nastran` | 1 |
-| CalculiX writer, DAT reader, runner (generic shell mesh) | shell-fem `simulation_runner/backends/calculix.py` | `tidalshell.solvers.shell.calculix` | 1 |
-| Deck helpers (catalogue, equivalent loads and expansion) | shell-fem `backends/decks.py` | `tidalshell.solvers.shell.decks` | 1 |
-| shell-fem in-process adapter | shell-fem `backends/native.py` | `tidalshell.solvers.shell.shellfem` | 1 |
-| Solver benchmark CLI (plate, three codes) | shell-fem `verification/solver_benchmarks.py` | `scripts/shell_solver_benchmark.py` | 1 |
-| Blade decks (BDF with includes, CCX/Abaqus, MYSTRAN) and runners | tidalshell `src/export/`, `src/solvers/runner.py` | stay; merged onto `ShellCase` | 3 |
-| shell-fem CalculiX cross-check examples 07, 25, 32 (V7) | shell-fem `examples/` | `benchmarks/shell_fem_calculix/` | 2 |
-| 1d-fem shell reference (CalculiX modal and NLGEOM) | 1d-fem `examples/blade_beam/make_shell_reference.py` | `benchmarks/beam_vs_shell/` | 2 |
-| BECAS writer, reader and MATLAB/Octave driver | anisotropic-section-model `benchmarks/becas_same_mesh/` | `tidalshell.solvers.section.becas` | 4 |
-| PreComp (through WISDEM) | 1d-fem `validation/iea15mw_sections/make_precomp_reference.py` | `tidalshell.solvers.section.precomp` | 4 |
-| SONATA, ANBA4 | not written yet | `tidalshell.solvers.section` | 5 |
-| OpenFAST decks, runner, output reader | tidalshell `src/openfast/`, `src/io/openfast.py` | stay; wrapped as `tidalshell.solvers.beam.openfast` with a result reader comparable with 1d-fem and bem | 5 |
+| Adapter | Owner | tidalshell |
+|---|---|---|
+| Nastran and CalculiX writers, readers, runners; deck helpers; the shell-fem in-process adapter | shell-fem `simulation_runner/backends` | imports them; `src/solvers/shell/` is still a copy, to be replaced by imports |
+| Blade decks (BDF with includes, CCX/Abaqus, MYSTRAN) and runners | tidalshell `src/export/`, `src/solvers/runner.py` | stay for the whole blade (PCOMP, Z0, THETA, PLOAD4); move onto shell-fem's writers per program, keeping one writer per code |
+| shell-fem CalculiX cross-check examples 07, 25, 32 | shell-fem (local checks) | none |
+| BECAS writer, reader and MATLAB/Octave driver, recorded numbers with provenance | anisotropic-section-model `benchmarks/becas_same_mesh/` (never BECAS itself) | imports the adapter for section studies |
+| PreComp (through WISDEM), SONATA, ANBA4 | anisotropic-section-model (to write) | imports them; 1d-fem's `make_precomp_reference.py` imports it too |
+| Beam against shell on a reference blade (1d-fem's `make_shell_reference.py` scripts) | tidalshell `benchmarks/beam_vs_shell/` (to move: a cross-tool study) | owns it |
+| OpenFAST decks, runner, output reader | tidalshell `src/openfast/`, `src/io/openfast.py` | owns it; to be wrapped as `tidalshell.solvers.beam.openfast` |
 
-What stays in the tools: anything a tool computes itself, and comparisons of a tool with
-**published** numbers from the literature (for example anisotropic-section-model's
-`benchmarks/vabs_becas`, which compares with values printed in papers and runs no
-external code). A tool may keep a format **it** is defined to export for its users
-(anisotropic-section-model's BeamDyn and windIO section tables).
-
-## Steps
-
-1. **Shell adapters into tidalshell.** The shell-fem backends move here as
-   `tidalshell.solvers.shell` on the shared contract, with their tests and the benchmark
-   CLI. Renamed for the suite's vocabulary ("kernel" is the geometry kernel here):
-   `AnalysisModel` -> `ShellCase`, `KernelResult` -> `ShellResult`, `FEAKernel` ->
-   `ShellSolver`, `*KernelAdapter` -> `*Solver`, `KernelRegistry` -> `SolverRegistry`.
-2. **shell-fem drops its backends.** Removed with their tests, docs and the CLI; the
-   cross-check examples move to tidalshell `benchmarks/` with their figures; shell-fem's
-   V7 page points to the results here. 1d-fem's shell reference moves too. tidalshell's
-   shell-fem pin is bumped past the removal.
-3. **One writer per code.** tidalshell's blade writers (`export/bdf.py`, `export/ccx.py`)
-   and the generic ones from step 1 become one Nastran and one CalculiX/Abaqus writer on
-   `ShellCase`, with a `ShellCase` built from the kernel mesh and plybook laminates (the
-   blade) or from a shell-fem mesh (verification plates and segments). The blade
-   benchmark numbers in the report must not move; any change is diagnosed first.
-4. **Section adapters.** `SectionCase` from one kernel cut and plybook laminates;
-   anisotropic-section-model in process; BECAS (our writer, reader and driver from ASM's
-   same-mesh benchmark) and PreComp. The BECAS stiffness numbers ASM keeps today
-   (`becas_reference.json`) move with it, to this private repository.
-5. **SONATA, ANBA4 and OpenFAST.** SONATA and ANBA4 as section adapters; OpenFAST
-   wrapped as a beam/aeroelastic adapter whose reader returns frequencies, mode shapes and
-   station loads comparable with 1d-fem, bem and rotor-dynamics.
+What stays in the tools besides their adapters: anything a tool computes itself, and
+comparisons with **published** numbers (for example anisotropic-section-model's
+`benchmarks/vabs_becas`). A tool may keep a format **it** is defined to export for its
+users (anisotropic-section-model's BeamDyn and windIO section tables).

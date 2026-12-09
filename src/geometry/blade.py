@@ -501,3 +501,15 @@ def chord_points_b(blade: Any, z: Sequence[float] | FloatArray, fraction: float)
 
     return np.asarray(chord_point(blade, np.asarray(z, dtype=float), fraction),
                       dtype=float).reshape(-1, 3)
+
+
+def placed_twist_rad(blade: Any, z: Sequence[float] | FloatArray) -> FloatArray:
+    """The kernel's placed twist ``tau`` (radians, nose up positive) at each ``z``.
+
+    ``twist_sense`` applied: a windIO or AeroDyn twist ``theta`` read as ``nose_down``
+    gives ``tau = -theta``. The section is turned by ``-tau`` about the span (kernel R1.3).
+    """
+    from implicit_geometry_kernel.blade import reference_axis
+
+    return np.asarray(reference_axis(blade).placed_twist(np.asarray(z, dtype=float)),
+                      dtype=float).reshape(-1)

@@ -55,8 +55,9 @@ These are this repository's own rules, numbered on from the shared ones above.
 15. **BECAS is licensed (signed DTU agreement).** Never commit, push, upload or
     publish BECAS source, docs, examples or its input/output files, and never copy
     its code into tidalshell. It stays in `tools/` (git-ignored; `.gitignore` also
-    blocks `**/BECAS*/`, `**/becas/`, `**/becas_*/`, `*.becas`). Commit only our own
-    BECAS writer/reader; run it locally via MATLAB. Check
+    blocks `**/BECAS*/`, `**/becas/`, `**/becas_*/`, `*.becas`). Our own BECAS
+    writer/reader lives in anisotropic-section-model (G-0024) and tidalshell imports
+    it; run BECAS locally via MATLAB. Check
     `git ls-files | grep -i becas` before committing section-analysis work. Results
     computed with BECAS cite Blasques & Stolpe (2012).
 16. **Work in isolation from private sibling packages:** do not import or copy
