@@ -1,7 +1,8 @@
 """Shell solvers behind one interface: deck writers, readers and adapters.
 
-Moved from shell-fem (its ``test_kernels`` and the deck tests of ``test_generality`` and
-``test_gap_closure``) with the adapters themselves (``docs/solver_adapters.md``, step 1).
+Copied from shell-fem (its ``test_kernels`` and the deck tests of ``test_generality`` and
+``test_gap_closure``) with the adapters themselves. shell-fem owns these adapters (G-0024);
+both go once tidalshell imports them (``docs/solver_adapters.md``).
 Runs of ``ccx`` are skipped where CalculiX is not installed. Long lines are solver output
 fixtures (F06 and DAT tables), kept as the codes print them.
 """
