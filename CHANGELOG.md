@@ -26,6 +26,8 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- `docs/boundaries.md`: the section model's deprecated types are removed in its 0.20.0, not 0.19.0 (ASM #169), and Puck's `R_TT` comes from laminate-constitutive-model (ASM #177).
+
 - `docs/boundaries.md`: the anisotropic-section-model overlaps are marked done where
   they are (own laminate theory, 3D material and rotation, `PlyStrength`, the
   `laminate_lookup` fallback, the engine frame letter, the ply-angle map, `SCOPE.md`);
