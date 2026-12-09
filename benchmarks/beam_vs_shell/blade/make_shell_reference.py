@@ -141,7 +141,7 @@ def _ccx(seg: Segment, mode: str, work: Path, load_n: float = P_NONLINEAR) -> di
                     U[int(p[0])] = [float(v) for v in p[1:]]
                     continue
                 except ValueError:
-                    pass
+                    pass  # a header or text line, not a node row: fall through to the end check
             if U:
                 break
         U = np.array([U[n] for n in tipn])
