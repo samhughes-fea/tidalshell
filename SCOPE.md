@@ -13,7 +13,8 @@ The detailed lines between tidalshell and each tool or database are in
 
 - Run composition: which tool runs on which input, in what order; the command line
   (`tidalshell`) and the composition root (`src/app.py`).
-- Reading the reference databases: they are tidalshell's inputs. The parameter
+- Reading the reference databases as its inputs (they serve other consumers too;
+  tools never read them). The parameter
   schema ([docs/params.schema.json](docs/params.schema.json)) and the glue that maps
   database records onto tool inputs; tools receive data, never a database.
 - Global verification and validation

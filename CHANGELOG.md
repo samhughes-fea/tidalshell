@@ -21,7 +21,7 @@ summarised in [docs/status.md](docs/status.md).
 - Boundaries follow G-0024 again: a tool owns the adapters to the external programs its
   local checks use and tidalshell imports them; tidalshell owns global V&V and only the
   adapters no single tool needs (OpenFAST, MYSTRAN). The reference databases are
-  tidalshell's inputs, handed to the tools as data. The overlaps table lists the windIO
+  inputs to orchestrators (tidalshell among others), handed to the tools as data. The overlaps table lists the windIO
   readers, cantilever modes, structure model, strength recovery and hard-coded material
   factors still on the tools' side (`repos.toml`, `docs/boundaries.md`,
   `docs/solver_adapters.md`, `SCOPE.md`).

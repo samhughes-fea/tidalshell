@@ -22,7 +22,7 @@ Each repository has one role, shown on GitHub as a topic so that, for example,
 | Guideline | `role-guideline` | repository-guidelines | General rules that every repository follows. No suite code, no blade data. |
 | Orchestrator | `role-orchestrator` | tidalshell | Composes tools and databases into runs, pins the suite, compares results with references. Owns no physics of its own. |
 | Tool | `role-tool` | implicit-geometry-kernel, laminate-constitutive-model, plybook, shell-fem, anisotropic-section-model, 1d-fem, bem, rotor-dynamics | One engineering capability, as an importable package with a public contract. Generic: never names a downstream project. |
-| Database | `role-database` | private (not named here) | Curated inputs and validation data, read by tidalshell and handed to the tools as data: the blade catalogue, the materials data and the design standards. No analysis code beyond format conversion, and never the outputs of the suite's own tools. |
+| Database | `role-database` | private (not named here) | Curated inputs and validation data, read by orchestrators such as tidalshell (not only tidalshell) and handed to the tools as data: the blade catalogue, the materials data and the design standards. No analysis code beyond format conversion, and never the outputs of the suite's own tools. |
 
 The topics are set from `repos.toml` with `python scripts/sync_repo_topics.py` (needs the
 `gh` CLI signed in as the owner; `--dry-run` shows the changes first).
@@ -157,11 +157,12 @@ standards database (DLC templates, partial safety factor tables, standards extra
 reviews). Each is the source of truth for its own kind of data, and none holds analysis
 code beyond format conversion.
 
-Only tidalshell reads them in its package code, from separate, git-ignored checkouts named by
-settings: `PRIVATE_DATA_DIR` (blade catalogue), `PRIVATE_STANDARDS_DIR` (design
+They are inputs to orchestrators, not to tools: tidalshell is one consumer, and other
+orchestrators and the private projects that run studies may read them too. tidalshell
+reads them from separate, git-ignored checkouts named by settings: `PRIVATE_DATA_DIR` (blade catalogue), `PRIVATE_STANDARDS_DIR` (design
 standards) and `PRIVATE_MATERIALS_DIR` (materials), see
 [`tidalshell.io.private_data`](../src/io/private_data.py). It loads the records and hands
-them to the tools as data. A tool's installed package (`src/`) never opens a database or
+them to the tools as data, as any orchestrator does. A tool's installed package (`src/`) never opens a database or
 depends on one; a tool's own tests, examples and validation scripts may read a local
 checkout through the same settings and skip when it is absent (the blade catalogue's own
 rules). plybook goes further and never reads a database at all. Never commit a checkout, a submodule or copies of the files, and never
