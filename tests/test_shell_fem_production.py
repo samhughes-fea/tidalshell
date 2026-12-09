@@ -1,9 +1,8 @@
 """shell-fem is the production solver for the kernel mesh (C4 / D7).
 
 Nastran, MYSTRAN, CalculiX and Gmsh stay importable. The kernel submodule pin is
-main after the v0.9.8 tag (kernel #195 chord points; #182 chord_directions; #173, #174
-and #185 for the partition mesher),
-``9a4b2946db288eb8843e1c6f7edeb4389ff21e63``. This test does not recompute the
+the v0.9.9 release (kernel #195 chord points; #182 chord_directions; #173, #174 and #185
+for the partition mesher), ``8a20590aba35d74afc3448b52b61ab8f7f380ced``. This test does not recompute the
 2 % convergence series.
 """
 
@@ -33,7 +32,7 @@ def test_benchmark_solvers_stay() -> None:
 def test_kernel_pin_stays() -> None:
     sha = subprocess.check_output(
         ["git", "rev-parse", "HEAD:external/implicit-geometry-kernel"], cwd=ROOT, text=True)
-    assert sha.startswith("9a4b2946db288eb8843e1c6f7edeb4389ff21e63")
+    assert sha.startswith("8a20590aba35d74afc3448b52b61ab8f7f380ced")
 
 
 @pytest.fixture(scope="module")
@@ -110,16 +109,13 @@ def test_ribs_and_tip_take_the_kernel_twisted_chord(model) -> None:  # type: ign
 
 
 def test_production_mesh_is_the_partition_mesher(model) -> None:  # type: ignore[no-untyped-def]
-    """Sized by h alone through the partition mesher; the ruled mesher's deprecation
-    warning never fires on the production path."""
-    import re
+    """Sized by h alone through the partition mesher, the kernel's only mesher since
+    v0.9.9 removed the ruled one (#208); no kernel warning fires on the production path."""
     import warnings
-
-    from implicit_geometry_kernel.mesh.shell.shell_mesh import RULED_DEPRECATION
 
     from tidalshell.geometry import KernelShellGeometry
 
     with warnings.catch_warnings():
-        warnings.filterwarnings("error", message=re.escape(RULED_DEPRECATION))
+        warnings.filterwarnings("error", module="implicit_geometry_kernel")
         part = KernelShellGeometry(model.kernel_blade).shell_mesh(element_size=1.0)
     assert len(part.elements) == len(model.kernel_shell.elements)

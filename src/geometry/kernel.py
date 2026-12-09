@@ -8,11 +8,11 @@ import numpy as np
 
 from ..core.interfaces import PartitionedShellMesh, ShellGeometry
 
-#: The kernel releases this adapter is written against: 0.9.8 is the first with
-#: ``chord_directions`` (kernel #182) and the partition-mesher fixes (#173, #174, #185);
-#: the submodule pins main after it for ``chord_point`` and ``oml_area`` in B (#195).
+#: The kernel releases this adapter is written against: 0.9.9, the first release with
+#: ``chord_directions`` (kernel #182), the partition-mesher fixes (#173, #174, #185),
+#: ``chord_point`` and ``oml_area`` in B (#195) and the windIO reader (#196).
 #: The series stops before the next release until that release is checked here.
-KERNEL_SERIES = ((0, 9, 8), (0, 9, 9))
+KERNEL_SERIES = ((0, 9, 9), (0, 9, 10))
 
 
 def _version_tuple(text: str) -> tuple[int, ...]:

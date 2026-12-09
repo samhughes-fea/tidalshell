@@ -66,9 +66,9 @@ pip install -e .[validation,windio,dev,suite]
 It is not on PyPI. Install the locked suite with `pip install -e .[suite]`, or clone
 [shell-fem](https://github.com/samhughes-fea/shell-fem) beside this repository for an editable
 checkout. Nastran, MYSTRAN, CalculiX and Gmsh stay the benchmark set and do not need
-shell-fem. The geometry kernel pin is the submodule at kernel main after `v0.9.8`
-(`9a4b2946db288eb8843e1c6f7edeb4389ff21e63`; shell-fem pins the `v0.9.8` release, and
-main only adds #196, #197 and #195, whose chord points the added-mass plates use): kernel
+shell-fem. The geometry kernel pin is the submodule at the kernel's `v0.9.9` release
+(`8a20590aba35d74afc3448b52b61ab8f7f380ced`; shell-fem still pins its `v0.9.8` build; 0.9.9 adds #196, #197 and #195,
+whose chord points the added-mass plates use, and removes the ruled mesher): kernel
 #182 gives the twisted chord that ribs and the tip closure take as 0°; #173, #174 and #185
 make the partition mesher, which tidalshell uses, honour partial-span webs and one owning
 station per element.
