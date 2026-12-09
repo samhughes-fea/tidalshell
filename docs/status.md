@@ -4,7 +4,7 @@ The engine's plan doc (AGENTS.md rule 21): what is done, what is in progress, wh
 next, and the decisions behind it. It records the engine only. Studies that run the
 engine on private blade data keep their own status with those studies.
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-09.
 
 ## Goal
 
@@ -38,6 +38,9 @@ from the same geometry and laminates, so their results can be compared one to on
 2. Move generic models that other tools could use down into those tools.
 
 ## Decisions
+
+* Per-material Tsai-Wu and Puck criterion settings live in laminate-constitutive-model;
+  ASM's `PlyStrength` is a deprecated alias (owner, 2026-12-09).
 
 * Skin and spar caps share one wall mid-surface and one combined stack (owner,
   2026-11-05).
