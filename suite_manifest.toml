@@ -4,16 +4,16 @@
 # Bump a pin here, in pyproject.toml, and in docs/setup.md together.
 
 [packages]
-shell-fem = "91930956ba02bf29abff312bc3f6395324624e24"
-# 1d-fem main after v0.6.0 (#126 per-element strip_heave plates) and its own pins,
-# LCM v0.5.0 and ASM v0.12.0 (section contract 3, frame B)
-"1d-fem" = "48fde3bca79abf68656ef1eb6e620e44456789f7"
-laminate-constitutive-model = "9fa2998117ffb96ab153afb761887bd33f936abe"
-anisotropic-section-model = "ecbf729b17cd1b81f3e379664231dbda1eb1233e"
+shell-fem = "e10a76ff977ed32d0a19ae54aeb99e49550d0285"
+# 1d-fem main after #174 (beam nodes at ply drops) and its own pins,
+# LCM v0.8.0 and ASM v0.19.0; shell-fem main after #109 (build_layered, LCM v0.8.0)
+"1d-fem" = "78c43ab38d10f6ba9d710686e7eb6191024cebb6"
+laminate-constitutive-model = "0c417b90ecdc31cfc4717880f35e355af9812d61"
+anisotropic-section-model = "2c16ff120bbcb42474554a08736cdd5d5e43054e"
 # Submodule pin: the kernel v0.9.9 release (#195 chord_point and oml_area in B; #182
 # chord_directions; #173, #174, #185 for the partition mesher; #196 windIO reader; #197
 # mesh side, station nodes, element axes, layer extents). It removes the ruled mesher
-# (#208), which tidalshell no longer uses. shell-fem below still pins its v0.9.8 build.
+# (#208), which tidalshell no longer uses. shell-fem pins the same v0.9.9.
 implicit-geometry-kernel = "8a20590aba35d74afc3448b52b61ab8f7f380ced"
 bem = "dcdffb942692c84aa262dbdf39041ada2a8cc6d7"
 rotor-dynamics = "253f79b8a1fe4a0cf10ad92648e9744249cb4fec"
