@@ -333,7 +333,7 @@ def template_states(rows: Sequence[Mapping[str, Any]], factors: FactorTable | No
     (gamma_f = 1). ``k_*`` are the peak factors of the turbulence steady equivalents.
     """
     from .factors import load_factor
-    from .matrix import inflow_points
+    from .templates import inflow_points
 
     plan = IEC_QUASI_STATIC if realisation is None else realisation
     parameters = {"V_in": control.v_in, "V_r": schedule.v_rated, "V_out": control.v_out}
