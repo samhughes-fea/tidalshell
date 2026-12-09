@@ -15,6 +15,14 @@ summarised in [docs/status.md](docs/status.md).
   community files and the shared `AGENTS.md` and `SECURITY.md` blocks are rendered;
   `SCOPE.md`, `CONTRIBUTING.md`, `RELEASING.md`, `docs/typing.md` and
   `requirements/lint.txt` (#62).
+- `benchmarks/beam_vs_shell/`: the cross-tool beam-against-shell studies (G-0024), from
+  1d-fem by way of the archived repository's #73 and #74, as generic code. A sections
+  study (1d-fem thin-walled and 2D sections against prismatic shell-fem segments) and a
+  blade-segment study (1d-fem beams against shell-fem and CalculiX shells: static, modal,
+  `NLGEOM`), with the sandwich-strip check of the shell's core shear. The blade is a
+  section record passed in at run time with its core and cap materials named, and every
+  output goes to a directory outside the repository; no blade data, recorded numbers or
+  figures are committed. Tests run them on a synthetic blade.
 
 ### Changed
 

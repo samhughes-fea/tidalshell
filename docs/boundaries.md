@@ -380,7 +380,7 @@ tool whose local checks use it):
 
 | Where | To do |
 |---|---|
-| 1d-fem `examples/blade_beam/make_shell_reference.py`, `validation/iea15mw_sections/make_shell_reference.py` | cross-tool studies (beam against shell on a reference blade); move to tidalshell `benchmarks/beam_vs_shell/` |
+| 1d-fem `examples/blade_beam/make_shell_reference.py`, `validation/iea15mw_sections/make_shell_reference.py` | cross-tool studies (beam against shell on a reference blade). tidalshell now holds them as generic code in `benchmarks/beam_vs_shell/` (blade passed in at run time, results kept outside the repository); 1d-fem still has to remove its copies |
 | 1d-fem `validation/iea15mw_sections/make_precomp_reference.py` | builds PreComp inputs itself; import anisotropic-section-model's PreComp adapter once it exists |
 
 What stays in the tools: shell-fem's backends and its CalculiX cross-check examples,
