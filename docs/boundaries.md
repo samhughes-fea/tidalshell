@@ -316,7 +316,6 @@ extended:
 | `src/io/windio.py`, `windio_v1.py`, `windio_anchors.py`, `sector_layup.py`, `dtu.py` (own blade readers that build geometry and layups) | implicit-geometry-kernel (geometric half: planform, arcs, anchors); plybook (material and fibre-orientation half) |
 | `src/structure/model.py` (own implicit thin-walled structures) | implicit-geometry-kernel |
 | `src/strength/recovery.py` (own ply strain and stress recovery from a shell solution) | shell-fem (recovery on its model), laminate-constitutive-model (ply stress from strain) |
-| `src/loads/wind.py` `iec_dlcs` and `GAMMA_F`, `src/loads/tidal.py` `placeholder_cases` (hard-coded DLC rows and partial safety factors) | the design standards database's DLC templates and factor tables, read through `src/loads/matrix.py` |
 | `src/strength/factors.py` (GL2010 material factors in code) | the design standards database's partial safety factor tables, read at run time |
 
 ## Adapter work still to do

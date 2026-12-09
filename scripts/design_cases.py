@@ -1,6 +1,7 @@
 """Run the design load case matrix (plan Step 4) and evaluate ply failure per case.
 
-For each :func:`tidalshell.loads.tidal.placeholder_cases` case: one MYSTRAN static deck.
+For each DNV-ST-0164 template row on the placeholder site file
+(:func:`tidalshell.loads.tidal.placeholder_design_cases`): one MYSTRAN static deck.
 Hydrodynamic section forces are the one bem load case from the design loop (kernel
 outer shape, one operating point, one section polar). Hydrostatic pressure, gravity
 and centrifugal load still follow the placeholder site and the azimuth. Ply stresses
@@ -46,7 +47,7 @@ from tidalshell.loads.tidal import (
     DesignLoadBuilder,
     DesignLoadCase,
     Site,
-    placeholder_cases,
+    placeholder_design_cases,
 )
 from tidalshell.mesh.axes import MaterialAxisCalculator
 from tidalshell.params import ModelParams
@@ -176,8 +177,12 @@ def run_matrix(params: ModelParams, mesh_case: str, out: Path, polars: str = "xf
                               "model": params.name, "mesh_case": mesh_case, "polars": polars,
                               "hydrostatic": hydrostatic, "shell_mass_kg": mass, "cases": {}}
     results: dict[str, FailureResults] = {}
-    envs = [c if hydrostatic else replace(c, hydrostatic=False) for c in placeholder_cases()
-            if not only or c.name in only]
+    from tidal_benchmark_loads import reference_root
+
+    cases, not_represented = placeholder_design_cases(reference_root(), hydrostatic=hydrostatic)
+    report["not_represented"] = [{"dlc": m.dlc, "inflow": m.inflow, "reason": m.reason}
+                                 for m in not_represented]
+    envs = [c for c in cases if not only or c.name in only]
     points, sweep_loads = sweep(model, builder, envs, step_deg, section_load=section)
     crit = select(points)
     report["envelope_points"] = envelope_report(points, crit, sweep_loads)

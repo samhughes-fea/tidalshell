@@ -1,8 +1,11 @@
 """Design load cases for a tidal rotor blade (plan Step 4).
 
-**Every site input here is a PLACEHOLDER** (a sheared current of 2.5 m/s at the hub, 30 m
-water depth, illustrative sea states) so the pipeline can be built and tested; every result
-derived from them must be labelled as placeholder.
+The cases are the rows of the design standards database's DNV-ST-0164 template on a tidal site file
+(:func:`template_cases`). tidalshell keeps its site files: the default,
+``placeholder_tidal_site.yaml``, is a **PLACEHOLDER** (30 m water depth, 2.5 m/s rated
+current, illustrative currents and sea states) so the pipeline can be built and tested;
+every result derived from it must be labelled as placeholder. The ``Site`` defaults are
+that file's values.
 
 Quasi-static physics per case:
 
@@ -24,11 +27,14 @@ Quasi-static physics per case:
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+import re
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
+import yaml
 
 from ..core.interfaces import LoadCaseSource, PolarProvider
 from ..core.types import FloatArray
@@ -44,6 +50,7 @@ from .cards import (
     PressureLoad,
     rotor_to_blade,
 )
+from .wind import NotRepresented
 
 if TYPE_CHECKING:
     from ..aero.pipeline import HydroLoadPipeline, HydroLoadResult
@@ -188,23 +195,164 @@ class DesignLoadCase:
         return (float(-u[0]), 0.0, float(-u[2]))
 
 
-def placeholder_cases(rated: float = 2.5, tsr: float = 5.5) -> tuple[DesignLoadCase, ...]:
-    """The PLACEHOLDER environments (each swept over azimuth by :func:`azimuth_sweep`): rated
-    operation in an operating sea state; an extreme current (1.2x rated) with an extreme wave
-    (H = 1.86 Hs, Hs = 5 m, T = 11 s) while held at rated speed; parked in the same extreme
-    environment (any parked azimuth)."""
-    operating_sea = LinearWave(height=2.0, period=8.0)
-    extreme_wave = LinearWave(height=1.86 * 5.0, period=11.0)
-    extreme = CurrentProfile(1.2 * rated)
-    return (
-        DesignLoadCase("rated", "rated current, operating sea state, rated TSR",
-                       CurrentProfile(rated), operating_sea, 0.0, tsr),
-        DesignLoadCase("extreme_operating",
-                       "1.2x rated current + extreme wave crest, held at rated speed",
-                       extreme, extreme_wave, 0.0, tsr, rated_velocity=rated),
-        DesignLoadCase("parked", "parked, 1.2x rated current + extreme wave crest",
-                       extreme, extreme_wave, 0.0, omega=0.0),
-    )
+#: the placeholder site file shipped with tidalshell (dlc-site@1 fields)
+PLACEHOLDER_SITE = Path(__file__).with_name("placeholder_tidal_site.yaml")
+#: quasi-static design wave: crest height over Hs (tidalshell's choice, most probable
+#: maximum of about 1000 waves)
+H_MAX_OVER_HS = 1.86
+_SEA_STATE = re.compile(r"\bHs_\d+yr\b")
+
+
+@dataclass(frozen=True)
+class TidalSiteFile:
+    """A tidal site file (fields of the ``dlc-site@1`` tidal schema) and the in-house
+    rotor's DLC parameters, as tidalshell keeps them."""
+
+    path: Path
+    doc: Mapping[str, Any]
+
+    @property
+    def label(self) -> str:
+        return str(self.doc.get("placeholder") or self.doc.get("name") or self.path.name)
+
+    @property
+    def site(self) -> Site:
+        place = self.doc.get("placement") or {}
+        return Site(depth=float(self.doc["water_depth"]),
+                    hub_depth=float(place["hub_depth"]),
+                    rho=float(self.doc["water_density"]),
+                    gravity=float(self.doc.get("gravity", 9.81)))
+
+    @property
+    def rotor(self) -> Mapping[str, Any]:
+        rotor = self.doc.get("rotor")
+        if not isinstance(rotor, dict):
+            raise ValueError(f"{self.path.name} has no rotor block")
+        return rotor
+
+    @property
+    def shear_exponent(self) -> float:
+        profile = self.doc.get("shear_profile") or {}
+        if profile.get("law") != "power":
+            raise ValueError(f"{self.path.name}: only a power-law shear profile is read")
+        return float(profile["exponent"])
+
+    def values(self) -> dict[str, float]:
+        """Scalar site and rotor values, by the names template expressions use."""
+        out = {k: float(v) for k, v in self.doc.items()
+               if isinstance(v, (int, float)) and not isinstance(v, bool)}
+        out.update({k: float(v) for k, v in self.rotor.items()
+                    if isinstance(v, (int, float)) and not isinstance(v, bool)})
+        return out
+
+    def sea_state(self, name: str) -> LinearWave | None:
+        state = self.doc.get(name)
+        if not isinstance(state, dict):
+            return None
+        return LinearWave(height=H_MAX_OVER_HS * float(state["Hs"]),
+                          period=float(state["Tp"]))
+
+
+def read_site_file(path: str | Path = PLACEHOLDER_SITE) -> TidalSiteFile:
+    """Read a tidal site file; the default is tidalshell's PLACEHOLDER site."""
+    where = Path(path)
+    doc = yaml.safe_load(where.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or str(doc.get("schema", "")).rsplit("/", 1)[-1] != "dlc-site@1":
+        raise ValueError(f"{where.name} is not a dlc-site@1 file")
+    if doc.get("category") != "tidal":
+        raise ValueError(f"{where.name} is not a tidal site file")
+    return TidalSiteFile(where, doc)
+
+
+def _wave_name(row: Mapping[str, Any]) -> str | None:
+    text = str(row.get("waves") or "")
+    named = _SEA_STATE.findall(text)
+    if named:
+        return str(named[0])
+    if "W_out" in text:
+        return "W_out"  # the operating sea states end at W_out; its crest is the extreme
+    return None
+
+
+def template_cases(rows: Sequence[Mapping[str, Any]], site_file: TidalSiteFile, *,
+                   site_parameters: Sequence[str] = (), hydrostatic: bool = True,
+                   ) -> tuple[list[DesignLoadCase], list[NotRepresented]]:
+    """Quasi-static design load cases (azimuth 0; sweep with :func:`azimuth_sweep`) of a
+    DNV-ST-0164 template's rows on ``site_file``.
+
+    The rows (which DLCs, current and sea state, situation) come from the design standards
+    template (:func:`tidalshell.loads.matrix.read_template`); currents are expanded as the
+    DLC matrix expands them, with the rotor and site values of ``site_file``. A row's sea
+    state is its named ``Hs_*`` (or ``W_out`` for operating seas) as a regular wave of
+    height ``H_MAX_OVER_HS * Hs`` with its crest over the rotor. Parked and transport rows
+    do not rotate; every other row runs at the rated tip-speed ratio on the current, held at
+    rated speed above ``U_r`` (faults are not modelled beyond that state). Flood, ebb and
+    orientation error are one axial direction. No partial safety factor is applied.
+    Identical environments are run once, under the first row's name.
+    """
+    from .factors import ultimate_limit_state
+    from .matrix import inflow_points
+
+    values = site_file.values()
+    rotor = site_file.rotor
+    tsr = float(rotor["tsr"])
+    u_r = rotor.get("U_r")
+    known = set(values)
+    awaiting = [name for name in site_parameters if name not in known]
+    out: list[DesignLoadCase] = []
+    missing: list[NotRepresented] = []
+    seen: dict[tuple[float, float, float, float], int] = {}
+    for row in rows:
+        dlc = str(row["id"])
+        if ultimate_limit_state(row) is None:
+            missing.append(NotRepresented(dlc, "fatigue only"))
+            continue
+        if row.get("current") is None:
+            missing.append(NotRepresented(dlc, "the row gives no current"))
+            continue
+        wave_name = _wave_name(row)
+        wave = None if wave_name is None else site_file.sea_state(wave_name)
+        if wave_name is not None and wave is None:
+            missing.append(NotRepresented(dlc, f"{wave_name} is not in {site_file.path.name}"))
+            continue
+        situation = str(row.get("situation", ""))
+        parked = "parked" in situation or "transport" in situation
+        for expr, speed, reason in inflow_points(row, values, awaiting, "tidal"):
+            if speed is None:
+                missing.append(NotRepresented(dlc, reason, expr))
+                continue
+            u = float(speed)
+            held = None if parked or u_r is None else min(u, float(u_r))
+            key = (round(u, 9), -1.0 if wave is None else wave.height,
+                   -1.0 if wave is None else wave.period, -1.0 if held is None else held)
+            text = (f"DNV-ST-0164 {dlc} {situation}: current {expr} = {u:g} m/s"
+                    + (f", {wave_name} crest" if wave is not None else "")
+                    + (", parked" if parked else ", rated TSR"))
+            if key in seen:
+                first = out[seen[key]]
+                out[seen[key]] = replace(first, description=f"{first.description}; also {text}")
+                continue
+            seen[key] = len(out)
+            name = f"{dlc}_{expr.split('=')[-1].replace(' ', '')}"
+            out.append(DesignLoadCase(
+                name, text, CurrentProfile(u, site_file.shear_exponent),
+                wave, 0.0, tsr, rated_velocity=held, omega=0.0 if parked else None,
+                hydrostatic=hydrostatic))
+    return out, missing
+
+
+def placeholder_design_cases(reference_root: str | Path, *, hydrostatic: bool = True,
+                             site_file: TidalSiteFile | None = None,
+                             ) -> tuple[list[DesignLoadCase], list[NotRepresented]]:
+    """The DNV-ST-0164 rows on tidalshell's PLACEHOLDER site, from a design standards
+    checkout ``reference_root``."""
+    from .matrix import read_template, template_rows
+
+    template, _ = read_template(reference_root, "tidal", "dnv-st-0164_2021")
+    chosen = site_file if site_file is not None else read_site_file()
+    return template_cases(template_rows(template), chosen,
+                          site_parameters=template.get("site_parameters") or (),
+                          hydrostatic=hydrostatic)
 
 
 def azimuth_sweep(cases: Sequence[DesignLoadCase], step_deg: float = 15.0

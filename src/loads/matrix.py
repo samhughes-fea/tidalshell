@@ -54,7 +54,7 @@ from ..results.matrix_run import (
     MatrixRun,
 )
 from ..stage_log import StageReport, collecting, echoing, fold_reports, stage
-from .tidal import PLACEHOLDER, Site, placeholder_cases
+from .tidal import PLACEHOLDER, PLACEHOLDER_SITE, read_site_file
 
 _ENVELOPE = {
     "wind": ("V_in", "V_r", "V_out"),
@@ -168,6 +168,42 @@ def run_dlc_matrix(blade: str, kernel_blade: object, polar: Polar, *,
         _placeholders(), tuple(skipped), tuple(dropped), tuple(cases))
     run.bem_times = bem_times
     return run
+
+
+def read_template(root: str | Path, category: str, name: str,
+                  ) -> tuple[dict[str, Any], Path]:
+    """One DLC template of the design standards checkout ``root``, and its path.
+
+    For a run whose rotor has no catalogue DLC entry: the caller names the
+    standard's template and supplies the rotor values itself.
+    """
+    top = Path(root)
+    path = top / "design_load_cases" / category / f"{name}.yaml"
+    template = _document(_under(top, path), "template")
+    if not _schema(template).startswith("dlc-template"):
+        raise ValueError("the template schema is not a DLC template")
+    if template.get("category") != category:
+        raise ValueError(f"{name} is not a {category} template")
+    return template, _under(top, path)
+
+
+def template_rows(template: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The template's DLC rows, as written (supplements are not added)."""
+    return _row_list(template.get("dlcs"), "dlcs")
+
+
+def inflow_points(row: Mapping[str, Any], parameters: Mapping[str, Any],
+                  site_parameters: Sequence[str], category: str,
+                  ) -> list[tuple[str, float | None, str]]:
+    """The inflows a template row writes, as ``(expression, speed, reason)``.
+
+    Expanded exactly as :func:`run_dlc_matrix` expands them. ``speed`` is None,
+    with the reason, when a site value or a missing rotor value is needed.
+    """
+    if category not in _ENVELOPE:
+        raise ValueError(f"unknown DLC category {category!r}")
+    points = _inflows(row, parameters, {str(s) for s in site_parameters}, category)
+    return [(p.expr, p.inflow, p.reason) for p in points]
 
 
 def _kernel_rows(blade: object, hub_radius: float,
@@ -618,7 +654,7 @@ def _payload(load: AerodynamicLoadCase) -> dict[str, Any]:
 
 
 def _placeholders() -> dict[str, Any]:
-    site = Site()
+    site = read_site_file().site
     return {
         "label": PLACEHOLDER,
         "gravity": "existing placeholder site",
@@ -626,7 +662,7 @@ def _placeholders() -> dict[str, Any]:
         "centrifugal": "existing placeholder site",
         "site": {"depth": site.depth, "hub_depth": site.hub_depth, "rho": site.rho,
                  "gravity": site.gravity},
-        "cases": [case.name for case in placeholder_cases()],
+        "site_file": PLACEHOLDER_SITE.name,
     }
 
 
