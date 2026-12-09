@@ -31,6 +31,10 @@ from the same geometry and laminates, so their results can be compared one to on
 ## In progress
 
 * Move the tool pins to release tags as each tool releases (rule 20).
+* The laminate tool chain ([boundaries](boundaries.md#how-a-run-flows-through-the-tools)):
+  the tools close their hand-offs first (kernel web layer extents and wall layer keys,
+  shell-fem and section-model laminate callbacks, pins on kernel 0.9.9 and
+  laminate-constitutive-model 0.8.0), then tidalshell takes its laminates from plybook.
 
 ## To do (in order)
 
