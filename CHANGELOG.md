@@ -26,6 +26,11 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- `docs/boundaries.md`: the anisotropic-section-model overlaps are marked done where
+  they are (own laminate theory, 3D material and rotation, `PlyStrength`, the
+  `laminate_lookup` fallback, the engine frame letter, the ply-angle map, `SCOPE.md`);
+  the two-cut taper stays open until the kernel's gap G33, and ply placement until G30.
+
 - `tidalshell.solvers.shell` imports shell-fem's Nastran, CalculiX and in-process
   adapters instead of keeping copies (G-0024). Its API is unchanged; the solvers are thin
   mappers over shell-fem's adapters (`solvers/shell/solvers.py`), and the writers,
