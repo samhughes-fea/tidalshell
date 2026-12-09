@@ -380,7 +380,6 @@ tool whose local checks use it):
 
 | Where | To do |
 |---|---|
-| tidalshell `src/solvers/shell/` (Nastran, CalculiX, deck helpers, shell-fem adapter) | a copy of shell-fem `simulation_runner/backends`; replace with imports of shell-fem's adapters |
 | 1d-fem `examples/blade_beam/make_shell_reference.py`, `validation/iea15mw_sections/make_shell_reference.py` | cross-tool studies (beam against shell on a reference blade); move to tidalshell `benchmarks/beam_vs_shell/` |
 | 1d-fem `validation/iea15mw_sections/make_precomp_reference.py` | builds PreComp inputs itself; import anisotropic-section-model's PreComp adapter once it exists |
 

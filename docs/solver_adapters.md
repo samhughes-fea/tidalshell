@@ -72,7 +72,7 @@ blade and one load case, one entry per solver that ran.
 
 | Adapter | Owner | tidalshell |
 |---|---|---|
-| Nastran and CalculiX writers, readers, runners; deck helpers; the shell-fem in-process adapter | shell-fem `simulation_runner/backends` | imports them; `src/solvers/shell/` is still a copy, to be replaced by imports |
+| Nastran and CalculiX writers, readers, runners; deck helpers; the shell-fem in-process adapter | shell-fem `simulation_runner/backends` | imports them; `src/solvers/shell/solvers.py` maps shell-fem's adapters onto `ShellCase` and `ShellResult`, and the writers and readers are re-exported from shell-fem |
 | Blade decks (BDF with includes, CCX/Abaqus, MYSTRAN) and runners | tidalshell `src/export/`, `src/solvers/runner.py` | stay for the whole blade (PCOMP, Z0, THETA, PLOAD4); move onto shell-fem's writers per program, keeping one writer per code |
 | shell-fem CalculiX cross-check examples 07, 25, 32 | shell-fem (local checks) | none |
 | BECAS writer, reader and MATLAB/Octave driver, recorded numbers with provenance | anisotropic-section-model `benchmarks/becas_same_mesh/` (never BECAS itself) | imports the adapter for section studies |
