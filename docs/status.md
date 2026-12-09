@@ -35,6 +35,11 @@ from the same geometry and laminates, so their results can be compared one to on
   the tools close their hand-offs first (kernel web layer extents and wall layer keys,
   shell-fem and section-model laminate callbacks, pins on kernel 0.9.9 and
   laminate-constitutive-model 0.8.0), then tidalshell takes its laminates from plybook.
+* Retire tidalshell's copies of tool code (owner, 2026-12-09). Step 2: a windIO file's
+  blade is built by the kernel's `blade_from_windio` (caps chosen between the webs,
+  whole-loop skin gauge), and tidalshell adds only the partition stacks. tidalshell's
+  own windIO loft stays, deprecated, for blades another format's adapter builds; the
+  windIO readers go once the stacks come from plybook.
 
 ## To do (in order)
 
