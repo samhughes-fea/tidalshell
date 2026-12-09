@@ -161,22 +161,26 @@ imports = ["implicit-geometry-kernel", "laminate-constitutive-model"]
 role = "tool"
 private = false
 package = "anisotropic_section_model"
-summary = "What is this cross-section? Stiffness, mass and stress recovery of one section."
+summary = "What is this cross-section? Stiffness, mass and stress recovery of one section at one station."
 owns = [
-  "6x6 Timoshenko and 4x4 classical stiffness, mass, shear/tension/mass centres",
-  "thin-walled and solid section models, warping, GBT, pretwist and taper modifiers",
-  "section stress recovery, ply stresses and failure exposures",
+  "6x6 Timoshenko and 4x4 classical stiffness, mass, shear/tension/mass centres of one section",
+  "thin-walled and solid section models, warping and GBT cross-section modes",
+  "station modifiers of one section from local rates: pretwist, initial curvature, taper",
+  "section terms for geometric nonlinearity and stability: second-order (Wagner), GBT geometric and Brazier terms",
+  "thermal and hygral section forces and residual ply stresses for a field given on the section",
+  "section stress recovery, ply stresses, failure exposures and layup derivatives of section quantities",
+  "meshing the section's ply regions into its own section elements",
   "BeamDyn and windIO export of section tables",
   "the versioned section contract (SECTION_API) read by 1d-fem",
   "optional writers, runners and readers of the external section codes its own local checks use (BECAS, PreComp, SONATA, ANBA4, VABS), with their recorded numbers and provenance (G-0024)",
 ]
 never = [
-  "anything along the span: beam elements, beam solves and their solver load cases (1d-fem)",
-  "blade or section geometry (implicit-geometry-kernel; read by duck typing)",
-  "laminate constitutive behaviour (laminate-constitutive-model)",
-  "ply books or layups (plybook; it takes plybook's laminates through its laminates map, without importing it)",
-  "whole-blade shell models (shell-fem; tests and examples only)",
-  "cross-tool studies on a reference blade, such as section against shell (tidalshell)",
+  "anything along the span: a span coordinate, a second station, beam elements, beam solves, buckling half-wavelengths or signature curves, solver load cases (1d-fem); the frozen reference beams are the one exception, for tests and examples",
+  "blade or section geometry: cutting a blade, placing plies in metres, wall curvature, the beam-axis rates or differentiating geometry along the span (implicit-geometry-kernel; read by duck typing)",
+  "ply or laminate constitutive behaviour: Q, ABD, transverse shear stiffness, 3D ply stiffness and rotation, free thermal and hygral strains, failure criteria (laminate-constitutive-model)",
+  "ply books or layups, or choosing a wall's laminate (plybook; it takes plybook's laminates through its laminates map, without importing it)",
+  "shell or solid models of the blade surface (shell-fem; tests and examples only)",
+  "cross-tool studies on a reference blade, such as section against shell, and studies of reference blades against other section codes (tidalshell, global V&V)",
   "licensed program source, documents or example inputs (BECAS): only its own writer, reader and recorded output numbers with provenance",
 ]
 imports = ["laminate-constitutive-model"]
