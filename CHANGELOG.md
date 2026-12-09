@@ -18,6 +18,12 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- The DLC template reader and inflow expansion (`read_template`, `template_rows`,
+  `inflow_points` and their helpers) move from `loads/matrix.py` to a new
+  `loads/templates.py`, which imports nothing else from `tidalshell.loads`. This removes
+  the `matrix`/`tidal`/`wind` import cycle. `loads.matrix` still re-exports the three
+  public names; behaviour is unchanged.
+
 - Design load cases read their rows, load factors and tidal site from data, not code:
   `loads/factors.py` picks each row's partial load factor from the design standards
   database's factor table, the wind cases come from its IEC template rows, and the tidal

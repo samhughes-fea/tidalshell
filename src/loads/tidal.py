@@ -291,7 +291,7 @@ def template_cases(rows: Sequence[Mapping[str, Any]], site_file: TidalSiteFile, 
     Identical environments are run once, under the first row's name.
     """
     from .factors import ultimate_limit_state
-    from .matrix import inflow_points
+    from .templates import inflow_points
 
     values = site_file.values()
     rotor = site_file.rotor
@@ -346,7 +346,7 @@ def placeholder_design_cases(reference_root: str | Path, *, hydrostatic: bool = 
                              ) -> tuple[list[DesignLoadCase], list[NotRepresented]]:
     """The DNV-ST-0164 rows on tidalshell's PLACEHOLDER site, from a design standards
     checkout ``reference_root``."""
-    from .matrix import read_template, template_rows
+    from .templates import read_template, template_rows
 
     template, _ = read_template(reference_root, "tidal", "dnv-st-0164_2021")
     chosen = site_file if site_file is not None else read_site_file()
