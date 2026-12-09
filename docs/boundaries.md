@@ -64,6 +64,20 @@ nothing. The **imports** are what a tool's `src/` may import; their home is `imp
 `repos.toml`, and each tool repository enforces its own row with an import-boundary test.
 A change to either is made in its home and copied here.
 
+### How a run flows through the tools
+
+tidalshell feeds the tools and compares what comes back; every number in between comes
+from a tool. This is the laminate tool chain the suite is moving to: plybook's laminates
+do not yet reach shell-fem, the section model or the solver decks (see
+[status](status.md)).
+
+![tidalshell feeds the tools and compares; every number in between comes from a tool](figures/toolchain.svg)
+
+The kernel's mesh and section cuts also go straight to shell-fem and the section model;
+plybook adds only the laminate each element or wall needs, keyed by the layer names the
+kernel carries. The external solvers take the PCOMPs tidalshell writes from those same
+laminates, with THETA from the kernel's element axes.
+
 ## The hard boundaries
 
 ### Geometry: implicit-geometry-kernel only
