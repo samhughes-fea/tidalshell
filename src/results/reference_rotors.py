@@ -490,8 +490,9 @@ def _kernel_z(kernel: Any, z: np.ndarray, nodes: np.ndarray) -> np.ndarray:
     at those metres on a longer blade (9.0 m) and pad a last element that copies
     the tip, while the windIO loft is the published 8.85 m blade. So sections
     are matched in metres, and a position on the deck's padded last element
-    takes the loft's tip section, as the deck takes the tip properties there. Running further past the loft tip is an error: the
-    two blades would then differ by more than that padding.
+    takes the loft's tip section, as the deck takes the tip properties there.
+    Running further past the loft tip is an error: the two blades would then
+    differ by more than that padding.
     """
     zk = np.array([float(st.z) for st in kernel.stations])
     nodes = np.asarray(nodes, dtype=float)
