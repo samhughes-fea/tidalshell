@@ -68,6 +68,7 @@ def package_paths(reference_root: str | Path) -> dict[str, Path]:
         ("anisotropic-section-model", "anisotropic_section_model"),
         ("bem", "bem"),
         ("rotor-dynamics", "rotor_dynamics"),
+        ("plybook", "plybook"),
     )
     for name, module in modules:
         try:

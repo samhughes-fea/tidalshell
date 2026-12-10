@@ -7,6 +7,10 @@ summarised in [docs/status.md](docs/status.md).
 
 ## [Unreleased]
 
+### Added
+
+- A windIO blade carries its layers as the kernel's layer extents (`blade.blade_layers`, new `geometry/layers.py`: `BladeLayers`, `windio_blade_layers`), beside the partition stacks, with plybook's book for their plies (`BladeLayers.book()`, plybook joins the `suite` extra and `suite_manifest.toml`) and a mesh with a line at every layer edge (`BladeLayers.shell_mesh`). New `results/stack_comparison.py` (`element_stacks`, `compare_regions`) and `scripts/compare_stacks.py` give both stacks on that mesh, element by element and per region, for a blade passed in at run time; the report stays with the run. PCOMPs still come from the partition stacks: they move after the comparison has been run on the reference blades (laminate tool chain, step 7).
+
 ### Changed
 
 - The `dev` extra declares matplotlib. Four test modules import `scripts/solver_report.py`, which plots; matplotlib used to arrive with the old suite pins and stopped after the move to LCM 0.8.0 (#18), so the GitHub pytest jobs failed at collection.

@@ -37,6 +37,7 @@ from ..core.laws import ZLaw
 from ..core.types import FloatArray
 from ..params import LawSpec, ModelParams
 from .kernel import kernel_version
+from .layers import windio_blade_layers
 from .stacks import ParametricStacks, WindioStacks, install_stacks, reference_gauges
 
 #: spanwise knots handed to the kernel loft (law knots and topology events are added)
@@ -466,6 +467,9 @@ def _kernel_blade_from_windio_file(w: Any, *, n_airfoil_points: int) -> Any:
     convention = detect_arc_convention(structure, blade, shape.z_of_s).convention
     cap_names = set(cap_layer_sides_from_windio_structure(
         structure, blade, shape.z_of_s, cap_id=CAP_ID, arc_convention=convention))
+    # the file's layers as kernel layer extents, beside the partition stacks until the
+    # two are compared on the reference blades (laminate tool chain, step 7)
+    blade.blade_layers = windio_blade_layers(doc, blade, shape.z_of_s, convention)
     return install_stacks(blade, WindioStacks(w, cap_names))
 
 
