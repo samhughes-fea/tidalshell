@@ -67,8 +67,8 @@ It is not on PyPI. Install the locked suite with `pip install -e .[suite]`, or c
 [shell-fem](https://github.com/samhughes-fea/shell-fem) beside this repository for an editable
 checkout. Nastran, MYSTRAN, CalculiX and Gmsh stay the benchmark set and do not need
 shell-fem. The geometry kernel pin is the submodule at kernel main after
-the `v0.9.11` release (`2ad29ac906cf669ee5be8dcf53e6ae4615da68ef`: #261 and #263, plus #267, the
-cap offset fix, and #272, `write_vtu` cell data; it reports 0.9.11 and moves to the next tag when one is cut; tidalshell reads
+the `v0.9.11` release (`aefb7f24e45736455ef0a3676db72dc416acd975`: #261 and #263, plus #267, the
+cap offset fix, #272, `write_vtu` cell data; #274 and #278, windIO layer edges on the partition mesher; it reports 0.9.11 and moves to the next tag when one is cut; tidalshell reads
 windIO files with the kernel's `blade_from_windio`; shell-fem pins `v0.9.9`; 0.9.9 adds #196, #197 and #195,
 whose chord points the added-mass plates use, and removes the ruled mesher): kernel
 #182 gives the twisted chord that ribs and the tip closure take as 0°; #173, #174 and #185
