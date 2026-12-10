@@ -7,6 +7,10 @@ summarised in [docs/status.md](docs/status.md).
 
 ## [Unreleased]
 
+### Added
+
+- A windIO blade carries its layers as the kernel's layer extents (`blade.blade_layers`, new `geometry/layers.py`: `BladeLayers`, `windio_blade_layers`), beside the partition stacks, with plybook's book for their plies (`BladeLayers.book()`, plybook joins the `suite` extra and `suite_manifest.toml`) and a mesh with a line at every layer edge (`BladeLayers.shell_mesh`). New `results/stack_comparison.py` (`element_stacks`, `compare_regions`) and `scripts/compare_stacks.py` give both stacks on that mesh, element by element and per region, for a blade passed in at run time; the report stays with the run. PCOMPs still come from the partition stacks: they move after the comparison has been run on the reference blades (laminate tool chain, step 7).
+
 ### Changed
 
 - A windIO file's blade is now built by the kernel's own reader, `blade_from_windio(cap_id="between_webs", skin_id="whole_loop", span_interp="linear")` (kernel #261, #263; pinned at the kernel's v0.9.11 release, 8329a92, `>=0.9.11,<0.9.12`), instead of tidalshell's loft of its own sections. Spar caps are still the one-sided bands between the outer web feet, and the skin gauge is still every layer that covers the whole loop, so the walls keep their gauges. The outer surface is now the kernel's reading of the file, which lies closer to the file's aerofoils, and meshes change with it. `WindIOBlade.source` records the file read; a blade another format's adapter built has none and goes through the old loft with a `DeprecationWarning`. The partition stacks (`WindioStacks`) are unchanged (#20).

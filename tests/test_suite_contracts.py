@@ -42,6 +42,7 @@ _INSTALLABLE = (
     "implicit-geometry-kernel",
     "bem",
     "rotor-dynamics",
+    "plybook",
 )
 
 
@@ -146,7 +147,7 @@ def test_suite_manifest_lists_every_locked_name() -> None:
     assert "data" not in doc
     assert packages == {
         "shell-fem", "1d-fem", "laminate-constitutive-model",
-        "anisotropic-section-model", "implicit-geometry-kernel", "bem", "rotor-dynamics",
+        "anisotropic-section-model", "implicit-geometry-kernel", "bem", "rotor-dynamics", "plybook",
     }
     assert set(locked) == packages
 

@@ -80,7 +80,7 @@ station per element.
 The design loop calls them for one blade and one load case and does not
 recompute blade modes.
 
-The optional `suite` extra pins `shell-fem` and `onedfem` (shell-fem main after #109, 1d-fem main after #174) to the commits
+The optional `suite` extra pins `shell-fem`, `onedfem` and `plybook` (main after #37, the ply book of a windIO blade's layers) (shell-fem main after #109, 1d-fem main after #174) to the commits
 in `suite_manifest.toml`. 1d-fem brings `laminate-constitutive-model` (v0.8.0) and
 `anisotropic-section-model` (v0.19.0; sections in the kernel's blade frame B) through its own pins; pip accepts only one direct URL per package, so the extra
 does not repeat them, and the manifest locks their commits. A benchmark-only install

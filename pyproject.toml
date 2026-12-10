@@ -32,6 +32,9 @@ suite = [
     # (validation) needs numpy < 2. Without this cap, an install done in steps can leave
     # pandas 3 on numpy 1.26, and then importing pandas (and so onedfem) fails.
     "pandas>=2,<3",
+    # the ply book of a windIO blade's layers (geometry/layers.py); main after #37, no
+    # release with ply_table yet
+    "plybook @ git+https://github.com/samhughes-fea/plybook.git@52fff49b98a75b56454270c1539f683329b9fd34",
 ]
 dev = ["pytest>=8", "ruff>=0.4", "mypy>=1.8"]
 
