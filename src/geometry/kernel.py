@@ -50,9 +50,12 @@ class KernelShellGeometry(ShellGeometry):
     back as a ``PartitionedShellMesh``, so no kernel type leaves this package.
     """
 
-    def __init__(self, blade: Any) -> None:
+    def __init__(self, blade: Any, *, laminate_station: str = "root") -> None:
         kernel_version()
+        if laminate_station not in ("root", "mid"):
+            raise ValueError(f"laminate_station must be 'root' or 'mid', not {laminate_station!r}")
         self._blade = blade
+        self._laminate_station = laminate_station
 
     @property
     def blade(self) -> Any:
@@ -75,20 +78,11 @@ class KernelShellGeometry(ShellGeometry):
         return np.asarray(chord_directions(self._blade, np.ravel(np.asarray(z, float))),
                           dtype=np.float64)
 
-    def shell_mesh(self, *, element_size: float | None = None,
-                   n_span: int | None = None) -> PartitionedShellMesh:
+    def shell_mesh(self, *, element_size: float) -> PartitionedShellMesh:
         from implicit_geometry_kernel.mesh import shell_mesh
 
-        if element_size is None:
-            # The partition mesher is sized by h alone; the station-count ruled mesher
-            # is deprecated in the kernel and goes in 0.9.9.
-            raise ValueError("give element_size: the partition mesher is sized by h"
-                             + ("" if n_span is None else ", not by a station count"))
-        # The partition mesher, by name, so a blade it cannot mesh raises rather than
-        # falling back to the deprecated ruled mesher. Kernel #173 (BG-066) leaves a
-        # web out of the sections outside its span window and #174 (BG-067) takes
-        # every shell field from one owning station, the two reasons tidalshell held
-        # the ruled mesher.
+        # The partition mesher, by name, sized by h alone: a blade it cannot mesh
+        # raises rather than falling back to another mesher.
         m = shell_mesh(self._blade, h=element_size, method="partition")
         owner, rows = self._owned_rows(m)
         return PartitionedShellMesh(
@@ -109,11 +103,11 @@ class KernelShellGeometry(ShellGeometry):
         """Each element's station and its partition's run there.
 
         A skin or web quad belongs to the root station of its bay (``z0``), where
-        that station has the partition; else to the tip station. Its thickness,
+        that station has the partition; else to the tip station. With
+        ``laminate_station="mid"`` it takes the run at the bay's mid-span first. Its thickness,
         eccentricity and layers are that run's, so the stack and its offset come
         from one station. The kernel's own per-element values do not always: the
-        ruled mesher picks the nearer station of a quad whose centroid is exactly
-        mid-bay by rounding, and the partition mesher averages thickness and
+        partition mesher averages thickness and
         eccentricity over the bay but takes the layers at the root. Ribs and the
         tip closure keep the kernel's values at their own station.
         """
@@ -134,7 +128,11 @@ class KernelShellGeometry(ShellGeometry):
             run = None
             z = z0
             if surface in ("skin", "web"):
-                run = run_at(z0, surface, partition)
+                if self._laminate_station == "mid":
+                    z = 0.5 * (z0 + z1)
+                    run = run_at(z, surface, partition)
+                if run is None:
+                    z, run = z0, run_at(z0, surface, partition)
                 if run is None:
                     z, run = z1, run_at(z1, surface, partition)
                 if run is None:

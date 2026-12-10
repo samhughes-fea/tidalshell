@@ -184,8 +184,11 @@ class BladeModelBuilder:
         h = min(params.mesh.chord_element_size, params.mesh.span_element_size)
         t = time.perf_counter()
         blade = kernel_blade_from_params(params, library)
-        part = (comparison_shell_mesh(blade, element_size=h) if comparison
-                else KernelShellGeometry(blade).shell_mesh(element_size=h))
+        station = params.mesh.laminate_station
+        if comparison:
+            part = comparison_shell_mesh(blade, element_size=h)
+        else:
+            part = KernelShellGeometry(blade, laminate_station=station).shell_mesh(element_size=h)
         mesh, parent = mesh_from_kernel(part, dag.table, params.structure)
         timings["mesh"] = time.perf_counter() - t
         kind = "comparison" if comparison else "kernel"

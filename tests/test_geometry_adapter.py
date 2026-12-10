@@ -71,5 +71,18 @@ def test_kernel_shell_mesh_through_the_composition_root() -> None:
 
 
 def test_shell_mesh_needs_a_size() -> None:
+    with pytest.raises(TypeError):
+        create_kernel_geometry(_blade()).shell_mesh()  # type: ignore[call-arg]
+
+
+def test_mid_span_laminate_station_samples_each_bay_at_its_middle() -> None:
     with pytest.raises(ValueError):
-        create_kernel_geometry(_blade()).shell_mesh()
+        KernelShellGeometry(_blade(), laminate_station="tip")
+    root = KernelShellGeometry(_blade()).shell_mesh(element_size=0.1)
+    mid = KernelShellGeometry(_blade(), laminate_station="mid").shell_mesh(element_size=0.1)
+    assert len(root.elements) == len(mid.elements)
+    stations = set(root.stations)
+    walls = [i for i, s in enumerate(root.surface) if s in ("skin", "web")]
+    assert all(root.owner[i] in stations for i in walls)
+    # every wall element of the mid mesh is owned half-way between two stations
+    assert all(mid.owner[i] not in stations for i in walls)

@@ -54,6 +54,13 @@ from the same geometry and laminates, so their results can be compared one to on
 * Skin and spar caps share one wall mid-surface and one combined stack (owner,
   2026-11-05).
 * `main` is the only working branch (owner, 2026-12-05).
+* T5 mesh convergence stops at 0.040 m: the integral parameters (frequencies, mass, tip
+  compliances) are judged by GCI with Richardson extrapolation to h → 0 on three coarser
+  meshes (owner, 2026-12-04; [mesh convergence](mesh_convergence.md)).
+* Ply drops reach the kernel through plybook, not tidalshell: mesh stations at every ply
+  drop with mid-bay laminate sampling cut the mode 1–3 GCI from 1.6–2.1 % to
+  0.05–0.11 %, and the kernel already ends a mesh station at every layer extent (owner,
+  2026-12-05; [mesh convergence](mesh_convergence.md#laminate-sampling-and-the-frequencies-order-2026-12-05)).
 * The engine names no private repository and holds no data from one (owner,
   2026-12-05).
 
