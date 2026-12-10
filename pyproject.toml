@@ -33,7 +33,7 @@ suite = [
     # pandas 3 on numpy 1.26, and then importing pandas (and so onedfem) fails.
     "pandas>=2,<3",
 ]
-dev = ["pytest>=8", "ruff>=0.4", "mypy>=1.8"]
+dev = ["pytest>=8", "ruff>=0.4", "mypy>=1.8", "matplotlib>=3.7"]  # tests and scripts/solver_report.py plot
 
 [project.scripts]
 tidalshell = "tidalshell.cli:main"
