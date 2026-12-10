@@ -9,6 +9,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Added
 
+- `scripts/compare_stacks.py` stores its data instead of CSV reports: `stacks.vtu` (the layered mesh with both stacks as cell fields, written by the kernel's `write_vtu(cell_data=...)`, kernel #272, through `geometry.layers.write_mesh_vtu`) and `stacks.npz` (every number: mesh, each element's plies in both stacks, the region table and the run's settings), so one run gives all the data and how to look at them is chosen later. New `results.stack_comparison.write_vtu` and `write_npz`; `ElementStacks` keeps its mesh and plies. The kernel submodule moves to kernel main `2ad29ac` (#267 cap offset from the skin gauge, #272), still reporting 0.9.11.
 - A windIO blade carries its layers as the kernel's layer extents (`blade.blade_layers`, new `geometry/layers.py`: `BladeLayers`, `windio_blade_layers`), beside the partition stacks, with plybook's book for their plies (`BladeLayers.book()`, plybook joins the `suite` extra and `suite_manifest.toml`) and a mesh with a line at every layer edge (`BladeLayers.shell_mesh`). New `results/stack_comparison.py` (`element_stacks`, `compare_regions`) and `scripts/compare_stacks.py` give both stacks on that mesh, element by element and per region, for a blade passed in at run time; the report stays with the run. PCOMPs still come from the partition stacks: they move after the comparison has been run on the reference blades (laminate tool chain, step 7).
 
 ### Changed
