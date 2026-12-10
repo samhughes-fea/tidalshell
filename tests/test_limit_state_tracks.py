@@ -159,7 +159,7 @@ def test_solved_cases_receive_both_solvers_and_unsolved_cases_stay_empty() -> No
     assert "THRESHOLD = 0.02" in text
     # The version has one home, src/__init__.py, which pyproject.toml reads.
     assert '__version__ = "0.1.0"' in (ROOT / "src" / "__init__.py").read_text(encoding="utf-8")
-    assert "implicit-geometry-kernel>=0.9.9,<0.9.10" in pins
+    assert "implicit-geometry-kernel>=0.9.11,<0.9.12" in pins
 
 
 _STAGE_KEYS = (

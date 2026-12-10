@@ -93,7 +93,8 @@ class PartitionedShellMesh:
 
     @property
     def name(self) -> tuple[str, ...]:
-        """``region`` under the kernel's own name, so tools that take a kernel mesh take this one."""
+        """``region`` under the kernel's own name, so tools that take a kernel mesh
+        take this one."""
         return self.region
 
 

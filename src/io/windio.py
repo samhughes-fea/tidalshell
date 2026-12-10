@@ -143,6 +143,9 @@ class WindIOBlade:
     #: sections given per station (adapters for formats such as NuMAD; windIO interpolates
     #: its airfoils in relative thickness instead)
     station_shapes: StationShapes | None = None
+    #: the windIO file this blade was read from (``None`` for a blade another format's
+    #: adapter built); the kernel's own windIO reader builds the geometry from it
+    source: str | None = None
 
     def z(self, s: FloatArray | float) -> FloatArray:
         return self.ref_z(s)
@@ -403,7 +406,7 @@ def read_windio(path: str | Path, anchors_mode: str = "explicit") -> WindIOBlade
     from dataclasses import replace as _replace
 
     return _replace(planform, anchors=anchors, layers=tuple(layers), webs=tuple(webs),
-                    materials=materials)
+                    materials=materials, source=str(Path(path).resolve()))
 
 
 #: the parametric anchor fields (windIO v2); see tidalshell.io.windio_anchors
