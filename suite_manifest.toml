@@ -10,12 +10,13 @@ shell-fem = "e10a76ff977ed32d0a19ae54aeb99e49550d0285"
 "1d-fem" = "78c43ab38d10f6ba9d710686e7eb6191024cebb6"
 laminate-constitutive-model = "0c417b90ecdc31cfc4717880f35e355af9812d61"
 anisotropic-section-model = "2c16ff120bbcb42474554a08736cdd5d5e43054e"
-# Submodule pin: the kernel v0.9.11 release (#261 blade_from_windio cap_id/skin_id;
+# Submodule pin: kernel main after v0.9.11 (#267 cap offset from the skin gauge; #272
+# write_vtu cell_data; reports 0.9.11; move to the next tag). v0.9.11 has (#261 blade_from_windio cap_id/skin_id;
 # #263 thin walls keep their gauge). On top of v0.9.9
 # (#195 chord_point and oml_area; #182 chord_directions; #173, #174, #185 partition
 # mesher; #196 windIO reader; #197 layer extents; ruled mesher removed, #208) it adds
 # v0.9.10 (#251 web layer extents, #253 cut layer keys, #255). shell-fem pins v0.9.9.
-implicit-geometry-kernel = "8329a926ebaeed51b5eb0f64de82c5a6d6c6605c"
+implicit-geometry-kernel = "2ad29ac906cf669ee5be8dcf53e6ae4615da68ef"
 bem = "dcdffb942692c84aa262dbdf39041ada2a8cc6d7"
 rotor-dynamics = "253f79b8a1fe4a0cf10ad92648e9744249cb4fec"
 # plybook main after #37 (ply_table): the ply book of a windIO blade's layers

@@ -15,7 +15,13 @@ from test_windio_kernel_reader import _doc
 
 from tidalshell.geometry import kernel_blade_from_windio
 from tidalshell.io.windio import read_windio
-from tidalshell.results.stack_comparison import compare_regions, element_stacks
+from tidalshell.results.stack_comparison import (
+    REGIONS,
+    compare_regions,
+    element_stacks,
+    write_npz,
+    write_vtu,
+)
 
 H = 1.0
 
@@ -68,3 +74,30 @@ def test_the_book_gives_each_element_its_laminate(blade) -> None:  # type: ignor
         )
         assert lam.thickness == pytest.approx(sum(ts))
         assert [p.name for p in lam.plies] == list(keys)
+
+
+def test_one_run_stores_the_mesh_fields_and_every_ply(stacks, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from implicit_geometry_kernel.mesh.export import read_vtu_arrays
+
+    n = len(stacks.region)
+    vtu = read_vtu_arrays(write_vtu(stacks, tmp_path / "stacks.vtu"))
+    np.testing.assert_array_equal(vtu["old_thickness"], stacks.old_thickness)
+    np.testing.assert_array_equal(vtu["new_areal_mass"], stacks.new_mass)
+    assert [REGIONS[k] for k in vtu["region"]] == list(stacks.region)
+    assert len(vtu["covered"]) == n
+
+    rows = compare_regions(stacks)
+    path = write_npz(stacks, tmp_path / "stacks.npz", regions=rows, meta={"element_size": H})
+    with np.load(path, allow_pickle=False) as data:
+        off = data["old_ply_offsets"]
+        assert len(off) == n + 1
+        i = n // 2
+        t = data["old_ply_thickness"][off[i] : off[i + 1]]
+        assert t.sum() == pytest.approx(stacks.old_thickness[i])
+        off = data["new_layer_offsets"]
+        t = data["new_layer_thickness"][off[i] : off[i + 1]]
+        assert t.sum() == pytest.approx(stacks.new_thickness[i])
+        assert list(data["region_table_region"]) == [r.region for r in rows]
+        np.testing.assert_array_equal(data["region_table_new_mass"], [r.new_mass for r in rows])
+        assert data["element_offsets"][-1] == len(data["element_nodes"])
+        assert float(data["meta_element_size"]) == H

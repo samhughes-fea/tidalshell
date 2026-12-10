@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -126,4 +127,20 @@ def layer_keys(mesh: Any, i: int) -> tuple[tuple[str, ...], tuple[float, ...]]:
     return tuple(str(k) for k in mesh.layers[i]), tuple(float(t) for t in mesh.layer_thicknesses[i])
 
 
-__all__ = ["BladeLayers", "element_areas", "element_centroids", "layer_keys", "windio_blade_layers"]
+def write_mesh_vtu(mesh: Any, path: str | Path, cell_data: Mapping[str, np.ndarray]) -> Path:
+    """Write a kernel shell mesh with the caller's per-element fields (binary ``.vtu``)."""
+    from implicit_geometry_kernel.mesh import write_vtu
+
+    path = Path(path)
+    write_vtu(mesh, path, cell_data=cell_data)
+    return path
+
+
+__all__ = [
+    "BladeLayers",
+    "element_areas",
+    "element_centroids",
+    "layer_keys",
+    "windio_blade_layers",
+    "write_mesh_vtu",
+]
