@@ -289,6 +289,11 @@ class MeshParams:
     #: sizes are multiplied by ``factor`` (< 1 refines); band ends become zone boundaries,
     #: and the transition band into the refined zone lies just inside z_start (allow margin)
     refine_bands: tuple[tuple[float, float, float], ...] = ()
+    #: where a skin or web element of the kernel mesh takes its laminate along its bay:
+    #: "root" (the bay's root station, the production default) or "mid" (its mid-span).
+    #: A study option: with "root" the stepped laminate lags each ply drop by up to one
+    #: bay, which lowers the frequencies' observed order of convergence
+    laminate_station: str = "root"
 
 
 @dataclass(frozen=True)

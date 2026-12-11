@@ -9,6 +9,15 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Added
 
+- Mesh convergence of the integral parameters by GCI and Richardson extrapolation
+  (ported from the archived repository's #59): `scripts/partition_convergence.py` records
+  each mesh's representative size and the tip rotation and deflection per unit tip
+  moment, and reports the observed order, the extrapolated value and GCI_fine, also with
+  the order fixed at 2. `MeshParams.laminate_station` ("root", the default, or "mid")
+  sets where a skin or web element takes its laminate along its bay.
+  `examples/laminate_sampling_gci.py` compares the two with a constant-layup control.
+  The evidence on the synthetic solver-report blade is in `docs/mesh_convergence.md` and
+  `tests/test_partition_gci.py`.
 - The kernel submodule moves to kernel main `7228b21` (#280: layer edges that meet partway along the span zip with triangles), so `scripts/compare_stacks.py` also meshes designs whose trailing-edge layers run onto each other.
 - The kernel submodule moves to kernel main `aefb7f2`: #274 (a zero-width windIO layer window places nothing) and #278 (loop partitions keep their direction along the span; band edges a hair from a web foot or each other merge), so `scripts/compare_stacks.py` meshes more of the open reference designs.
 - `scripts/compare_stacks.py` stores its data instead of CSV reports: `stacks.vtu` (the layered mesh with both stacks as cell fields, written by the kernel's `write_vtu(cell_data=...)`, kernel #272, through `geometry.layers.write_mesh_vtu`) and `stacks.npz` (every number: mesh, each element's plies in both stacks, the region table and the run's settings), so one run gives all the data and how to look at them is chosen later. New `results.stack_comparison.write_vtu` and `write_npz`; `ElementStacks` keeps its mesh and plies. The kernel submodule moves to kernel main `2ad29ac` (#267 cap offset from the skin gauge, #272), still reporting 0.9.11.
