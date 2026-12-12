@@ -8,13 +8,14 @@ import numpy as np
 
 from ..core.interfaces import PartitionedShellMesh, ShellGeometry
 
-#: The kernel release this adapter is written against: 0.9.11, the first release
-#: whose windIO reader chooses caps with ``cap_id``
-#: and keeps thin walls at their gauge; earlier ones bring ``chord_directions`` (#182),
+#: The kernel release this adapter is written against: 0.9.12, the first release
+#: with the blade field, its section probe and jet, and the mesh probe (#300, #302,
+#: #305); 0.9.11 brought the windIO reader's ``cap_id`` and thin walls at their
+#: gauge; earlier ones bring ``chord_directions`` (#182),
 #: the partition-mesher fixes (#173, #174, #185), ``chord_point`` and ``oml_area``
 #: (#195) and the windIO reader (#196). The series stops before the next release
 #: until that release is checked here.
-KERNEL_SERIES = ((0, 9, 11), (0, 9, 12))
+KERNEL_SERIES = ((0, 9, 12), (0, 9, 13))
 
 
 def _version_tuple(text: str) -> tuple[int, ...]:
