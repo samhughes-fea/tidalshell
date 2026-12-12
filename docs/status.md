@@ -52,6 +52,13 @@ from the same geometry and laminates, so their results can be compared one to on
   main (layer intervals per element, segment and point; arc intervals; mesh node
   parameters) and those in review ([boundaries](boundaries.md#hand-offs-between-the-tools)).
 
+* The boundary record follows the section jet into the consumers (2026-12-12): the jet's
+  rates, point records, the mesh probe and topology events with their positions are on
+  kernel main; shell-fem reads sections with the mesh probe, 1d-fem's blade jobs read
+  the jet, and curved elements take the Winkler correction from the section model.
+  Two overlaps stay open with what they wait on: 1d-fem's two-jet taper and the
+  Winkler fallback ([boundaries](boundaries.md#known-overlaps-at-1d-fems-boundaries)).
+
 * Added mass in water on the beam (2026-12-08): the `added_mass` rung hands 1d-fem the
   strip-heave plates with their rotary added inertia (`rho pi (c/2)^4 / 8` about the
   mid-chord) and, through `results.added_mass.Buoyancy`, the section weight and the
