@@ -46,6 +46,11 @@ summarised in [docs/status.md](docs/status.md).
   reach the section model. The 1d-fem overlaps record their progress (Winkler fallback,
   two-jet taper) (#35).
 
+- `docs/boundaries.md` and `repos.toml` record the kernel's proposed decisions 0045
+  (design derivatives of the blade field, a new hand-off) and 0046 (ply angles measured
+  from the projected axis tangent, `fibre_direction` with the angle required), the
+  section model reading the section jet (ASM #243) and SG-044 fixed (#40).
+
 - Rotary added inertia and buoyancy on the in-water rung (`rotation_terms='added_mass'`):
   the strip-heave plates turn on 1d-fem's `rotary_inertia`, and `Buoyancy`,
   `buoyancy_from_kernel` and `gravity_in_b` (`results.added_mass`) hand 1d-fem's
