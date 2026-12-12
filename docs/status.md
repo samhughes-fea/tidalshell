@@ -59,6 +59,11 @@ from the same geometry and laminates, so their results can be compared one to on
   Two overlaps stay open with what they wait on: 1d-fem's two-jet taper and the
   Winkler fallback ([boundaries](boundaries.md#known-overlaps-at-1d-fems-boundaries)).
 
+* Kernel 0.9.12 is released (2026-12-12) and the boundary record follows it: the
+  section jet, the mesh probe, topology events and the blade field's reference frame
+  and design derivatives are in the release, and ASM, shell-fem, 1d-fem and tidalshell
+  are all pinned at `v0.9.12` ([boundaries](boundaries.md#hand-offs-between-the-tools)).
+
 * The boundary record carries the kernel's proposed decisions 0045 (design derivatives
   of the blade field) and 0046 (ply angles from the projected axis tangent, no default
   angle), the section model reading the section jet, and SG-044 fixed
