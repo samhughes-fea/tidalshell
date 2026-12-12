@@ -9,6 +9,16 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Added
 
+- `docs/boundaries.md` says more plainly where each line between the tools is drawn: a
+  table of the hand-offs between the tools (sender, receiver, what crosses and whether it
+  is built or planned); who owns which part of the subjects that cross several tools
+  (a ply, a fibre angle, a ply drop, rates, thermal and hygral loads, strength, layup
+  derivatives); the kernel's, laminate-constitutive-model's, plybook's, shell-fem's and
+  1d-fem's sections each state the new lines (angle rules are plybook's and the kernel
+  only evaluates them; rates are analytic from the kernel; shell-fem is a reference, not
+  a source; 1d-fem computes no section correction); the overlaps at 1d-fem's boundaries;
+  the four rules by which a boundary moves; and one path for resolving any overlap (listed, filed with the owner, released, adopted and deprecated, closed), with the 1d-fem rows giving what each waits on and its state, and the tidalshell rows pointing to that path. `repos.toml` carries the same lines (#27).
+
 - Mesh convergence of the integral parameters by GCI and Richardson extrapolation
   (ported from the archived repository's #59): `scripts/partition_convergence.py` records
   each mesh's representative size and the tip rotation and deflection per unit tip
