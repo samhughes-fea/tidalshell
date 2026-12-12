@@ -46,6 +46,12 @@ summarised in [docs/status.md](docs/status.md).
   reach the section model. The 1d-fem overlaps record their progress (Winkler fallback,
   two-jet taper) (#35).
 
+- `docs/boundaries.md` records the kernel's 0.9.12 release: the section jet, its rates
+  and point records, the mesh probe, topology events, drop-station keys, layer intervals,
+  the reference frame and design derivatives move from kernel main to the release, and
+  every consumer is on the `v0.9.12` pin (ASM #256, shell-fem #121, 1d-fem #249, #43)
+  (#45).
+
 - `docs/boundaries.md` and `repos.toml` record the kernel's proposed decisions 0045
   (design derivatives of the blade field, a new hand-off) and 0046 (ply angles measured
   from the projected axis tangent, `fibre_direction` with the angle required), the
