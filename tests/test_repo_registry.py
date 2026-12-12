@@ -79,7 +79,7 @@ def test_frames_are_defined_by_tools() -> None:
     data = tomllib.loads((ROOT / "repos.toml").read_text(encoding="utf-8"))
     repos = data["repos"]
     frames = data["frames"]
-    assert set(frames) == {"R", "B", "S", "S'", "C", "E", "M", "beam-axis"}
+    assert set(frames) == {"R", "B", "S", "S'", "C", "E", "M", "D", "xyz"}
     for frame, owner in frames.items():
         assert owner in repos, (frame, owner)
         assert repos[owner]["role"] == "tool", (frame, owner)
