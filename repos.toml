@@ -85,9 +85,15 @@ owns = [
   "readers that turn published formats (windIO, CSV, Selig) into geometry",
   "frame maps of vectors (geometry), but no loads",
   "the coordinate frames R, B, S, S', C, E and the beam-axis frame (see [frames])",
+  "fibre directions on a surface, evaluated from the angle rule plybook hands it with each ply's extent",
+  "topology events (web ends, ply drops, core ramps, partition changes) carrying plybook's layer keys unchanged",
+  "span rates of a cut at one station (twist, axis curvature, taper of wall points and thicknesses), analytic and in B",
+  "section-plane regions (trailing-edge bonds, web feet) carrying layer keys, never a material",
 ]
 never = [
-  "materials, ply definitions or angles, ABD or section stiffness (plybook, laminate-constitutive-model, anisotropic-section-model)",
+  "materials, ply definitions or angle rules, ABD or section stiffness (plybook, laminate-constitutive-model, anisotropic-section-model)",
+  "a ply's angle rule, material or drop order, or a default angle of its own (plybook)",
+  "meshing a section for the section solver (anisotropic-section-model)",
   "loads, solvers, element formulations or solver decks (shell-fem, 1d-fem, tidalshell)",
   "a production mesh from Gmsh (Gmsh is the optional benchmark wrapper only)",
   "data for specific confidential blades (private blade catalogue)",
@@ -105,9 +111,13 @@ owns = [
   "through-thickness theories as generalised section matrices",
   "ply stress and strain recovery and failure criteria",
   "the ply material frame M: the ply rotation from the kernel's laminate frame E",
+  "general anisotropic ply stiffness, expansion tensors and other eigenstrains, and through-thickness temperature and moisture profiles",
+  "derivatives of ply stiffness and free strain with respect to ply angle and thickness",
 ]
 never = [
   "geometry, meshes or solvers",
+  "where a ply lies, which plies exist or their angle rule (implicit-geometry-kernel, plybook)",
+  "solving for a temperature or moisture field: it takes the state as given",
   "measured coupon data or the material library itself (private materials data)",
   "the stiffness of a whole cross-section (anisotropic-section-model)",
   "ply books or layups (plybook)",
@@ -125,9 +135,12 @@ owns = [
   "plies built from the material and fibre-orientation half of a windIO layer table it is handed, and parametric ply books",
   "the laminate of each kernel element and wall, as laminate maps and callbacks for the tools",
   "ply tables and drop reports",
+  "fibre angle rules (constant, law of span, fixed to a reference direction, geodesic tow), handed to the kernel with each ply's extent",
+  "binding laminates per element, per wall segment and per point along a wall, from the kernel's layer report",
+  "the design variables of a ply book and the layup parameters (thickness or angle of a layer key) each one moves",
 ]
 never = [
-  "where a ply lies in metres: placing bands on sections or the mesh (implicit-geometry-kernel)",
+  "where a ply lies in metres: placing bands on sections or the mesh, or evaluating a fibre path (implicit-geometry-kernel)",
   "ply or laminate constitutive behaviour (laminate-constitutive-model)",
   "measured material data or blade definitions (private databases)",
   "solver cards such as PCOMP (tidalshell)",
@@ -146,6 +159,7 @@ owns = [
   "a mesh-level Layup for meshes that are not the kernel's",
   "linear and nonlinear statics, buckling, mass, through-thickness stress and failure",
   "beam section properties extracted from the shell model, as a reference",
+  "verification cases the section and beam tools compare with in their tests and examples (curved, tapered, heated boxes, drop regions)",
   "optional writers, runners and readers of the external shell codes its own local checks use (Nastran, CalculiX, Abaqus), lazily loaded (G-0024)",
 ]
 never = [
@@ -154,6 +168,7 @@ never = [
   "cross-section stiffness models (anisotropic-section-model)",
   "beam solvers (1d-fem)",
   "cross-tool studies on a reference blade, such as beam against shell (tidalshell)",
+  "being a source: none of its results is an input to another tool's src/",
 ]
 imports = ["implicit-geometry-kernel", "laminate-constitutive-model"]
 
@@ -196,11 +211,16 @@ owns = [
   "rotating structures and the blade's own (centrifugally stiffened) modes",
   "ply checks along the beam, envelopes of beam responses over the solver load cases it is given, and sensitivities",
   "optional adapters to external beam programs its own local checks use, with recorded numbers and provenance (G-0024)",
+  "the turning of the beam-axis frame between stations, and the strength envelope along the span from the section model's station checks",
+  "chaining layup derivatives through the span solve, from plybook's design variables",
 ]
 never = [
   "a cross-section's stiffness (anisotropic-section-model, through the section provider)",
+  "a section integral or correction, curvature and pretwist corrections included (anisotropic-section-model, which solves the section with its local rates)",
+  "rates from differencing its own stations or an axis polyline of its own (implicit-geometry-kernel's reference axis)",
   "laminate constitutive behaviour (laminate-constitutive-model)",
   "ply books, layups or ply drop rules (plybook; it takes plybook's laminates through its laminates map, without importing it)",
+  "deciding which plies a region of a kernel blade carries (plybook's binding; its region rule is for hand-written jobs)",
   "blade geometry (implicit-geometry-kernel)",
   "rotor assembly across blades, hub and shaft (rotor-dynamics)",
   "cross-tool studies on a reference blade, such as beam against shell (tidalshell)",

@@ -4,7 +4,7 @@ The engine's plan doc (AGENTS.md rule 21): what is done, what is in progress, wh
 next, and the decisions behind it. It records the engine only. Studies that run the
 engine on private blade data keep their own status with those studies.
 
-Last updated: 2026-12-09.
+Last updated: 2026-12-12.
 
 ## Goal
 
@@ -27,6 +27,12 @@ from the same geometry and laminates, so their results can be compared one to on
   jobs and results that use them, moved out of this repository; the engine reads
   private data only through `PRIVATE_DATA_DIR`, `PRIVATE_STANDARDS_DIR` and
   `PRIVATE_MATERIALS_DIR` ([setup](setup.md#private-data)).
+
+* Suite boundaries written out per hand-off (2026-12-12): the hand-offs between the
+  tools and their state, which tool owns which part of a subject that crosses several
+  (plies, fibre angles, drops, rates, thermal loads, strength, layup derivatives), the
+  overlaps at 1d-fem's boundaries, and how a boundary moves
+  ([boundaries](boundaries.md#hand-offs-between-the-tools)).
 
 * Added mass in water on the beam (2026-12-08): the `added_mass` rung hands 1d-fem the
   strip-heave plates with their rotary added inertia (`rho pi (c/2)^4 / 8` about the
@@ -54,6 +60,12 @@ from the same geometry and laminates, so their results can be compared one to on
 2. Move generic models that other tools could use down into those tools.
 
 ## Decisions
+
+* A boundary moves only by four rules: the owner builds first and the consumer pins it
+  and adapts; upstream ships before downstream; the pull request that moves a line
+  updates `docs/boundaries.md` and `repos.toml` in the same round; the section model
+  takes values at one station only (owner, 2026-12-11;
+  [boundaries](boundaries.md#how-a-boundary-moves)).
 
 * Per-material Tsai-Wu and Puck criterion settings live in laminate-constitutive-model;
   ASM's `PlyStrength` is a deprecated alias (owner, 2026-12-09).
