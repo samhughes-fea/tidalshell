@@ -97,6 +97,7 @@ owns = [
   "regions that tile the whole section, read by both section-property methods (decision 0042)",
   "member records in (s, a) that every door compiles to (decision 0043)",
   "the span position s past the door; z is an input format (decision 0044)",
+  "the inverse map from a point to its run, t, s and n on the blade field, and point records of the jet and the mesh with the through-thickness metric",
 ]
 never = [
   "materials, ply definitions or angle rules, ABD or section stiffness (plybook, laminate-constitutive-model, anisotropic-section-model)",
@@ -166,7 +167,7 @@ package = "shell_fem"
 summary = "Layered shell and solid finite elements: the high-fidelity reference model."
 owns = [
   "shell and layered solid elements, links, springs and supports",
-  "the 3D blade model built on the kernel's shell mesh, with laminates from plybook",
+  "the 3D blade model built on the kernel's shell mesh, with laminates from plybook; its sections read with the kernel's mesh probe",
   "a mesh-level Layup for meshes that are not the kernel's",
   "linear and nonlinear statics, buckling, mass, through-thickness stress and failure",
   "beam section properties extracted from the shell model, as a reference",
@@ -228,7 +229,7 @@ owns = [
 never = [
   "a cross-section's stiffness (anisotropic-section-model, through the section provider)",
   "a section integral or correction, curvature and pretwist corrections included (anisotropic-section-model, which solves the section with its local rates)",
-  "rates from differencing its own stations or an axis polyline of its own (implicit-geometry-kernel's reference axis)",
+  "rates from differencing its own stations, two section jets or an axis polyline of its own (implicit-geometry-kernel's reference axis and the section jet's rates)",
   "laminate constitutive behaviour (laminate-constitutive-model)",
   "ply books, layups or ply drop rules (plybook; it takes plybook's laminates through its laminates map, without importing it)",
   "deciding which plies a region of a kernel blade carries (plybook's binding; its region rule is for hand-written jobs)",

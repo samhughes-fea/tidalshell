@@ -38,6 +38,13 @@ summarised in [docs/status.md](docs/status.md).
   Hand-off states move to the kernel rows on main (layer intervals per element, segment
   and point; arc intervals; mesh node parameters) and those in review (#32).
 
+- `docs/boundaries.md` and `repos.toml` follow the section jet into the consumers: the
+  jet's rates and point records, the mesh probe and topology-event positions built on
+  kernel main; shell-fem reads sections with the mesh probe; 1d-fem's blade jobs read
+  the jet; laminate-constitutive-model's eigenstrains and through-thickness profiles
+  reach the section model. The 1d-fem overlaps record their progress (Winkler fallback,
+  two-jet taper) (#35).
+
 - Rotary added inertia and buoyancy on the in-water rung (`rotation_terms='added_mass'`):
   the strip-heave plates turn on 1d-fem's `rotary_inertia`, and `Buoyancy`,
   `buoyancy_from_kernel` and `gravity_in_b` (`results.added_mass`) hand 1d-fem's
