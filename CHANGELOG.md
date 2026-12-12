@@ -19,6 +19,17 @@ summarised in [docs/status.md](docs/status.md).
   a source; 1d-fem computes no section correction); the overlaps at 1d-fem's boundaries;
   the four rules by which a boundary moves; and one path for resolving any overlap (listed, filed with the owner, released, adopted and deprecated, closed), with the 1d-fem rows giving what each waits on and its state, and the tidalshell rows pointing to that path. `repos.toml` carries the same lines (#27).
 
+- `docs/boundaries.md` and `repos.toml` record the kernel's accepted decisions 0035 to
+  0040 and the owner's kernel boundary supplement: the kernel places geometry in metres
+  and radians only (one measured twist and its Darboux rates, layer intervals through
+  the wall keyed by plybook's layer keys with every offset derived, one arc coordinate,
+  node parameters, topology events at their span positions with no ply keys, drop
+  stations with the dropped layer keys, section-plane regions that tile and carry layer
+  keys, never laminates); plybook's angle rule arrives on `LayerExtent` and the kernel
+  has no default angle; plybook builds laminates on the kernel's layer intervals. New
+  "Known overlaps between the kernel and plybook" rows: plybook's free laminate `offset`
+  and the kernel's `PlyDrop` (#28).
+
 - Rotary added inertia and buoyancy on the in-water rung (`rotation_terms='added_mass'`):
   the strip-heave plates turn on 1d-fem's `rotary_inertia`, and `Buoyancy`,
   `buoyancy_from_kernel` and `gravity_in_b` (`results.added_mass`) hand 1d-fem's

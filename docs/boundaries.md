@@ -88,17 +88,18 @@ consumer's stop-gap is listed under the known overlaps below.
 | Hand-off | From | To | What crosses, and in what form | State |
 |---|---|---|---|---|
 | Ply extents | plybook | implicit-geometry-kernel | layer keys, span and arc windows, thickness, stack position and drop schedule of every ply | built |
-| Angle rule | plybook | implicit-geometry-kernel | with the ply's extent: a constant, a law of span, fixed to a reference direction on the surface, or a geodesic tow | planned |
-| Layer report | implicit-geometry-kernel | plybook | ordered layer keys and thicknesses per shell element and per wall segment; per point along a wall, with the fibre direction evaluated from the angle rule | per element and segment built; per point planned |
-| Topology events | implicit-geometry-kernel | anisotropic-section-model, plybook | web starts and ends, ply drops, core ramps, partition merges and splits near a station, each carrying plybook's layer keys unchanged | planned |
+| Angle rule | plybook | implicit-geometry-kernel | a rule type on the kernel's `LayerExtent`: a constant, a law of span, fixed to a reference direction on the surface, or a geodesic tow. The kernel evaluates the direction and has no default angle | planned (plybook P9, after the kernel's W7 angle fields) |
+| Layer report | implicit-geometry-kernel | plybook | each layer as an interval `[n0, n1]` through the wall, keyed by plybook's layer key, inside first (kernel decision 0036): per shell element and per wall segment (`cut_layer_assignment`), and per point along a wall; with the fibre direction evaluated from the angle rule | keys and thicknesses per element and segment built; intervals and per point planned (kernel CR2); fibre directions after W7 |
+| Drop stations | implicit-geometry-kernel | plybook, anisotropic-section-model, 1d-fem | the exact span positions where a plybook layer extent starts or ends (`drop_stations`), with the layer keys that drop there | positions built; keys planned |
+| Topology events | implicit-geometry-kernel | anisotropic-section-model, plybook | the runs, faces and branches of the shell graph as a step function of span; each event (a web, cap, bay, rib, stringer or tip closure appearing or going) at its span position (kernel decision 0039). Events carry no ply keys: ply drops are the drop stations | events without positions built; positions planned (kernel CR5) |
 | Laminate | plybook | shell-fem, anisotropic-section-model, 1d-fem | a laminate-constitutive-model `Laminate`, through the laminate map or callback each tool already accepts; none of them imports plybook | callbacks built in shell-fem and ASM, not yet used in tidalshell's runs; 1d-fem blade jobs still use their own region rule |
 | Material, free strain | laminate-constitutive-model | plybook, anisotropic-section-model, shell-fem, 1d-fem | ply stiffness (orthotropic today, general anisotropic planned), its rotation, expansion coefficients and free strains, strength criteria | built; general material, eigenstrain and profiles planned |
-| Section station | implicit-geometry-kernel | anisotropic-section-model | the cut at one z, its plane (authored or normal), wall mid-lines (straight, curved planned), section-plane regions with layer keys, and the local rates (twist, the two axis curvatures, taper of wall points and thicknesses) analytic, in B | cuts built; one station type, exact rates and regions planned |
-| Reference axis | implicit-geometry-kernel | 1d-fem | station positions, the pitch-axis line, its curvature and twist rate | built; read by 1d-fem's blade job planned |
+| Section station | implicit-geometry-kernel | anisotropic-section-model | the cut at one z, its plane (authored or normal), wall mid-lines (straight, curved planned) with the arc coordinate `a` in metres (decision 0037), section-plane regions that tile and carry layer keys, never laminates (decision 0040), and the local rates (the measured twist and the Darboux rates of decision 0035, taper of wall points and thicknesses) analytic, in B | cuts and the measured twist built; one station type, arc intervals, exact rates and regions planned |
+| Reference axis | implicit-geometry-kernel | 1d-fem | station positions, the pitch-axis line, its frame and Darboux rates (prebend, presweep, measured pretwist; decision 0035) | built; read by 1d-fem's blade job planned |
 | Section | anisotropic-section-model | 1d-fem | the versioned `SECTION_API` contract: D, M, centres, mode basis, load offsets, thermal and hygral section forces, stress and strength influence, layup derivatives | built, grows by contract minors |
 | Station inputs | 1d-fem | anisotropic-section-model | numbers at one station: twist, curvature and taper rates, a temperature and moisture field over the section | built |
 | Design variables | plybook | 1d-fem | named ply-group parameters (count, start and end, drop spacing, angle) and the layup parameters each one moves (thickness or angle of a layer key) | planned |
-| Shell mesh | implicit-geometry-kernel | shell-fem | linear and quadratic shell meshes with their curvature | built |
+| Shell mesh | implicit-geometry-kernel | shell-fem | linear and quadratic shell meshes with their curvature, and each node's parameters (partition, station, arc position; decision 0038) | meshes built; node parameters planned (kernel CR4) |
 | Reference results | shell-fem | anisotropic-section-model, 1d-fem (in their tests and examples) | verification cases to compare with; never an input to another tool's `src/` | built, more planned |
 
 ## The hard boundaries
@@ -123,12 +124,33 @@ The fix is generic and never names the consumer that found the gap.
 - A fibre direction on a surface is geometry, but the rule that sets it is not: plybook
   hands the kernel each ply's angle rule with its extent, the kernel evaluates the
   direction at points, and it holds no default angle of its own.
-- Topology events (web ends, ply drops, core ramps) carry plybook's layer keys unchanged,
-  and section-plane regions (trailing-edge bonds, web feet) carry layer keys, never a
-  material, so plybook binds them like any wall.
+- Topology events stay runs (webs, caps, bays, ribs, stringers, tip closure) and carry
+  no ply keys; the drop stations report where plybook's layer extents start and end,
+  at exact span positions, with the layer keys that drop there. Section-plane regions
+  (trailing-edge closures and bonds, joints, web feet) carry layer keys, never a
+  laminate or a material, so plybook binds them like any wall.
 - Span rates of a cut (twist, axis curvature, taper of wall points and thicknesses) are
   the kernel's, analytic, at one station and in B. No consumer differences two cuts or
   two stations to get them.
+- The kernel places geometry in metres and radians only, each quantity described once
+  (kernel decisions 0035 to 0040, accepted by the owner on 2026-12-12):
+  - **One twist** (0035): the chord angle measured in the plane normal to the axis, from
+    the rotation-minimising frame; the frame's Darboux rates carry prebend, presweep and
+    pretwist, and every frame is an explicit map from B. An authored twist about z is
+    an input convention converted once at import.
+  - **Through the wall** (0036): a point is `X(s, t, n)`; each layer is an interval
+    `[n0, n1]` of `n` keyed by plybook's layer key, and the layers tile the wall. Every
+    offset (eccentricity, PCOMP `Z0`) is derived from the intervals, never stored
+    separately.
+  - **Around the wall** (0037): one arc coordinate `a` in metres along each mid-line;
+    partition `t`, metric insets and windIO arc fractions are derived from it.
+  - **Mesh nodes** (0038) carry their parameters (partition, station, arc position), so
+    a consumer finds a node, a fibre angle or a field from them, never by a search.
+  - **Topology** (0039) is a step function of span; events are its jumps, reported at
+    their positions.
+  - **Trailing edge** (0040): at most one treatment per station; its regions tile the
+    trailing-edge zone in `(a, n)` and are the section-plane regions a section model
+    may mesh.
 - The kernel holds no materials, ply definitions or angle rules, stiffness, loads, solvers or solver decks. Data a
   consumer applies to geometry, such as a spar cap's offset from the skin mid-surface, is
   produced by the kernel as geometry and applied downstream (PCOMP `Z0` in tidalshell).
@@ -169,6 +191,11 @@ the ply is (its card, angle rule, order and drop schedule) is plybook's, where i
 the kernel's, and how it behaves is laminate-constitutive-model's. The design variables
 of a layup (ply count, start and end, drop spacing, angle) are plybook's too, with the
 map from each to the layup parameters it moves, so derivatives chain back to them.
+plybook builds each laminate on the kernel's layer intervals: the plies, their
+thicknesses and the laminate's offset all come from the `[n0, n1]` intervals the kernel
+reports (decision 0036), and plybook never chooses an offset of its own (see the
+plybook row of the known overlaps). Its angle rule goes to the kernel as a rule type on
+`LayerExtent`, and the angle plybook binds equals the direction the kernel reports.
 Owner's decision of 2026-12-04, after tidalshell's own layups were found to
 compute geometry and laminates; shell-fem keeps its mesh-level `Layup` for meshes that are
 not the kernel's.
@@ -355,9 +382,9 @@ Some subjects touch three or four tools. Each part of them has one owner:
 | Subject | Who owns which part |
 |---|---|
 | A ply | plybook: what it is (card, angle rule, order, drop schedule). Kernel: where it lies in metres. laminate-constitutive-model: how it behaves. The section, beam and shell tools take the bound laminate |
-| A fibre angle | plybook: the rule. Kernel: the direction it gives at a point on the surface (frame E). laminate-constitutive-model: the ply frame M and the rotated stiffness |
-| A ply drop | plybook: the drop schedule and its rules. Kernel: where it lies and the topology event that reports it, with the ply's key. Section model: the section on each side and its end effects at one station |
-| Twist, curvature and taper | Kernel: the rates, analytic, in B. Section model: the twisted, curved or tapered section at one station. 1d-fem: the turning of the frame between stations |
+| A fibre angle | plybook: the rule, as a rule type on `LayerExtent`. Kernel: the direction it gives at a point on the surface (frame E), with no default angle of its own. laminate-constitutive-model: the ply frame M and the rotated stiffness |
+| A ply drop | plybook: the drop schedule and its rules. Kernel: where it lies, and the drop station that reports it at its exact span position with the ply's key (topology events carry no ply keys). Section model: the section on each side and its end effects at one station |
+| Twist, curvature and taper | Kernel: one measured twist and the frame's Darboux rates (decision 0035), taper rates at fixed `t`, analytic, in B. Section model: the twisted, curved or tapered section at one station. 1d-fem: the turning of the frame between stations |
 | Thermal and hygral loads | laminate-constitutive-model: each ply's free strain for a given state. Section model: the section forces and residual ply stresses for a field on the section. 1d-fem: the field along the span and the beam loads. shell-fem: the reference. The field itself is an input |
 | Strength | laminate-constitutive-model: the criteria and exposures at a point. Section model: ply stresses and exposures at one station. 1d-fem: the envelope along the span. tidalshell: design load cases and their factors |
 | Layup derivatives | plybook: the design variables and what each one moves. laminate-constitutive-model: derivatives of ply stiffness and free strain. Section model: derivatives of section quantities. 1d-fem: the chain through the span solve |
@@ -461,6 +488,16 @@ made in the owner and released, then the consumer drops its copy.
 | ASM, ply angles | Wall axes (x, s, n) with n = x cross s; the map from plybook's angle about e1 of the kernel's E to ASM's `theta` and stacking direction is not written down | implicit-geometry-kernel (E), plybook (angles) | Done (ASM #165): `axes.ply_angle_from_laminate_frame`, tested against the kernel's `reference_frames` on a blade mesh |
 | ASM `SCOPE.md` | "Section builders (2D meshes, geometry-kernel cuts)", "benchmarks against external results"; no plybook or tidalshell row in Out of scope | this document | Done (ASM #165) |
 | shell-fem `post_processing/beam_section_properties.py` `transform_beam_stiffness` | Moves a 6 x 6 to another reference point and angle | ASM (`axes`) | Accepted: shell-fem may not import ASM; its extracted properties are a reference only |
+
+## Known overlaps between the kernel and plybook
+
+By the path in [Resolving an overlap](#resolving-an-overlap); each waits on a kernel
+release first.
+
+| Where | What it does today | Belongs to | Fix | Waits on | State |
+|---|---|---|---|---|---|
+| plybook `PlyBook.laminate(keys, thicknesses, z, offset=)` (0.2.0) | Builds the laminate from the kernel's keys and thicknesses, with an `offset` the caller passes through (shell-fem passes the mesh eccentricity) | implicit-geometry-kernel (the layer intervals `[n0, n1]` and every offset derived from them, decision 0036) | plybook builds the laminate from the kernel's layer intervals and derives its offset from them; the free `offset` argument is deprecated; a check that the derived offset equals the kernel's eccentricity | the kernel's layer-interval helper (CR2) in a release | open |
+| implicit-geometry-kernel `blade.stations.PlyDrop` | A geometry-only thickness ramp in a chord-fraction and span window, with its own taper, outside the layer extents | plybook (drop rules: stagger, ramp ratio, plies per step, producing layer extents the kernel places) | the kernel deprecates `PlyDrop` in favour of plybook's drop rules handed in as `LayerExtent`s, then removes it; a consumer that used it moves to a ply book | a kernel deprecation release (filed in the kernel's plan) | open |
 
 ## Known overlaps at 1d-fem's boundaries
 

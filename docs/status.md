@@ -34,6 +34,16 @@ from the same geometry and laminates, so their results can be compared one to on
   overlaps at 1d-fem's boundaries, and how a boundary moves
   ([boundaries](boundaries.md#hand-offs-between-the-tools)).
 
+* The boundary record carries the kernel's canonical representations, decisions 0035 to
+  0040 (one measured twist, layer intervals `X(s, t, n)`, one arc coordinate in metres,
+  node parameters, topology as a step function of span, trailing-edge regions that
+  tile), and the owner's kernel boundary supplement: topology events carry no ply keys,
+  drop stations report plybook's dropped keys, the kernel evaluates plybook's angle rule
+  with no default angle, and section-plane regions carry layer keys, never laminates
+  (2026-12-12, #28; [boundaries](boundaries.md#geometry-implicit-geometry-kernel-only)).
+  Two overlaps between the kernel and plybook are listed with their fix
+  ([boundaries](boundaries.md#known-overlaps-between-the-kernel-and-plybook)).
+
 * Added mass in water on the beam (2026-12-08): the `added_mass` rung hands 1d-fem the
   strip-heave plates with their rotary added inertia (`rho pi (c/2)^4 / 8` about the
   mid-chord) and, through `results.added_mass.Buoyancy`, the section weight and the
