@@ -44,6 +44,14 @@ from the same geometry and laminates, so their results can be compared one to on
   Two overlaps between the kernel and plybook are listed with their fix
   ([boundaries](boundaries.md#known-overlaps-between-the-kernel-and-plybook)).
 
+* The boundary record carries the kernel's decisions 0041 to 0044 (2026-12-12): a
+  section is a probe of one blade field and returns a section jet, read by the section
+  model by duck typing and, from the shell mesh, by shell-fem; regions tile the whole
+  section; members are records; past the door the span position is `s`, so E's `e1`
+  follows the axis tangent on a bent blade. The hand-offs record the kernel rows on
+  main (layer intervals per element, segment and point; arc intervals; mesh node
+  parameters) and those in review ([boundaries](boundaries.md#hand-offs-between-the-tools)).
+
 * Added mass in water on the beam (2026-12-08): the `added_mass` rung hands 1d-fem the
   strip-heave plates with their rotary added inertia (`rho pi (c/2)^4 / 8` about the
   mid-chord) and, through `results.added_mass.Buoyancy`, the section weight and the

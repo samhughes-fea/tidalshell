@@ -93,6 +93,10 @@ owns = [
   "one arc coordinate in metres around each wall mid-line, with t, insets and windIO arcs derived from it (decision 0037)",
   "the parameters of every shell-mesh node: partition, station and arc position (decision 0038)",
   "section-plane regions (trailing-edge closures and bonds, joints, web feet) that tile their zone and carry layer keys, never a laminate or material (decision 0040)",
+  "the blade field X(s, a, n) and its probe probe(s, plane) of the field or the shell mesh, returning a section jet with a versioned protocol (decision 0041)",
+  "regions that tile the whole section, read by both section-property methods (decision 0042)",
+  "member records in (s, a) that every door compiles to (decision 0043)",
+  "the span position s past the door; z is an input format (decision 0044)",
 ]
 never = [
   "materials, ply definitions or angle rules, ABD or section stiffness (plybook, laminate-constitutive-model, anisotropic-section-model)",
@@ -198,7 +202,7 @@ owns = [
 ]
 never = [
   "anything along the span: a span coordinate, a second station, beam elements, beam solves, buckling half-wavelengths or signature curves, solver load cases (1d-fem); the frozen reference beams are the one exception, for tests and examples",
-  "blade or section geometry: cutting a blade, placing plies in metres, wall curvature, the beam-axis rates or differentiating geometry along the span (implicit-geometry-kernel; read by duck typing)",
+  "blade or section geometry: cutting a blade, placing plies in metres, wall curvature, the beam-axis rates or differentiating geometry along the span (implicit-geometry-kernel's section jet and cuts, read by duck typing)",
   "ply or laminate constitutive behaviour: Q, ABD, transverse shear stiffness, 3D ply stiffness and rotation, free thermal and hygral strains, failure criteria (laminate-constitutive-model)",
   "ply books or layups, or choosing a wall's laminate (plybook; it takes plybook's laminates through its laminates map, without importing it)",
   "shell or solid models of the blade surface (shell-fem; tests and examples only)",

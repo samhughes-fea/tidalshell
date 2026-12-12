@@ -30,6 +30,14 @@ summarised in [docs/status.md](docs/status.md).
   "Known overlaps between the kernel and plybook" rows: plybook's free laminate `offset`
   and the kernel's `PlyDrop` (#28).
 
+- `docs/boundaries.md` and `repos.toml` record the kernel's accepted decisions 0041 to
+  0044: a section is a probe of one blade field and returns a section jet (the
+  "Section jet" hand-off replaces "Section station"; the shell mesh gives the same jet
+  through the mesh probe), regions tile the whole section, members are records, and
+  past the door the span position is `s` (E's `e1` follows the projected axis tangent).
+  Hand-off states move to the kernel rows on main (layer intervals per element, segment
+  and point; arc intervals; mesh node parameters) and those in review (#32).
+
 - Rotary added inertia and buoyancy on the in-water rung (`rotation_terms='added_mass'`):
   the strip-heave plates turn on 1d-fem's `rotary_inertia`, and `Buoyancy`,
   `buoyancy_from_kernel` and `gravity_in_b` (`results.added_mass`) hand 1d-fem's
