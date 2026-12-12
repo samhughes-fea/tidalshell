@@ -84,7 +84,7 @@ owns = [
   "the conforming analysis shell mesh (production mesh for every consumer)",
   "readers that turn published formats (windIO, CSV, Selig) into geometry",
   "frame maps of vectors (geometry), but no loads",
-  "the coordinate frames R, B, S, S', C, E and the beam-axis frame (see [frames])",
+  "the coordinate frames R, B, S, S', C, E, D (the beam-axis frame) and xyz (see [frames])",
   "fibre directions on a surface, evaluated from the angle rule plybook hands it with each ply's extent",
   "topology along the span as a step function, with events (runs appearing or going) at their span positions and no ply keys (decision 0039)",
   "drop stations: the exact span positions where plybook's layer extents start and end, with the layer keys that drop there",
@@ -283,4 +283,5 @@ S = "implicit-geometry-kernel"
 C = "implicit-geometry-kernel"
 E = "implicit-geometry-kernel"
 M = "laminate-constitutive-model"
-beam-axis = "implicit-geometry-kernel"
+D = "implicit-geometry-kernel"
+xyz = "implicit-geometry-kernel"

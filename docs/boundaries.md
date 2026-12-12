@@ -429,7 +429,8 @@ is in these frames. `[frames]` in `repos.toml` is the machine-readable list.
 | C | Contour of a wall mid-line: e_s along the arc, e_n into the section on the skin, e_Z | implicit-geometry-kernel |
 | E | Laminate: e3 the shell mesh normal (out of the section on the skin, towards the trailing edge on webs, +Z on ribs and the tip), e1 the reference axis tangent `d3` projected onto the surface (+Z on a straight axis; the chordwise fallback on ribs and the tip, flagged), e2 = e3 x e1 (`mesh.shell.frames.reference_frames`, R8.22). Decision 0044: on a bent axis e1 follows `d3`, not `+Z`, so ply angles about e1 move on prebent or swept blades when that lands | implicit-geometry-kernel |
 | M | Ply material: E turned by the ply angle about e3, counter-clockwise; 1 is the fibre. The kernel names no ply or fibre (decision 0001) | laminate-constitutive-model |
-| Beam axis | The frame along the pitch-axis line, with its initial curvature and twist rate (`blade.reference_axis_frames`, R8.23) | implicit-geometry-kernel |
+| D | Axis section frame (beam axis; decision 0035): d1 along the chord towards the trailing edge, d2 = d3 x d1, d3 the reference-axis tangent; the rotation-minimising frame turned by the measured twist. `blade.reference_axis_frames` gives its rows and its Darboux vector (prebend, presweep, pretwist rates) in it (R1 item 12, R8.27) | implicit-geometry-kernel |
+| xyz | The kernel's Cartesian order: x towards the trailing edge, y towards the suction side, z root to tip. B in swapped order, a reflection of B; cuts and meshes are built in it (R1.11) | implicit-geometry-kernel |
 
 Rules at every boundary:
 
@@ -441,10 +442,16 @@ Rules at every boundary:
    components; moments, rotations, curvatures and twist rates also change sign (R1.27 to
    R1.29). Use `frames.transform_vectors_swapped_to_B` and `SWAPPED_TO_B_WRENCH`; never
    swap the components of a pseudo-vector by hand.
-3. **Twist is the kernel's theta** (R1.3): positive turns the leading edge towards the
-   pressure side (towards feather), the same number as windIO's and BeamDyn's twist.
-   `BladeGeometry`'s nose-up input tau = -theta is an input convention of the kernel
-   only; no tool reports it.
+   Kernel outputs declare the frame and kind of each array, and the kernel's typed
+   vectors and tensors carry them (kernel plan CR14, R1.30 to R1.33):
+   `frames.typed_field(output, name).to("B")` needs no convention from the caller.
+3. **Twist is the kernel's measured twist** (decision 0035): the chord line's angle in
+   the plane normal to the reference axis, from the rotation-minimising frame, with the
+   sense of theta (R1.3): positive turns the leading edge towards the pressure side
+   (towards feather). On a straight axis it is the same number as windIO's and BeamDyn's
+   twist; on a prebent or swept axis it is not, and the authored twist about z is an
+   input convention converted once at import. `BladeGeometry`'s nose-up input
+   tau = -theta is an input convention of the kernel only; no tool reports it.
 4. **Frame maps come from the kernel.** Twist, pitch-axis shift, the swapped-order
    reflection and E are taken from `implicit_geometry_kernel.frames` and
    `mesh.shell.frames`, not re-derived. A frame a tool needs and the kernel lacks is a
@@ -453,7 +460,11 @@ Rules at every boundary:
    any tool. tidalshell passes gravity, the rotation vector and the inflow to each tool
    as vectors in B for each load case, and gives rotor-dynamics the blade-to-hub
    transform. bem keeps yaw, tilt and precone as scalar inputs of its physics.
-6. **Published formats convert at the reader.** windIO, BeamDyn and OpenFAST tables
+6. **Voigt columns say their order and shear factor.** A kernel tensor written as a
+   column (curvature, second moments of area, metric) carries its order and shear factor
+   with it. Voigt conventions of laminates, materials, strains and stresses belong to
+   laminate-constitutive-model and the solvers; the kernel maps no stiffness.
+7. **Published formats convert at the reader.** windIO, BeamDyn and OpenFAST tables
    convert to and from B in the tool that reads or writes them, in one named function.
 
 ### Known frame deviations
