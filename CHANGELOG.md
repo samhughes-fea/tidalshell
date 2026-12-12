@@ -17,7 +17,7 @@ summarised in [docs/status.md](docs/status.md).
   1d-fem's sections each state the new lines (angle rules are plybook's and the kernel
   only evaluates them; rates are analytic from the kernel; shell-fem is a reference, not
   a source; 1d-fem computes no section correction); the overlaps at 1d-fem's boundaries;
-  and the four rules by which a boundary moves. `repos.toml` carries the same lines (#27).
+  the four rules by which a boundary moves; and one path for resolving any overlap (listed, filed with the owner, released, adopted and deprecated, closed), with the 1d-fem rows giving what each waits on and its state, and the tidalshell rows pointing to that path. `repos.toml` carries the same lines (#27).
 
 - Mesh convergence of the integral parameters by GCI and Richardson extrapolation
   (ported from the archived repository's #59): `scripts/partition_convergence.py` records

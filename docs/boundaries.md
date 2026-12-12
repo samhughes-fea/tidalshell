@@ -423,7 +423,10 @@ Each is to be brought into line with the table above (owner, 2026-12-03):
 
 tidalshell predates the split into tools, and some of its own code still sits on the
 tools' side of these lines. Each one is to be moved out or replaced by the tool, not
-extended:
+extended, by the path in [Resolving an overlap](#resolving-an-overlap): where the tool
+already has the capability, tidalshell switches to it and deprecates its copy; where it
+does not, the gap is filed in the tool first. Progress is kept in
+[status](status.md) ("Retire tidalshell's copies of tool code"):
 
 | tidalshell code | Belongs to |
 |---|---|
@@ -461,13 +464,15 @@ made in the owner and released, then the consumer drops its copy.
 
 ## Known overlaps at 1d-fem's boundaries
 
-Each is to be moved to its owner or replaced by it, not extended:
+Each is to be moved to its owner or replaced by it, not extended, by the path in
+[Resolving an overlap](#resolving-an-overlap). "Waits on" names what must be released
+first; "now" means the owner already has it.
 
-| Where | What it does today | Belongs to | Fix |
-|---|---|---|---|
-| 1d-fem `pre_processing/element_library/section_curvature.py` (`with_curvature`, `with_pretwist`) | A Winkler curvature and a pretwist correction of a section, used when a section is not solved again by the section model | anisotropic-section-model (the section on a curved, twisted beam) | Solve every such section in the section model with its local rates, then deprecate the fallback |
-| 1d-fem `interfaces/blade/blade_beam_job.py` | Builds its own axis polyline and writes only the pretwist rate; sections come from plane cuts | implicit-geometry-kernel (the reference axis and its curvature, the normal cut) | Take the rates from the kernel's reference axis, then its station type |
-| 1d-fem `RegionLaminates` (`region_laminate.txt`) on kernel blades | Decides a region's laminate from a label, region and kind rule | plybook (binding layer keys to laminates) | A plybook binding is the main path for kernel blades; the region rule stays for hand-written jobs |
+| Where | What it does today | Belongs to | Fix | Waits on | State |
+|---|---|---|---|---|---|
+| 1d-fem `pre_processing/element_library/section_curvature.py` (`with_curvature`, `with_pretwist`) | A Winkler curvature and a pretwist correction of a section, used when a section is not solved again by the section model | anisotropic-section-model (the section on a curved, twisted beam) | 1d-fem solves every section on a curved or twisted element in the section model with its local rates (thin-walled and isotropic too), deprecates the fallback, then removes it; a test checks that no function in `src/` integrates over a section | now: the section model already solves thin-walled sections on a curved, twisted beam | open |
+| 1d-fem `interfaces/blade/blade_beam_job.py` | Builds its own axis polyline and writes only the pretwist rate; sections come from plane cuts | implicit-geometry-kernel (the reference axis and its curvature, the normal cut) | 1d-fem takes the curvatures and twist rate from the kernel's reference axis now, then builds sections from the kernel's station type and normal cut | now for the reference axis; the kernel's station type, exact rates (implicit-geometry-kernel #244) and normal-cut parity for the rest | open |
+| 1d-fem `RegionLaminates` (`region_laminate.txt`) on kernel blades | Decides a region's laminate from a label, region and kind rule | plybook (binding layer keys to laminates) | plybook ships a binding in the shape 1d-fem's blade jobs accept; kernel blades use it as the main path; the region rule stays, documented, for hand-written jobs | a plybook release with that binding | open |
 
 ## Adapter work still to do
 
@@ -497,6 +502,27 @@ When work needs a capability on the other side of a line, the line does not bend
    hand-off, updates this document and `repos.toml` in the same round.
 4. **Stations stay stations.** The section model takes everything as values at one
    station; nothing gives it a span coordinate or a neighbouring station.
+
+### Resolving an overlap
+
+Every overlap listed in this document is resolved the same way, and each row says where
+it stands:
+
+1. **Listed.** The overlap gets a row here, naming the code, its owner and the fix.
+   The consumer does not extend the copy from then on.
+2. **Filed with the owner.** An issue in the owning tool describes the capability the
+   consumer needs, without naming the consumer's project (in the kernel, a row in its
+   consumer adapter gaps table with the `consumer-gap` label).
+3. **Built and released by the owner.** Rule 1 above; the owner's release notes say
+   which hand-off changed.
+4. **Adopted by the consumer.** The consumer pins that release, switches to it, and
+   deprecates its own copy with a removal version (deprecate before removing); a test
+   checks the consumer now matches the owner.
+5. **Closed.** The row reads "Done", with the pull requests and the removal version;
+   once the copy is removed in a release, the row is dropped.
+
+If the owner turns the capability down, the maintainer decides where it goes
+instead, and the row and `repos.toml` change with that decision.
 
 ## Deciding where something belongs
 
