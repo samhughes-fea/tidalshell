@@ -22,7 +22,7 @@ Each repository has one role, shown on GitHub as a topic so that, for example,
 | Guideline | `role-guideline` | repository-guidelines | General rules that every repository follows. No suite code, no blade data. |
 | Orchestrator | `role-orchestrator` | tidalshell | Composes tools and databases into runs, pins the suite, compares results with references. Owns no physics of its own. |
 | Tool | `role-tool` | implicit-geometry-kernel, laminate-constitutive-model, plybook, shell-fem, anisotropic-section-model, 1d-fem, bem, rotor-dynamics | One engineering capability, as an importable package with a public contract. Generic: never names a downstream project. |
-| Database | `role-database` | private (not named here) | Curated inputs and validation data: the blade catalogue, the materials data and the design standards. No analysis code beyond format conversion, and never the outputs of the suite's own tools. |
+| Database | `role-database` | private (not named here) | Curated inputs and validation data, read by orchestrators such as tidalshell (not only tidalshell) and handed to the tools as data: the blade catalogue, the materials data and the design standards. No analysis code beyond format conversion, and never the outputs of the suite's own tools. |
 
 The topics are set from `repos.toml` with `python scripts/sync_repo_topics.py` (needs the
 `gh` CLI signed in as the owner; `--dry-run` shows the changes first).
@@ -44,18 +44,39 @@ tidalshell                      orchestrator: imports every tool, reads the priv
 private databases              data only: read from separate checkouts, never imported
 ```
 
-| Tool | May import from the suite |
-|---|---|
-| implicit-geometry-kernel | nothing |
-| laminate-constitutive-model | nothing (NumPy only) |
-| plybook | implicit-geometry-kernel, laminate-constitutive-model (shell-fem, anisotropic-section-model and 1d-fem take its laminates through the maps and callbacks they already accept, so none of them imports it) |
-| shell-fem | implicit-geometry-kernel, laminate-constitutive-model |
-| anisotropic-section-model | laminate-constitutive-model (the kernel is read by duck typing; shell-fem only in tests and examples) |
-| 1d-fem | anisotropic-section-model, laminate-constitutive-model, implicit-geometry-kernel (optional) |
-| bem | nothing (chord, twist and aerofoil coordinates arrive as inputs) |
-| rotor-dynamics | nothing (blade modes and loads arrive as arrays) |
+| Tool | Layer | May import from the suite |
+|---|---|---|
+| implicit-geometry-kernel | 1 | nothing |
+| bem | 1 | nothing (chord, twist and aerofoil coordinates arrive as inputs) |
+| laminate-constitutive-model | 2 | nothing (NumPy only) |
+| plybook | 3 | implicit-geometry-kernel, laminate-constitutive-model (shell-fem, anisotropic-section-model and 1d-fem take its laminates through the maps and callbacks they already accept, so none of them imports it) |
+| shell-fem | 4 | implicit-geometry-kernel, laminate-constitutive-model |
+| anisotropic-section-model | 5 | laminate-constitutive-model (the kernel is read by duck typing; shell-fem only in tests and examples) |
+| 1d-fem | 6 | anisotropic-section-model, laminate-constitutive-model, implicit-geometry-kernel (optional) |
+| rotor-dynamics | 7 | nothing (1d-fem's blade modes and bem's loads arrive as arrays) |
 
-Each tool repository enforces its own row with an import-boundary test.
+Two registries describe the suite, and they answer different questions. The **layer**
+is a tool's place in the release and import order; its one home is `layer` in
+repository-guidelines' `repos.yml` ([G-0022](https://github.com/samhughes-fea/repository-guidelines/blob/main/decisions/G-0022-layer-order-lives-in-repos-yml.md)), and the column above copies it. A
+tool may import only tools in lower layers, but need not import any: rotor-dynamics sits
+in layer 7 because it consumes what 1d-fem and bem produce, while today it imports
+nothing. The **imports** are what a tool's `src/` may import; their home is `imports` in
+`repos.toml`, and each tool repository enforces its own row with an import-boundary test.
+A change to either is made in its home and copied here.
+
+### How a run flows through the tools
+
+tidalshell feeds the tools and compares what comes back; every number in between comes
+from a tool. This is the laminate tool chain the suite is moving to: plybook's laminates
+do not yet reach shell-fem, the section model or the solver decks (see
+[status](status.md)).
+
+![tidalshell feeds the tools and compares; every number in between comes from a tool](figures/toolchain.svg)
+
+The kernel's mesh and section cuts also go straight to shell-fem and the section model;
+plybook adds only the laminate each element or wall needs, keyed by the layer names the
+kernel carries. The external solvers take the PCOMPs tidalshell writes from those same
+laminates, with THETA from the kernel's element axes.
 
 ## The hard boundaries
 
@@ -94,16 +115,17 @@ private materials data and are passed in as data.
 The ply book of a blade: which plies exist, their material cards, thicknesses and fibre
 angles (about e1 of the kernel's E), their stacking order, and the design rules for where
 they start and stop (drop schedules, stagger, ramp ratio, plies per step). plybook turns
-ply groups and drop rules into named ply extents for the kernel to place, reads the
-material and fibre-orientation half of a windIO layer table (the kernel reads the arc and
-thickness half under the same layer names), and turns the layer keys the kernel reports
+ply groups and drop rules into named ply extents for the kernel to place, builds plies
+from the material and fibre-orientation half of a windIO layer table it is handed (the
+kernel places the arc and thickness half under the same layer names), and turns the layer keys the kernel reports
 into laminate-constitutive-model laminates, as the laminate maps and callbacks shell-fem,
 anisotropic-section-model and 1d-fem already accept. It never places a band on a section
 (kernel), computes a stiffness (laminate-constitutive-model) or writes a solver card
-(tidalshell). It holds no blade or material data: a blade's published layer table comes
-from the private blade catalogue and material cards from that catalogue (design plies)
-or the private materials data (fitted cards), all passed in as data; which ply book and which
-material source a run uses is tidalshell's run composition. Owner's decision of 2026-12-04, after tidalshell's own layups were found to
+(tidalshell). plybook never reads a database: the orchestrator loads a blade's layer
+table from the blade catalogue and material cards from that catalogue (design plies) or
+the materials data (fitted cards), and populates plybook with that data or data derived
+from it. Which ply book and which material source a run uses is tidalshell's run
+composition. Owner's decision of 2026-12-04, after tidalshell's own layups were found to
 compute geometry and laminates; shell-fem keeps its mesh-level `Layup` for meshes that are
 not the kernel's.
 
@@ -113,19 +135,56 @@ The high-fidelity reference: shell and layered solid elements, the 3D blade mode
 on the kernel's mesh with laminates from plybook, nonlinear statics, buckling, through-thickness
 stresses and failure. Beam section properties extracted from a shell model are a
 reference for anisotropic-section-model, not a replacement for it. A geometry gap found
-here is a kernel to-do, not a local workaround. shell-fem is only the in-house shell
-solver (owner 2026-12-04): writing, running and reading Nastran, CalculiX or Abaqus is
-tidalshell's ([solver adapters](solver_adapters.md)).
+here is a kernel to-do, not a local workaround. shell-fem also owns the optional writers,
+runners and readers of the external shell codes its own local checks use (Nastran,
+CalculiX, Abaqus), lazily loaded; tidalshell imports them rather than keeping copies
+([G-0024](https://github.com/samhughes-fea/repository-guidelines/blob/main/decisions/G-0024-local-and-global-verification-and-validation.md),
+[solver adapters](solver_adapters.md)).
 
-### Section and beam: anisotropic-section-model and 1d-fem
+### Section: anisotropic-section-model
 
-The line is "one section, no span". A function belongs in anisotropic-section-model only
-if it can be written for one cross-section, with no span coordinate, beam element or beam
-mesh; everything along the span is 1d-fem's. 1d-fem never computes a section's stiffness
-itself: it reads sections through its section provider, under the versioned `SECTION_API`
-contract agreed between the two repositories (a change is a new contract version in
-both). The detailed table is anisotropic-section-model's
-[package boundary](https://github.com/samhughes-fea/anisotropic-section-model/blob/main/docs/package_boundary.md).
+anisotropic-section-model (ASM) answers *what is this cross-section?* for one section at
+one station: its 6 x 6 (and 4 x 4) stiffness, mass and centres, warping and GBT
+cross-section modes, the section terms a beam code needs for geometric nonlinearity and
+stability, stress and ply-stress recovery, failure exposures, layup derivatives, and the
+station modifiers that act on that one section (pretwist, initial curvature, taper,
+thermal and hygral section loads). It is the single source of section properties for
+1d-fem, isotropic sections included.
+
+The test for every function is **one section, given inputs, no span**: it can be written
+for one cross-section from the section's geometry, its laminates and a few local rates,
+with no span coordinate, no second station, no beam element and no beam mesh. ASM's own
+manual holds the contract with 1d-fem in detail
+([D10 · Package boundary](https://github.com/samhughes-fea/anisotropic-section-model/blob/main/docs/d/D10_package_boundary.md));
+this table is the line with each neighbour, and where they disagree this table wins.
+
+| Neighbour | ASM takes from it | ASM gives to it | ASM never |
+|---|---|---|---|
+| implicit-geometry-kernel | The section cut (wall mid-lines, thicknesses, labels, kinds, junctions), the ply extents placed on each wall in metres, wall curvature (decision 0029), the beam-axis frame's local rates (initial twist and the two curvatures, the Darboux vector of decision 0024) and geometric derivatives along the span (taper rates of the wall points, node velocities). Read by duck typing, never imported | nothing | cuts a blade, offsets a wall to its outer mould line, decides where a ply, cap, web foot or trailing-edge fill lies in metres, or differentiates geometry along the span by cutting two stations |
+| laminate-constitutive-model | Everything at a point of a ply or a laminate: Q, Q-bar, ABD and offsets, the wall's transverse shear stiffness (FSDT, with its shear correction), the 3D ply stiffness and its rotation to the section, expansion coefficients, free thermal and hygral strains (`HygrothermalEngine`), temperature-dependent properties, failure criteria, exposures and their stress gradients | nothing | computes a ply or laminate constitutive law, a strength criterion or a free strain itself, or keeps its own material or strength types beyond a thin adapter |
+| plybook | The laminate of each wall or element, as the laminates map keyed by the kernel's layer, wall or element keys; ply angles about e1 of the kernel's E | nothing (layup derivatives, per ply angle and thickness, go to 1d-fem and tidalshell) | builds, chooses or edits a layup, applies a drop or stagger rule, or guesses a wall's laminate from its name; it does not import plybook |
+| shell-fem | nothing in `src/` (shell-fem in tests and examples only, as a reference) | nothing (shell-fem never imports ASM) | builds a shell or solid model of the blade surface, or takes shell-extracted beam properties as an input to 1d-fem. ASM's wall elements, straight or curved, lie along the section contour in the section plane; they are not shell elements |
+| 1d-fem | the local rates and section loads of one station, passed in as numbers: twist and curvature rates, taper rates, a temperature and moisture field over the section | the section under the versioned `SECTION_API` contract: D, M, centres, constants, second-order (Wagner), GBT geometric and Brazier terms, thermal and hygral section forces, stress and strength influence, layup derivatives | holds a span coordinate, a neighbouring station, a beam element, shape functions, assembly, a solve, a buckling half-wavelength or signature curve, or a load case. The three reference beams (`TimoshenkoBeam`, `RestrainedTorsionBeam`, `GeneralizedBeam`) are the one exception: frozen, prismatic, for checking a section in tests and examples (ASM decision 0002) |
+| tidalshell | parsed data and run inputs (the tool's `src/` reads no database) | section results; the BECAS adapter `external.becas` and its recorded numbers, which tidalshell imports (G-0024) | runs studies of reference or private blades against other section codes (tidalshell's global V&V) |
+
+**Thermal and hygral loads** split three ways: laminate-constitutive-model gives each ply's
+free strain for a temperature and moisture state; ASM integrates the restrained free
+strains over one section into thermal section forces and the residual ply stresses, for
+a field given on that section; 1d-fem carries the field along the span and applies the
+section forces as beam loads. shell-fem applies hygrothermal states on its own mesh and is
+the reference for both.
+
+**Initial twist, curvature and taper** enter ASM only as local rates at the station, in
+B, from the kernel's beam-axis frame and geometric derivatives, handed in by 1d-fem or
+tidalshell. ASM never derives a rate from two cuts. The frame's turning along the span
+stays 1d-fem's.
+
+### Beam: 1d-fem
+
+Everything along the span is 1d-fem's: elements, assembly, supports, solver load cases and
+every solve. 1d-fem never computes a section's stiffness itself: it reads sections
+through its section provider (ASM), under the versioned `SECTION_API` contract agreed
+between the two repositories (a change is a new contract version in both).
 
 ### Aerodynamics and rotor: bem and rotor-dynamics
 
@@ -145,6 +204,20 @@ rotor-dynamics assembles a rotor from blade modal models, hub, shaft and load se
 never computes blade modes or sections: centrifugal stiffening and the blade eigenproblem
 stay in the tool that produced the modes (1d-fem, later shell-fem).
 
+### Load cases: four meanings, four owners
+
+"Load case" names four different things in the suite. Use the qualified name.
+
+| Term | Owner | What it is |
+|---|---|---|
+| DLC template | the design standards database, with each rotor's DLC parameters in the blade catalogue | the site-invariant rows of one standard's DLC table and the standard's partial safety factor tables, as data; a rotor's operating speeds, controller states and faults |
+| Design load case | tidalshell | a template row bound to a rotor and a site and expanded into operating points: wind or current conditions, rotor speed, pitch, yaw, gravity and the factors that apply. tidalshell builds the cases, chooses which ones a study runs, applies the factors and forms envelopes across cases (`src/loads/`) |
+| Aerodynamic load case | bem | the distributed lift, drag and pitch moment in B and the chordwise Cp, for one operating point tidalshell hands it. Mapping it onto a mesh (PLOAD4) is tidalshell's |
+| Solver load case | shell-fem, 1d-fem | one set of applied loads and supports for one solve. A tool's envelope (for example 1d-fem's) is the extreme of its own responses over the solver load cases it is given; which cases those are, and their factors, is tidalshell's |
+
+No tool's `src/` reads a DLC template or a site file, and no tool holds a partial safety
+factor of a standard. A tool that needs a factor takes it as an input.
+
 ### Databases (private)
 
 The input databases are private repositories and are not named in this public
@@ -155,13 +228,34 @@ standards database (DLC templates, partial safety factor tables, standards extra
 reviews). Each is the source of truth for its own kind of data, and none holds analysis
 code beyond format conversion.
 
-tidalshell and the tools read them from separate, git-ignored checkouts named by
-settings: `PRIVATE_DATA_DIR` (blade catalogue), `PRIVATE_STANDARDS_DIR` (design
+They are inputs to orchestrators, not to tools: tidalshell is one consumer, and other
+orchestrators and the private projects that run studies may read them too. tidalshell
+reads them from separate, git-ignored checkouts named by settings: `PRIVATE_DATA_DIR` (blade catalogue), `PRIVATE_STANDARDS_DIR` (design
 standards) and `PRIVATE_MATERIALS_DIR` (materials), see
-[`tidalshell.io.private_data`](../src/io/private_data.py). Tests that need them skip when
-they are absent. Never commit a checkout, a submodule or copies of the files, and never
+[`tidalshell.io.private_data`](../src/io/private_data.py). It loads the records and hands
+them to the tools as data, as any orchestrator does. A tool's installed package (`src/`) never opens a database or
+depends on one; a tool's own tests, examples and validation scripts may read a local
+checkout through the same settings and skip when it is absent (the blade catalogue's own
+rules). plybook goes further and never reads a database at all. Never commit a checkout, a submodule or copies of the files, and never
 commit results computed from them: the studies that run on private data, and their
 results, live in a private project.
+
+**Material cards.** Three kinds of card exist, each with one home:
+
+| Card | Source of truth | What it describes |
+|---|---|---|
+| Design ply | the blade's own definition in the blade catalogue (its windIO `materials` block) | the ply a published blade was designed with |
+| Fitted | the materials database | one tested laminate state, with measured principal-axis statics and S-N fits; fields not measured are marked missing |
+| Curated | the materials database | a ply from coupon or manufacturer data, with a page citation |
+
+Any other list of design plies (a materials index in the blade catalogue, a design-ply
+mirror in the materials database) is a derived index, never a second source: a run loads
+design plies from the blade's definition. The orchestrator chooses per run which kind a
+ply book uses and turns the card into a laminate-constitutive-model `MaterialCard`. A
+fitted card is not a ply card as it stands (no ply thickness, out-of-plane constants
+often missing), so the conversion reports every missing field and never fills one by
+estimate. laminate-constitutive-model owns the card type and a small handbook library for
+its examples, not a material library of record.
 
 A database never stores the output of the suite's own codes: a benchmark that checks a
 code against its own output proves nothing.
@@ -179,9 +273,17 @@ the suite's own tool and the external codes alike, takes the same model built fr
 kernel's geometry and plybook's laminates, and returns one comparable result. That
 covers the shell FE codes (shell-fem against Nastran, MYSTRAN, CalculiX, Abaqus), the
 section codes (anisotropic-section-model against BECAS, PreComp, SONATA, ANBA4) and the
-beam and aeroelastic codes (1d-fem and bem against OpenFAST). Writers, runners and
-readers of another code live here, never in a tool; a tool keeps its comparisons with
-published numbers. The design and the move plan are in [solver_adapters.md](solver_adapters.md).
+beam and aeroelastic codes (1d-fem and bem against OpenFAST).
+
+Verification and validation is local in the tools and global here
+([G-0024](https://github.com/samhughes-fea/repository-guidelines/blob/main/decisions/G-0024-local-and-global-verification-and-validation.md),
+owner 2026-12-04). A tool checks its own formulation against closed forms, published
+benchmarks and proven external programs on the same model, and owns the adapter to each
+program those checks use. tidalshell runs the global checks: reference blades against
+their published studies, whole-system codes such as OpenFAST, and cross-tool comparisons
+such as beam against shell. One program, one adapter, one owner: tidalshell imports a
+tool's adapter and writes its own only for programs no single tool needs (OpenFAST,
+MYSTRAN). The design is in [solver_adapters.md](solver_adapters.md).
 
 It never re-implements a tool. When tidalshell needs something a tool does not yet
 provide, the change goes into that tool (released, then the pin is bumped here), not
@@ -239,7 +341,7 @@ Each is to be brought into line with the table above (owner, 2026-12-03):
 
 | Where | Deviation |
 |---|---|
-| anisotropic-section-model | Public results in the swapped order (x towards the trailing edge, y towards the suction side) under its own axis names; its own twist and mirror maps (`axes.py`) |
+| anisotropic-section-model | Public results in B since 0.12.0 (section contract 3.0). Its engine frame is now called A (ASM #163); its twist and swapped-order maps stay its own constants in `axes.py`, because it may not import the kernel, and a test checks them against `implicit_geometry_kernel.frames` (ASM #165) |
 | 1d-fem | Blade interface (`interfaces/blade`) takes the section model's swapped order as its blade frame; job axes X = span |
 | bem | Blade frame labelled x towards the trailing edge, y towards the suction side; span coordinate called z although it is the radius r |
 | shell-fem | Blade layer (`load_library/blade_loads.py`, `blade_static_simulation.py`, section cuts) in the kernel's Cartesian order; rib and tip 0-degree axis falls back to the element's first edge instead of the kernel's E |
@@ -258,18 +360,45 @@ extended:
 | Layups and ply drops in `src/composite/materials.py` (`PlyRun`, `PlyGroup`, `LayupDefinition`), `src/composite/laminate.py` (staggered footprints), `src/geometry/stacks.py` (parametric and windIO stacks, `install_stacks`) | plybook (ply book); implicit-geometry-kernel (where each ply lies) |
 | `src/mesh/shell.py` tags and `src/geometry/production.py` (`_side`, `_feature_id`) | implicit-geometry-kernel (element surface, partition, bay, side, root and tip node sets) |
 | `src/strength/criteria.py` (own Max stress, Tsai-Hill, Tsai-Wu, Hashin) | laminate-constitutive-model |
-| `src/section/` (own section properties) | anisotropic-section-model |
-| `src/aero/bem.py`, `src/aero/polars.py`, `src/aero/xfoil.py` (own steady BEM, polars, XFOIL driver) | bem (`src/aero/pressure_map.py` stays) |
+| `src/section/props.py` (own thin-walled section properties) | anisotropic-section-model |
+| `src/section/beam.py` (own Euler-Bernoulli cantilever modes) | 1d-fem |
+| `src/io/windio.py`, `windio_v1.py`, `windio_anchors.py`, `sector_layup.py`, `dtu.py` (own blade readers that build geometry and layups) | implicit-geometry-kernel (geometric half: planform, arcs, anchors); plybook (material and fibre-orientation half) |
+| `src/structure/model.py` (own implicit thin-walled structures) | implicit-geometry-kernel |
+| `src/strength/recovery.py` (own ply strain and stress recovery from a shell solution) | shell-fem (recovery on its model), laminate-constitutive-model (ply stress from strain) |
+| `src/strength/factors.py` (GL2010 material factors in code) | the design standards database's partial safety factor tables, read at run time |
 
-## Known solver adapters still in the tools
+## Known overlaps at anisotropic-section-model's boundaries
 
-Each moves to tidalshell's adapter layer ([solver_adapters.md](solver_adapters.md#where-each-adapter-comes-from)):
+Found by the ASM boundary audit of 2026-12-05 (ASM `b3dd062`, 1d-fem `32b06d50`,
+laminate-constitutive-model `4998f81`, shell-fem `890ba91`, plybook `644d879`, kernel
+`3b5fd21`). Each is to be moved to its owner or replaced by it, not extended; the fix is
+made in the owner and released, then the consumer drops its copy.
 
-| Tool code | Moves to |
+| Where | What it does today | Belongs to | Fix |
+|---|---|---|---|
+| ASM `thin_walled/laminate.py` (`PlyMaterial`, `Ply`, `WallLaminate`) | Its own classical laminate theory: Q, ABD, offsets and the transverse shear stiffness `H` with its own shear correction | laminate-constitutive-model | Done (ASM #129, 0.17.0): the wall law and ply stiffness are LCM's; `WallLaminate` is the wall-axes adapter; `PlyMaterial` and `Ply` are deprecated, removed in 0.20.0 (ASM #169). Mindlin walls take `H` from LCM |
+| ASM `solid/material.py` (`SolidMaterial`, `material_axes`, `bond_matrix`) | Its own 3D orthotropic stiffness and its rotation to the section | laminate-constitutive-model (3D elasticity) | Done (ASM #137, 0.18.0): 3D constants from LCM's `ElasticProperties3D.from_ply_constants`, rotation from LCM's `ply_axes_3d` / `bond_matrix_3d`; `SolidMaterial` stays a thin adapter; `solid.bond_matrix` deprecated, removed in 0.20.0 (ASM #169) |
+| ASM `ply_failure.PlyStrength` | Its own strength type, converted to LCM's for every call | laminate-constitutive-model (`StrengthProperties3D`, `PuckParameters`) | Done (LCM #73 `MaterialStrength`, 0.7.0; ASM #131, #137, 0.18.0): per-material Tsai-Wu and Puck settings live in LCM (owner, 2026-12-09); `PlyStrength` is a deprecated alias, removed in 0.20.0 (ASM #169); Puck's `R_TT` from LCM (ASM #177); 1d-fem moved (#166) |
+| ASM `solid/from_geometry.py` (`section_mesh_from_cut`) | Places plies in metres on a kernel cut: skin stacked inward from the outer mould line, caps stacked inside the skin, web feet moved to the cap's far face, trailing-edge fill | implicit-geometry-kernel (kernel gap G30, "section walls carry their extents' layers") | The kernel places the ply regions in the section plane; ASM meshes them into its own section elements (owner, 2026-12-05). Until G30 lands this stays as ASM's adapter gap, listed in the kernel's gaps table |
+| ASM `thin_walled/taper.py` (`section_taper_from_geometry`) | Cuts the blade at two stations a distance apart and differences them for the taper rates | implicit-geometry-kernel (geometric derivatives along the span) | Open until the kernel gives exact span rates of a cut (kernel gap G33, implicit-geometry-kernel #244). Rates already enter ASM in B: `SolidSection(node_rates=)` (ASM #165); `section_taper` of two given sections stays as a check |
+| ASM `thin_walled/from_geometry.py` (`laminate_lookup`) | Falls back from a wall's label to its region, then its kind, to find a laminate | plybook (binding layer keys to laminates) | Done (ASM #163): exact labels, or a callable binder such as plybook's; the region and kind fallback is deprecated, removed in 0.20.0 |
+| ASM docs, "engine frame E" | Names ASM's internal frame E, the letter of the kernel's laminate frame E | the kernel's frame names | Done (ASM #163): the manual calls it engine frame A |
+| ASM, ply angles | Wall axes (x, s, n) with n = x cross s; the map from plybook's angle about e1 of the kernel's E to ASM's `theta` and stacking direction is not written down | implicit-geometry-kernel (E), plybook (angles) | Done (ASM #165): `axes.ply_angle_from_laminate_frame`, tested against the kernel's `reference_frames` on a blade mesh |
+| ASM `SCOPE.md` | "Section builders (2D meshes, geometry-kernel cuts)", "benchmarks against external results"; no plybook or tidalshell row in Out of scope | this document | Done (ASM #165) |
+| shell-fem `post_processing/beam_section_properties.py` `transform_beam_stiffness` | Moves a 6 x 6 to another reference point and angle | ASM (`axes`) | Accepted: shell-fem may not import ASM; its extracted properties are a reference only |
+
+## Adapter work still to do
+
+Each item brings the suite into line with G-0024 (one adapter per program, owned by the
+tool whose local checks use it):
+
+| Where | To do |
 |---|---|
-| shell-fem `simulation_runner/backends` (Nastran, CalculiX, the shell-fem adapter), `verification/solver_benchmarks.py`, CalculiX cross-check examples 07, 25, 32 | `tidalshell.solvers.shell` (step 1, done), `benchmarks/` (step 2) |
-| 1d-fem `examples/blade_beam/make_shell_reference.py` (CalculiX shell reference), `validation/iea15mw_sections/make_precomp_reference.py` (PreComp) | tidalshell `benchmarks/`, `tidalshell.solvers.section` |
-| anisotropic-section-model `benchmarks/becas_same_mesh` (BECAS writer, reader, driver and the BECAS numbers) | `tidalshell.solvers.section.becas` |
+| 1d-fem `validation/iea15mw_sections/make_precomp_reference.py` | builds PreComp inputs itself; import anisotropic-section-model's PreComp adapter once it exists |
+
+What stays in the tools: shell-fem's backends and its CalculiX cross-check examples,
+anisotropic-section-model's BECAS same-mesh benchmark (its own writer, reader and recorded
+numbers, never BECAS itself), and every comparison with published numbers.
 
 ## Deciding where something belongs
 
@@ -280,15 +409,17 @@ Ask in order and stop at the first yes:
 2. Is it the behaviour of a ply or a laminate at a point? laminate-constitutive-model.
 3. Is it which ply is where, what it is made of, or a rule for laying up and dropping
    plies? plybook.
-4. Can it be written for one cross-section with no span coordinate? anisotropic-section-model.
+4. Can it be written for one cross-section with no span coordinate, given the section's
+   geometry, its laminates and local rates? anisotropic-section-model.
 5. Is it along the span of a beam? 1d-fem.
 6. Does it need the full 3D shell or solid model? shell-fem.
 7. Is it aerodynamics of one blade from its outer shape? bem.
 8. Does it couple several blades through a hub and shaft? rotor-dynamics.
 9. Is it an input or a published result, not computed by the suite? A private
    database (blades, measured materials or design standards).
-10. Is it about running, comparing or reporting the tools together, or about writing,
-    running or reading another code? tidalshell.
+10. Is it about running, comparing or reporting the tools together, or a program no
+    single tool's own checks need? tidalshell. (A program one tool's local checks use
+    is that tool's adapter, G-0024.)
 
 If two tools would both need it and compute it the same way, it belongs in the lower one
 of the two, so they share one answer.

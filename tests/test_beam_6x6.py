@@ -25,6 +25,7 @@ from tidalshell.results.beam_6x6 import (
     fidelity_rungs,
     pretwist_rates,
     station_table,
+    takes_pretwist,
     with_geometry,
 )
 from tidalshell.results.limit_states import FREQUENCY_GATE, _beam_modes, _elements
@@ -79,9 +80,8 @@ def test_box_timoshenko_6x6_replaces_e_and_j_t_stand_in() -> None:
     length = 0.5
     coordinates = np.array([[i * length / n_elem, 0.0, 0.0] for i in range(n_elem + 1)])
     analysis, _thin = analysis_from_thin_walled(box(0.05, 0.02), {1: iso(2e-3), 2: iso(1e-3)})
-    rates = pretwist_rates(coordinates, [12.0, 9.0, 6.0, 3.0, 0.0])
-    analyses = tuple(
-        with_geometry(analysis, pretwist_rate=float(rate)) for rate in rates)
+    rates = np.full(n_elem, 0.3)
+    analyses = tuple(with_geometry(analysis) for _ in rates)
 
     def distributed(case: CaseRecord) -> np.ndarray:
         rows = np.zeros((2, 9))
@@ -141,11 +141,60 @@ def test_station_table_reads_the_contract_3_section_in_frame_b() -> None:
         named_from_section(type("Old", (), {"frame": "engine", "stiffness": thin.stiffness})())
 
 
-def test_pretwist_matches_1d_fem_element_pretwist() -> None:
+def _twisted_blade(twist_sense: str):
+    from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+
+    foil = Airfoil.naca4("0018")
+    stations = [Station(0.0, 1.0, foil, twist=12.0, pitch_axis=0.3),
+                Station(2.0, 0.8, foil, twist=4.0, pitch_axis=0.3),
+                Station(4.0, 0.5, foil, twist=0.0, pitch_axis=0.3)]
+    return BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
+                         shear_web_thickness=0.004, web_positions=(0.2, 0.55),
+                         pitch_axis=0.3, twist_sense=twist_sense)
+
+
+@pytest.mark.parametrize("twist_sense", ["nose_down", "nose_up"])
+def test_pretwist_rate_is_the_turn_of_the_kernel_chord_about_beam_x(twist_sense: str) -> None:
+    from implicit_geometry_kernel.mesh.shell.frames import chord_directions
+
+    from tidalshell.geometry.blade import placed_twist_rad
+
+    blade = _twisted_blade(twist_sense)
+    z = np.linspace(0.0, 4.0, 9)
+    coordinates = np.column_stack([z, np.zeros_like(z), np.zeros_like(z)])
+    rates = pretwist_rates(coordinates, placed_twist_rad(blade, z))
+    # The kernel's placed chord, Cartesian (x to TE, y to suction). 1d-fem's beam axes are
+    # (x, y, z) = (z, x, y), so the chord's angle about beam x is atan2(y, x).
+    chord = chord_directions(blade, z)
+    angle = np.unwrap(np.arctan2(chord[:, 1], chord[:, 0]))
+    np.testing.assert_allclose(rates, np.diff(angle) / np.diff(z), rtol=1e-9, atol=1e-12)
+    # windIO / AeroDyn twist theta (nose_down) falls from 12 to 4 deg over the first 2 m:
+    # the section turns at +dtheta/dz about beam x, not -dtheta/dz.
+    sign = 1.0 if twist_sense == "nose_down" else -1.0
+    assert rates[0] == pytest.approx(sign * np.radians(-8.0) / 2.0, rel=1e-9)
+
+
+def test_1d_fem_pretwists_the_assigned_section_once() -> None:
     from onedfem.sections import element_pretwist, to_element_section
 
     analysis, _thin = analysis_from_thin_walled(box(0.05, 0.02), {1: iso(2e-3), 2: iso(1e-3)})
-    rate = 0.3
-    ours = to_element_section(with_geometry(analysis, pretwist_rate=rate))
-    theirs = element_pretwist(to_element_section(analysis), rate)
-    np.testing.assert_allclose(ours.stiffness, theirs.stiffness, rtol=1e-12, atol=0.0)
+    n_elem, length, rate = 2, 0.5, 0.3
+    coordinates = np.array([[i * length / n_elem, 0.0, 0.0] for i in range(n_elem + 1)])
+    analyses = tuple(with_geometry(analysis) for _ in range(n_elem))
+    assert takes_pretwist(analyses[0], rate)
+
+    def distributed(case: CaseRecord) -> np.ndarray:
+        return np.zeros((0, 9))
+
+    beam = beam_from_analyses(
+        coordinates, analyses, distributed, np.array([[0.0, 0.01], [0.0, -0.01]]),
+        pretwist_rate=np.full(n_elem, rate))
+    built = _elements(beam, distributed(_case()))
+    try:
+        seen = np.asarray(built["elements"][0].section_analysis.stiffness, dtype=float)
+    finally:
+        shutil.rmtree(built["temp"], ignore_errors=True)
+    once = element_pretwist(to_element_section(analysis), rate)
+    twice = element_pretwist(once, rate)
+    np.testing.assert_allclose(seen, once.stiffness, rtol=1e-12, atol=0.0)
+    assert not np.allclose(seen, twice.stiffness, rtol=1e-6, atol=0.0)

@@ -1,0 +1,37 @@
+# PLACEHOLDER tidal site and rotor for tidalshell's own design model.
+#
+# Every number here is a placeholder so the design load chain can be built and tested;
+# none is measured or published, and every result from it is labelled placeholder.
+# Site fields follow the design standards database's tidal site schema
+# (dlc-site@1): site files are kept by the project that runs the DLCs,
+# never in the database. The template rows come from DNV-ST-0164
+# (design_load_cases/tidal/dnv-st-0164_2021.yaml).
+#
+# Earlier values kept: 30 m depth, hub 15.5 m below still water, 1025 kg/m3, rated
+# current 2.5 m/s, extreme current 3.0 m/s (1.2x rated), extreme sea Hs 5 m / Tp 11 s.
+schema: dlc-site@1
+category: tidal
+placeholder: PLACEHOLDER site data (generic current, depth and sea states)
+name: placeholder tidal site
+water_depth: 30.0          # m
+water_density: 1025.0      # kg/m3
+gravity: 9.81              # m/s2 (tidalshell; not a schema field)
+shear_profile: {law: power, exponent: 0.142857142857}   # 1/7, height above the seabed
+U_10_1yr: 2.6              # m/s at the hub
+U_10_5yr: 2.8
+U_10_50yr: 3.0
+# sea states, each {Hs [m], Tp [s]}; W_out is the sea state above which the rotor stops
+W_out: {Hs: 1.075, Tp: 8.0}
+Hs_1yr: {Hs: 3.0, Tp: 9.5}
+Hs_5yr: {Hs: 4.0, Tp: 10.0}
+Hs_50yr: {Hs: 5.0, Tp: 11.0}
+
+# tidalshell extensions: where the rotor sits and the in-house rotor's DLC parameters
+# (named as in a dlc-rotor@1 file; this rotor is not in the database)
+placement:
+  hub_depth: 15.5          # m below still water (26 m rotor: 2.5 m to the surface)
+rotor:
+  U_in: 1.0                # m/s
+  U_r: 2.5                 # m/s, ModelParams().aero.velocity
+  U_out: 3.0               # m/s
+  tsr: 5.5                 # rated tip-speed ratio, ModelParams().aero.tsr

@@ -10,7 +10,7 @@ from tidalshell.mesh.shell import ShellMesh
 
 def _arc_strip() -> tuple[ShellMesh, np.ndarray, np.ndarray]:
     """One span of a circular arc: chord mid-points sit inside; surface mids fold a fat arc."""
-    # 90° arc of radius 1, short span Δz = 0.05 — same regime as a utility-scale blade's LE root strip
+    # 90° arc of radius 1, short span Δz = 0.05: the regime of a utility-scale blade's LE root strip
     r, dz = 1.0, 0.05
     th = np.linspace(-0.6, 0.6, 5)
     rings = []

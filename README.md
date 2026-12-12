@@ -44,9 +44,10 @@ python scripts/size_laminate.py --case x2 --out runs/sizing    # monolithic sizi
 python scripts/ply_failure.py --case x1 --out runs/strength    # default operating loads only
 ```
 
-The design load chain: placeholder site (`tidalshell.loads.tidal`: sheared current, linear
-waves, 30 m depth, sealed-blade hydrostatic pressure) -> each environment swept over blade
-azimuth -> root loads by statics -> envelope and critical states along directions in the
+The design load chain: the DNV-ST-0164 rows of the design standards database's template on the
+placeholder site file (`tidalshell.loads.tidal`: sheared current, linear waves, 30 m depth,
+sealed-blade hydrostatic pressure; needs a design standards checkout) -> each case swept
+over blade azimuth -> root loads by statics -> envelope and critical states along directions in the
 flap-edge plane and flap-edge-torsion space (`tidalshell.loads.envelope`) -> MYSTRAN static
 per critical state -> ply stresses and Tsai-Wu, Tsai-Hill, Hashin and maximum-stress failure
 indices (`tidalshell.strength`, FI = 1 / strength ratio, no partial safety factors). Every

@@ -492,25 +492,35 @@ def _in_water(root: Path, spec: dict[str, Any], blade: str,
     z = np.asarray(beam.coordinates[:, 0], dtype=float)
     source = ("placeholder site density" if spec.get("density") == Site().rho
               else "rotor table density")
-    sections = _kernel_span(kernel, 0.5 * (z[:-1] + z[1:]), z[0], z[-1])
+    sections = _kernel_z(kernel, 0.5 * (z[:-1] + z[1:]), z)
     rho = float(spec["density"])
     gravity = gravity_in_b(_AZIMUTH_DEG, Site().gravity, _PITCH_DEG)
     return (plates_from_kernel(kernel, sections, rho, source),
             buoyancy_from_kernel(kernel, sections, rho, gravity, source, _AZIMUTH_DEG))
 
 
-def _kernel_span(kernel: Any, z: np.ndarray, root_z: float, tip_z: float) -> np.ndarray:
-    """Beam span positions as the kernel blade's ``z`` at the same span fraction.
+def _kernel_z(kernel: Any, z: np.ndarray, nodes: np.ndarray) -> np.ndarray:
+    """Beam positions ``z`` as the kernel blade's ``z``, matched in metres from the root.
 
-    ElastoDyn places its stations by fraction of its own blade length
-    (``BlFract``, ``TipRad - HubRad``), and the windIO file the kernel lofts may
-    state another length for the same blade (a lofted 9.0 m against an 8.85 m
-    structural span, for example), so a section is matched by its fraction, not
-    by metres.
+    ElastoDyn's ``BlFract`` times ``TipRad - HubRad`` is metres from the blade
+    root. A reference deck may lay its published stations (0 to 8.85 m, say)
+    at those metres on a longer blade (9.0 m) and pad a last element that copies
+    the tip, while the windIO loft is the published 8.85 m blade. So sections
+    are matched in metres, and a position on the deck's padded last element
+    takes the loft's tip section, as the deck takes the tip properties there.
+    Running further past the loft tip is an error: the two blades would then
+    differ by more than that padding.
     """
     zk = np.array([float(st.z) for st in kernel.stations])
-    fraction = (np.asarray(z, dtype=float) - root_z) / (tip_z - root_z)
-    return zk[0] + fraction * (zk[-1] - zk[0])
+    nodes = np.asarray(nodes, dtype=float)
+    out = zk[0] + (np.asarray(z, dtype=float) - nodes[0])
+    tip = float(zk[-1])
+    past = zk[0] + (nodes[-1] - nodes[0]) - tip
+    if past > 1.0e-6 and (nodes.size < 2 or zk[0] + (nodes[-2] - nodes[0]) > tip + 1.0e-6):
+        raise ValueError(
+            f"the beam runs {past:.3g} m past the kernel blade's tip ({tip:g} m) over more "
+            "than its last element; the ElastoDyn and windIO blades differ in length")
+    return np.minimum(out, tip)
 
 
 def _geometry_file(root: Path, blade: str) -> Path | None:
@@ -536,7 +546,7 @@ def _coupled_6x6(
     from anisotropic_section_model.thin_walled.from_geometry import thin_walled_from_cut
     from anisotropic_section_model.thin_walled.taper import section_taper_from_geometry
 
-    from ..geometry.blade import kernel_blade_from_windio
+    from ..geometry.blade import kernel_blade_from_windio, placed_twist_rad
     from ..io.windio import read_windio
     from .beam_6x6 import (
         analysis_from_thin_walled,
@@ -545,6 +555,7 @@ def _coupled_6x6(
         element_name,
         pretwist_rates,
         station_table,
+        takes_pretwist,
         with_geometry,
     )
 
@@ -555,10 +566,11 @@ def _coupled_6x6(
     kernel = kernel_blade_from_windio(wind)
     z = np.asarray(scalar.coordinates[:, 0], dtype=float)
     z_mid = 0.5 * (z[:-1] + z[1:])
-    twist = _twist_nodes(root, spec, z)
-    rates = pretwist_rates(scalar.coordinates, twist)
+    # The cuts are the kernel's, already twisted; the rates come from the same twist,
+    # at the same kernel positions.
+    rates = pretwist_rates(scalar.coordinates, placed_twist_rad(kernel, _kernel_z(kernel, z, z)))
     analyses = []
-    for i, zi in enumerate(z_mid):
+    for i, zi in enumerate(_kernel_z(kernel, z_mid, z)):
         try:
             laminates = _kind_laminates(wind, kernel, float(zi))
             geo = thin_walled_from_cut(kernel.section_at(float(zi)), laminates)
@@ -571,11 +583,11 @@ def _coupled_6x6(
             taper = section_taper_from_geometry(kernel, float(zi), laminates, step)
         except (ValueError, KeyError):
             taper = None
-        try:
-            analyses.append(with_geometry(
-                analysis, pretwist_rate=float(rates[i]), taper=taper))
-        except ValueError:
-            analyses.append(with_geometry(analysis, pretwist_rate=0.0, taper=taper))
+        # No pretwist here: 1d-fem applies the element rate to the assigned section.
+        section = with_geometry(analysis, taper=taper)
+        if not takes_pretwist(section, float(rates[i])):
+            rates[i] = 0.0
+        analyses.append(section)
     beam = beam_from_analyses(
         scalar.coordinates, analyses, scalar.distributed, scalar.outer_profile,
         element_type=element_name(chosen), pretwist_rate=rates)
@@ -593,14 +605,6 @@ def _coupled_6x6(
         "modulus_role": "E=70e9 is not used; the 6x6 is the ply-book section",
         "torsion": "GJ is the anisotropic-section-model 6x6 term, not the J_t stand-in",
     }
-
-
-def _twist_nodes(root: Path, spec: dict[str, Any], span: np.ndarray) -> np.ndarray:
-    path = spec.get("aerodyn")
-    if path is None or not (root / path).is_file():
-        return np.zeros(span.size)
-    z, twist, _chord, _names = _aerodyn(root / path)
-    return np.interp(span, z, twist)
 
 
 def _kind_laminates(wind: Any, kernel: Any, z: float) -> dict[str, Any]:

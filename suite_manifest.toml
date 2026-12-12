@@ -4,18 +4,22 @@
 # Bump a pin here, in pyproject.toml, and in docs/setup.md together.
 
 [packages]
-shell-fem = "91930956ba02bf29abff312bc3f6395324624e24"
-# 1d-fem main after v0.6.0 (#126 per-element strip_heave plates; #141 rotary added inertia and
-# the weight-and-buoyancy prestress, merge commit) and its own pins,
-# LCM v0.5.0 and ASM v0.15.0 (section contract 3.3, frame B)
-"1d-fem" = "61716d18b0260e302e2a85e3feebcca7ec4ff06d"
-laminate-constitutive-model = "9fa2998117ffb96ab153afb761887bd33f936abe"
-anisotropic-section-model = "20026b0c75f007f81f3a45c5b8aa23b8a399af98"
-# Submodule pin: kernel main after v0.9.8 (#195 chord_point and oml_area in B; #182
-# chord_directions; #173, #174, #185 for the partition mesher). shell-fem below pins the
-# v0.9.8 release; main adds #196 (windIO reader), #197 (mesh side, station nodes, element
-# axes, layer extents) and #195, all additions.
-implicit-geometry-kernel = "9a4b2946db288eb8843e1c6f7edeb4389ff21e63"
+shell-fem = "e10a76ff977ed32d0a19ae54aeb99e49550d0285"
+# 1d-fem main after #174 (beam nodes at ply drops) and its own pins,
+# LCM v0.8.0 and ASM v0.19.0; shell-fem main after #109 (build_layered, LCM v0.8.0)
+"1d-fem" = "78c43ab38d10f6ba9d710686e7eb6191024cebb6"
+laminate-constitutive-model = "0c417b90ecdc31cfc4717880f35e355af9812d61"
+anisotropic-section-model = "2c16ff120bbcb42474554a08736cdd5d5e43054e"
+# Submodule pin: kernel main after v0.9.11 (#267 cap offset from the skin gauge; #274, #278
+# layer edges on the partition mesher, #280 edges that meet zip; #272
+# write_vtu cell_data; reports 0.9.11; move to the next tag). v0.9.11 has (#261 blade_from_windio cap_id/skin_id;
+# #263 thin walls keep their gauge). On top of v0.9.9
+# (#195 chord_point and oml_area; #182 chord_directions; #173, #174, #185 partition
+# mesher; #196 windIO reader; #197 layer extents; ruled mesher removed, #208) it adds
+# v0.9.10 (#251 web layer extents, #253 cut layer keys, #255). shell-fem pins v0.9.9.
+implicit-geometry-kernel = "7228b211f7fbeaf698f515ec43387da011a59904"
 bem = "dcdffb942692c84aa262dbdf39041ada2a8cc6d7"
 rotor-dynamics = "253f79b8a1fe4a0cf10ad92648e9744249cb4fec"
+# plybook main after #37 (ply_table): the ply book of a windIO blade's layers
+plybook = "52fff49b98a75b56454270c1539f683329b9fd34"
 

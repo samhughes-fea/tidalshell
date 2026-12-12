@@ -1,26 +1,29 @@
 """Kernel ``BladeGeometry`` from tidalshell's inputs (plan step T2): a parametric blade
 (``kernel_blade_from_params``) or a windIO file (``kernel_blade_from_windio``).
 
-The kernel owns the loft. ``BladeGeometry.from_section`` refines stations until a
-linear loft of tidalshell's section lies within ``OML_TOLERANCE``. Twist is
-tidalshell's number with ``twist_sense="nose_down"``. Webs and cap edges are
-metres from the pitch axis (``web_x_from_pitch``, ``cap_x_from_pitch``); a
-stringer's span laws are ``position_law`` and ``depth_law``. Each web and each
-cap side has its own thickness. ``wall_reference`` is ``mid`` or ``oml``, and a
-chord-fraction web takes ``web_tilt_deg``. windIO caps are the layers the kernel
-keeps with ``cap_id="between_webs"``.
+A windIO file is read by the kernel (``blade_from_windio``): spar caps are the
+one-sided bands between the outer web feet (``cap_id="between_webs"``) and the skin
+gauge is every layer that covers the whole loop. tidalshell adds only the partition
+stacks. A blade another format's adapter built has no file; it still goes through the
+loft below, which is deprecated.
+
+For a parametric blade the kernel owns the loft. ``BladeGeometry.from_section``
+refines stations until a linear loft of tidalshell's section lies within
+``OML_TOLERANCE``. Twist is tidalshell's number with ``twist_sense="nose_down"``.
+Webs and cap edges are metres from the pitch axis (``web_x_from_pitch``,
+``cap_x_from_pitch``); a stringer's span laws are ``position_law`` and
+``depth_law``. Each web and each cap side has its own thickness. ``wall_reference``
+is ``mid`` or ``oml``, and a chord-fraction web takes ``web_tilt_deg``.
 
 **Still here.** A cap layup has to be the skin layup plus the cap's own plies:
-the kernel stacks that extra on the skin, and there is no other reading.
-``WallRegionGraph.from_windio_structure`` does not take ``cap_id``, so layers
-the kernel already accepted are handed to it under a ``spar_cap:`` name.
-Cap edges stay on the kernel mid-plane (``cap_edge_reference`` default). A
-stringer's thickness is one number. The trailing-edge bond and the core are
-not walls.
+the kernel stacks that extra on the skin, and there is no other reading. Cap edges
+stay on the kernel mid-plane (``cap_edge_reference`` default). A stringer's
+thickness is one number. The trailing-edge bond and the core are not walls.
 """
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any
@@ -34,6 +37,7 @@ from ..core.laws import ZLaw
 from ..core.types import FloatArray
 from ..params import LawSpec, ModelParams
 from .kernel import kernel_version
+from .layers import windio_blade_layers
 from .stacks import ParametricStacks, WindioStacks, install_stacks, reference_gauges
 
 #: spanwise knots handed to the kernel loft (law knots and topology events are added)
@@ -44,6 +48,9 @@ N_AIRFOIL_POINTS = 161
 N_WINDIO_AIRFOIL_POINTS = 241
 #: largest departure [m] of the kernel's linear loft from tidalshell's section
 OML_TOLERANCE = 1e-4
+#: how the kernel's windIO reader picks a file's spar caps: the one-sided bands between
+#: the outer web feet, whatever their names
+CAP_ID = "between_webs"
 
 
 def _knots(law: ZLaw) -> list[float]:
@@ -416,7 +423,58 @@ def kernel_blade_from_windio(w: Any, *, n_stations: int = N_STATIONS,
                              n_airfoil_points: int = N_WINDIO_AIRFOIL_POINTS,
                              oml_tolerance: float = OML_TOLERANCE) -> Any:
     """A windIO blade (:class:`tidalshell.io.windio.WindIOBlade`, or the path of its
-    file) as a kernel ``BladeGeometry``."""
+    file) as a kernel ``BladeGeometry``.
+
+    The kernel's own reader builds it from the file (``blade_from_windio``): caps
+    are the one-sided bands between the outer web feet (``cap_id="between_webs"``)
+    and the skin gauge is every layer that covers the whole loop
+    (``skin_id="whole_loop"``). tidalshell adds only the partition stacks. A blade
+    that another format's adapter built has no windIO file; it still goes through
+    tidalshell's own loft (``n_stations``, ``oml_tolerance``), which is deprecated.
+    """
+    from ..io.windio import read_windio
+
+    kernel_version()
+    if not hasattr(w, "layers"):
+        w = read_windio(w)
+    if getattr(w, "source", None) is None:
+        warnings.warn(
+            "kernel_blade_from_windio: a blade with no windIO file goes through "
+            "tidalshell's own loft, which will be removed; convert the format to windIO "
+            "in the blade database and read that file", DeprecationWarning, stacklevel=2)
+        return _native_blade_from_windio(w, n_stations=n_stations,
+                                         n_airfoil_points=n_airfoil_points,
+                                         oml_tolerance=oml_tolerance)
+    return _kernel_blade_from_windio_file(w, n_airfoil_points=n_airfoil_points)
+
+
+def _kernel_blade_from_windio_file(w: Any, *, n_airfoil_points: int) -> Any:
+    from implicit_geometry_kernel.blade import (
+        blade_from_windio,
+        detect_arc_convention,
+        read_windio_outer_shape,
+    )
+    from implicit_geometry_kernel.blade.windio_arc import cap_layer_sides_from_windio_structure
+    from implicit_geometry_kernel.blade.windio_blade import read_windio_document
+
+    doc = read_windio_document(w.source)
+    shape = read_windio_outer_shape(doc)
+    structure = doc["components"]["blade"].get("structure") or {}
+    blade = blade_from_windio(doc, cap_id=CAP_ID, skin_id="whole_loop", span_interp="linear",
+                              n_airfoil_points=n_airfoil_points)
+    if blade._inputs["skin_thickness"](0.5 * float(blade.stations[-1].z)) <= 0.0:
+        raise ParameterError("the file has no skin thickness")
+    convention = detect_arc_convention(structure, blade, shape.z_of_s).convention
+    cap_names = set(cap_layer_sides_from_windio_structure(
+        structure, blade, shape.z_of_s, cap_id=CAP_ID, arc_convention=convention))
+    # the file's layers as kernel layer extents, beside the partition stacks until the
+    # two are compared on the reference blades (laminate tool chain, step 7)
+    blade.blade_layers = windio_blade_layers(doc, blade, shape.z_of_s, convention)
+    return install_stacks(blade, WindioStacks(w, cap_names))
+
+
+def _native_blade_from_windio(w: Any, *, n_stations: int, n_airfoil_points: int,
+                              oml_tolerance: float) -> Any:
     from implicit_geometry_kernel import BladeGeometry, TipClosure
     from implicit_geometry_kernel.blade import WallRegionGraph
     from implicit_geometry_kernel.blade.windio_arc import (
@@ -427,11 +485,8 @@ def kernel_blade_from_windio(w: Any, *, n_stations: int = N_STATIONS,
     from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule
     from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
 
-    from ..io.windio import blade_geometry, read_windio
+    from ..io.windio import blade_geometry
 
-    kernel_version()
-    if not hasattr(w, "layers"):
-        w = read_windio(w)
     g = blade_geometry(w)
     raw = windio_structure(w)
     events = [float(w.z(s)) for web in raw["webs"]
@@ -517,3 +572,15 @@ def oml_areas_b(blade: Any, z: Sequence[float] | FloatArray) -> tuple[FloatArray
     area = np.array([c.area for c in cuts], dtype=float)
     centroid = np.array([c.centroid for c in cuts], dtype=float).reshape(-1, 2)
     return area, centroid
+
+
+def placed_twist_rad(blade: Any, z: Sequence[float] | FloatArray) -> FloatArray:
+    """The kernel's placed twist ``tau`` (radians, nose up positive) at each ``z``.
+
+    ``twist_sense`` applied: a windIO or AeroDyn twist ``theta`` read as ``nose_down``
+    gives ``tau = -theta``. The section is turned by ``-tau`` about the span (kernel R1.3).
+    """
+    from implicit_geometry_kernel.blade import reference_axis
+
+    return np.asarray(reference_axis(blade).placed_twist(np.asarray(z, dtype=float)),
+                      dtype=float).reshape(-1)

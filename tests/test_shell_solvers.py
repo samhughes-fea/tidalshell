@@ -1,9 +1,11 @@
-"""Shell solvers behind one interface: deck writers, readers and adapters.
+"""Shell solvers behind one interface: shell-fem's adapters on tidalshell's contract.
 
-Moved from shell-fem (its ``test_kernels`` and the deck tests of ``test_generality`` and
-``test_gap_closure``) with the adapters themselves (``docs/solver_adapters.md``, step 1).
-Runs of ``ccx`` are skipped where CalculiX is not installed. Long lines are solver output
-fixtures (F06 and DAT tables), kept as the codes print them.
+The deck writers, readers and runners are shell-fem's and are tested there (its
+``test_kernels``, ``test_generality``, ``test_gap_closure`` and recorded CalculiX numbers);
+these tests cover what tidalshell adds: the case and result mapping, the registry, status
+and failure handling, and that the writers are imported, not copied
+(``docs/solver_adapters.md``). Runs of ``ccx`` are skipped where CalculiX is not installed.
+Long lines are solver output fixtures (F06 tables), kept as the codes print them.
 """
 
 # ruff: noqa: E501
@@ -20,9 +22,7 @@ pytest.importorskip("shell_fem")
 from shell_fem import (
     DOF,
     BoundaryConditions,
-    CylindricalPanelBuilder,
     FEAMesh,
-    FixedDirection,
     FSDTModel,
     HygrothermalState,
     Laminate,
@@ -32,19 +32,11 @@ from shell_fem import (
     create_default_library,
 )
 
-from tidalshell.solvers.contract import (
-    ProcessRunner,
-    SolverStatus,
-    UnsupportedFeatureError,
-)
+from tidalshell.solvers.contract import SolverStatus
 from tidalshell.solvers.shell import (
-    CalculiXDeckWriter,
-    CalculiXResultReader,
     CalculixSolver,
-    NastranDeckWriter,
-    NastranF06Reader,
-    NastranFieldFormatter,
     NastranSolver,
+    ProcessRunner,
     ShellCase,
     ShellFemSolver,
     shell_solvers,
@@ -86,58 +78,6 @@ def model(cfrp):
 
 
 # ----------------------------------------------------------------- Nastran
-@pytest.mark.parametrize(
-    "value", [1.81e11, 0.28, -100.0, 2.25e-05, 1e-3, 123456789.0, -1.2345678e-7, 7.17e9, 3.0, -0.5]
-)
-def test_nastran_real_fields_fit_and_round_trip(value):
-    text = NastranFieldFormatter.real(value)
-    assert len(text) <= 8
-    assert NastranFieldFormatter.parse_real(text) == pytest.approx(value, rel=5e-4)
-    assert "." in text
-
-
-def test_nastran_field_types():
-    assert NastranFieldFormatter.field(12) == "12      "
-    assert NastranFieldFormatter.field(None) == " " * 8
-    assert NastranFieldFormatter.real(0.0) == "0."
-    with pytest.raises(ValueError):
-        NastranFieldFormatter.field("TOO-LONG-FIELD")
-    lines = NastranFieldFormatter.card("SPC1", [1, 123, *range(1, 12)])
-    assert len(lines) == 2 and lines[1].startswith("+       ")
-
-
-def test_nastran_deck_structure(model, tmp_path):
-    deck = NastranDeckWriter().write(model, tmp_path, "job")
-    text = deck.path.read_text().splitlines()
-    bulk = text[text.index("BEGIN BULK") + 1 :]
-    assert all(len(line) <= 72 for line in bulk if not line.startswith("$"))
-    assert sum(line.startswith("GRID") for line in bulk) == model.mesh.n_nodes
-    assert sum(line.startswith("CQUAD4") for line in bulk) == model.mesh.n_elements
-    assert sum(line.startswith("PCOMP") for line in bulk) == 1
-    assert sum(line.startswith("MAT8") for line in bulk) == 1
-    assert sum(line.startswith("PLOAD2") for line in bulk) == model.mesh.n_elements
-    assert any(line.startswith("TEMPD") for line in bulk)
-    assert "TEMPERATURE(LOAD) = 3" in "\n".join(text)
-    pcomp = bulk.index(next(line for line in bulk if line.startswith("PCOMP")))
-    ply_lines = bulk[pcomp + 1 : pcomp + 3]
-    angles = [
-        NastranFieldFormatter.parse_real(line[8 * k : 8 * k + 8])
-        for line in ply_lines
-        for k in (3, 7)
-    ]
-    assert angles == [0.0, 45.0, -45.0, 90.0]
-    cquad = next(line for line in bulk if line.startswith("CQUAD4"))
-    assert cquad[56:64].strip() == "0"  # MCID 0: basic x axis projected onto each element
-
-
-def test_nastran_equivalent_moisture_expansion(model, cfrp, tmp_path):
-    text = NastranDeckWriter().write(model, tmp_path, "job").path.read_text().splitlines()
-    mat8 = text.index(next(line for line in text if line.startswith("MAT8")))
-    a1 = NastranFieldFormatter.parse_real(text[mat8 + 1][8:16])
-    a2 = NastranFieldFormatter.parse_real(text[mat8 + 1][16:24])
-    h = cfrp.hygrothermal
-    assert a1 == pytest.approx(h.alpha1 + h.beta1 * 0.001 / -30.0, rel=1e-3, abs=1e-12)
-    assert a2 == pytest.approx(h.alpha2 + h.beta2 * 0.001 / -30.0, rel=1e-3)
 
 
 F06_FIXTURE = """1    UNIT_MODEL                                                         OCTOBER  21, 2026  MSC Nastran  2/21/26   PAGE     9
@@ -159,21 +99,6 @@ F06_FIXTURE = """1    UNIT_MODEL                                                
         15        1  -4.66E+06    -1.30E+06     2.69E+05      1.0E+03      2.0E+03    4.2   -1.29E+06    -4.68E+06     1.69E+06
         15        2  -2.77E+06    -5.48E+05    -6.90E+05      3.0E+03      4.0E+03  -16.3   -3.49E+05    -2.97E+06     1.31E+06
 """
-
-
-def test_f06_reader(tmp_path):
-    path = tmp_path / "unit.f06"
-    path.write_text(F06_FIXTURE)
-    disp, plies, fatal = NastranF06Reader().read(path)
-    assert sorted(disp) == [1, 2, 3]
-    assert disp[1][4] == pytest.approx(1.2345e-3)
-    assert disp[3][2] == pytest.approx(6e-4)
-    assert np.allclose(plies[15][2], [-2.77e6, -5.48e5, -6.90e5, 4.0e3, 3.0e3])
-    assert fatal == []
-    profile = NastranF06Reader.thickness_profile(
-        15, plies[15], np.array([-0.75e-3, -0.25e-3, 0.25e-3, 0.75e-3])
-    )
-    assert profile.frame == "material" and profile.values.shape == (2, 5)
 
 
 class FakeNastranRunner(ProcessRunner):
@@ -203,7 +128,7 @@ def test_nastran_adapter_flow_with_stub_runner(model, tmp_path, monkeypatch):
     )
     runner = FakeNastranRunner(f06)
     adapter = NastranSolver(work_dir=tmp_path, runner=runner)
-    monkeypatch.setattr(adapter, "executable_path", lambda: "/opt/fake/nastran")
+    monkeypatch.setattr(adapter.adapter, "executable_path", lambda: "/opt/fake/nastran")
     result = adapter.solve(model)
     assert result.status is SolverStatus.SUCCESS, result.message
     assert runner.calls[0][1] == "unit_model.bdf"
@@ -213,27 +138,12 @@ def test_nastran_adapter_flow_with_stub_runner(model, tmp_path, monkeypatch):
 def test_nastran_fatal_is_reported(model, tmp_path, monkeypatch):
     runner = FakeNastranRunner("*** USER FATAL MESSAGE 2101 (GP1):  bad grid\n")
     adapter = NastranSolver(work_dir=tmp_path, runner=runner)
-    monkeypatch.setattr(adapter, "executable_path", lambda: "/opt/fake/nastran")
+    monkeypatch.setattr(adapter.adapter, "executable_path", lambda: "/opt/fake/nastran")
     result = adapter.solve(model)
     assert result.status is SolverStatus.FAILED and "FATAL" in result.message
 
 
 # ----------------------------------------------------------------- CalculiX
-def test_calculix_deck_promotes_to_s8r(model, tmp_path):
-    deck = CalculiXDeckWriter().write(model, tmp_path, "job")
-    text = deck.path.read_text()
-    n, e = 6, 6
-    assert len(deck.midside_nodes) == n * (e + 1) * 2
-    assert "*ELEMENT, TYPE=S8R, ELSET=EALL" in text
-    assert "*SHELL SECTION, ELSET=SEC1, COMPOSITE, OFFSET=0" in text
-    assert "1, 0, 0, 0, 1, 0" in text  # flat mesh: material axes are global x, y
-    assert text.count("*ORIENTATION") == 4
-    assert "*EXPANSION, TYPE=ORTHO, ZERO=0." in text and "*TEMPERATURE" in text
-    # Mid-side nodes between two simply supported edge nodes are supported too.
-    corner_a, corner_b = 1, 2
-    m = deck.midside_nodes[(corner_a, corner_b)]
-    assert f"\n{m}, 3, 3, 0" in text
-    assert len(deck.layer_heights[15]) == 8
 
 
 def _clamped_blade_with_gravity(cfrp):
@@ -266,59 +176,6 @@ def _clamped_blade_with_gravity(cfrp):
     loads = LoadCase().add_body_load((0.0, -9.81 * 50, 0.0))  # 50 g, so the deflection is not tiny
     tip = blade.nodes("tip")[0]
     return blade, ShellCase(blade.mesh, bcs, loads, "clamped_blade"), tip
-
-
-def test_calculix_deck_writes_gravity_as_a_body_load(cfrp, tmp_path):
-    blade, model, _ = _clamped_blade_with_gravity(cfrp)
-    text = CalculiXDeckWriter().write(model, tmp_path, "job").path.read_text()
-    assert "EALL, GRAV, 490.5, 0, -1, 0" in text
-    assert "*CLOAD" not in text  # gravity is not turned into nodal forces and moments
-    root = blade.nodes("root")[0]
-    assert (
-        f"\n{root}, 1, 1, 0" in text and f"\n{root}, 4, 4, 0" in text
-    )  # rotations stay fixed, or ccx hinges the edge
-
-
-@pytest.mark.skipif(shutil.which("ccx") is None, reason="CalculiX (ccx) is not installed")
-def test_calculix_runs_a_clamped_offset_blade_under_gravity(cfrp, tmp_path):
-    _blade, model, tip = _clamped_blade_with_gravity(cfrp)
-    native = ShellFemSolver().solve(model)
-    ccx = CalculixSolver(work_dir=tmp_path).solve(model)
-    assert ccx.ok, ccx.message
-    assert ccx.displacements[tip][1] == pytest.approx(native.displacements[tip][1], rel=0.05)
-
-
-def test_calculix_rejects_gradient_states(model, tmp_path):
-    model.load_case.set_hygrothermal(HygrothermalState(-30.0, temperature_gradient=1e3))
-    with pytest.raises(UnsupportedFeatureError):
-        CalculiXDeckWriter().write(model, tmp_path, "job")
-
-
-def test_calculix_dat_reader(tmp_path):
-    lines = [
-        "",
-        "                        S T E P       1",
-        " displacements (vx,vy,vz) for set NALL and time  0.1000000E+01",
-        "",
-        "         1  0.000000E+00  0.000000E+00  0.000000E+00",
-        "         2 -2.038103E-05  9.440893E-07  4.906632E-03",
-        "",
-        " stresses (elem, integ.pnt.,sxx,syy,szz,sxy,sxz,syz) for set EMON and time  0.1000000E+01",
-        "",
-    ]
-    for ip in range(1, 17):
-        level = (ip - 1) // 4
-        lines.append(
-            f"         7  {ip:2d}  {level + 1:.6E}  {10 * (level + 1):.6E}  0.0E+00  {100.0:.6E}  {1.0:.6E}  {2.0:.6E} OR1_shell"
-        )
-    path = tmp_path / "x.dat"
-    path.write_text("\n".join(lines))
-    reader = CalculiXResultReader()
-    disp, stresses = reader.read(path)
-    assert disp[2][2] == pytest.approx(4.906632e-3)
-    profile = reader.thickness_profile(7, stresses[7], np.array([-0.3, -0.1, 0.1, 0.3]))
-    assert np.allclose(profile.component("s11"), [1, 2, 3, 4])
-    assert np.allclose(profile.component("t13"), 1.0) and np.allclose(profile.component("t23"), 2.0)
 
 
 def test_missing_executables_are_skipped_with_deck(model, tmp_path):
@@ -379,55 +236,6 @@ def _plate_in_compression():
     return ShellCase(named.mesh, bcs, load, "plate_buckling", buckling_modes=2)
 
 
-def test_calculix_buckling_deck_replaces_the_static_step(model, tmp_path):
-    model.load_case = LoadCase().add_pressure(1.0e3)
-    text = CalculiXDeckWriter().write(model, tmp_path, "job", buckling_modes=3).path.read_text()
-    assert "*STEP\n*BUCKLE\n3\n" in text
-    assert "*STATIC" not in text and "*EL PRINT" not in text
-    assert "*NODE PRINT, NSET=NALL\nU" in text
-
-
-def test_calculix_buckling_reader(tmp_path):
-    lines = [
-        "",
-        "                        S T E P       1",
-        "",
-        " displacements (vx,vy,vz) for set NALL and time  0.0000000E+00",
-        "",
-        "         1  1.000000E+00  0.000000E+00  0.000000E+00",
-        "",
-        "     B U C K L I N G   F A C T O R   O U T P U T",
-        "",
-        " MODE NO       BUCKLING",
-        "                FACTOR",
-        "",
-        "      1   0.1569515E+01",
-        "      2   0.2083347E+01",
-        "",
-        "                    E I G E N V A L U E    N U M B E R     1",
-        "",
-        " displacements (vx,vy,vz) for set NALL and time  0.0000000E+00",
-        "",
-        "         1  0.000000E+00  0.000000E+00 -2.000000E-01",
-        "",
-        "                    E I G E N V A L U E    N U M B E R     2",
-        "",
-        " displacements (vx,vy,vz) for set NALL and time  0.0000000E+00",
-        "",
-        "         1  0.000000E+00  3.000000E-01  0.000000E+00",
-        "",
-    ]
-    path = tmp_path / "b.dat"
-    path.write_text("\n".join(lines))
-    factors, modes = CalculiXResultReader().read_buckling(path)
-    assert np.allclose(factors, [1.569515, 2.083347])
-    assert (
-        len(modes) == 2
-        and np.allclose(modes[0][1], [0, 0, -0.2])
-        and np.allclose(modes[1][1], [0, 0.3, 0])
-    )
-
-
 def test_native_kernel_reports_buckling_factors_and_normalised_shapes():
     model = _plate_in_compression()
     result = ShellFemSolver().solve(model)
@@ -458,125 +266,61 @@ def test_calculix_buckling_agrees_with_native_solver(tmp_path):
     assert (a @ b) ** 2 / ((a @ a) * (b @ b)) > 0.99  # modal assurance criterion
 
 
-def test_calculix_deck_merges_identical_plies_of_thick_laminates(cfrp, tmp_path):
-    lam = Laminate.from_angles(cfrp, [0] * 14 + [45, 45], 0.5e-3)
-    mesh = FEAMesh.rectangular_plate(0.2, 0.2, 2, 2, lam, FSDTModel())
-    model = ShellCase(
-        mesh,
-        simply_supported(mesh, 0.2, 0.2),
-        LoadCase().add_pressure(1.0e3),
-        "thick",
-        monitor_elements=(1,),
-    )
-    deck = CalculiXDeckWriter().write(model, tmp_path, "job")
-    section = deck.path.read_text().split("COMPOSITE")[1].split("*")[0].strip().splitlines()[1:]
-    assert [float(row.split(",")[0]) for row in section] == pytest.approx([7.0e-3, 1.0e-3])
-    expected = [-0.5e-3 + s * 3.5e-3 / np.sqrt(3.0) for s in (-1, 1)] + [
-        3.5e-3 + s * 0.5e-3 / np.sqrt(3.0) for s in (-1, 1)
-    ]
-    assert np.allclose(deck.layer_heights[1], expected)  # two Gauss heights in each merged layer
-
-
-@pytest.mark.skipif(shutil.which("ccx") is None, reason="CalculiX (ccx) is not installed")
-def test_calculix_prints_stresses_of_a_laminate_with_many_plies(cfrp, tmp_path):
-    lam = Laminate.from_angles(cfrp, [0] * 20, 0.5e-3)
-    mesh = FEAMesh.rectangular_plate(0.2, 0.2, 4, 4, lam, FSDTModel())
-    model = ShellCase(
-        mesh,
-        simply_supported(mesh, 0.2, 0.2),
-        LoadCase().add_pressure(1.0e4),
-        "many_plies",
-        monitor_elements=(6,),
-    )
-    native = ShellFemSolver().solve(model)
-    ccx = CalculixSolver(work_dir=tmp_path).solve(model)
-    assert ccx.ok, ccx.message
-    assert native.max_abs_displacement(2) == pytest.approx(ccx.max_abs_displacement(2), rel=0.05)
-    assert len(ccx.profile(6, "material").z) == 2
-
-
 # ------------------------------------------------- element types in the decks
-@pytest.mark.parametrize("element", ["quad8_curved", "tri6"])
-def test_curved_elements_are_written_to_both_decks(cfrp, element, tmp_path):
-    lam = Laminate.from_angles(cfrp, [0, 90], 0.25e-3)
-    named = CylindricalPanelBuilder(0.1, 0.1, 2, 2, 0, 60, element=element).build_named(
-        lam, FSDTModel()
+
+
+# ----------------------------------------------------------------- one owner
+
+
+def test_writers_and_readers_are_shell_fems_not_copies():
+    import shell_fem.simulation_runner.backends as backends
+
+    import tidalshell.solvers.shell as shell
+
+    names = (
+        "CalculiXDeckWriter",
+        "CalculiXResultReader",
+        "NastranDeckWriter",
+        "NastranF06Reader",
+        "ProcessRunner",
+        "UnsupportedFeatureError",
+        "DeckCatalogue",
     )
-    model = ShellCase(
-        named.mesh, BoundaryConditions().clamp(named.nodes("x0")), LoadCase().add_pressure(1e3)
+    for name in names:
+        assert getattr(shell, name) is getattr(backends, name), name
+    here = Path(shell.__file__).parent
+    assert not [p.name for p in here.glob("*.py") if p.stem in {"calculix", "nastran", "decks"}]
+
+
+def test_case_and_result_map_field_for_field(model):
+    from tidalshell.solvers.shell import to_analysis_model, to_shell_result
+
+    analysis = to_analysis_model(model)
+    fields = (
+        "mesh",
+        "boundary_conditions",
+        "load_case",
+        "title",
+        "monitor_elements",
+        "buckling_modes",
     )
-    ccx = CalculiXDeckWriter().write(model, tmp_path, "job").path.read_text()
-    bdf = NastranDeckWriter().write(model, tmp_path, "job").path.read_text()
-    assert ("TYPE=S8R" if element == "quad8_curved" else "TYPE=S6") in ccx
-    assert ("CQUAD8" if element == "quad8_curved" else "CTRIA6") in bdf
-    assert not ccx.count("** midside")  # quadratic elements are written without inserted nodes
+    for field in fields:
+        assert getattr(analysis, field) == getattr(model, field)
+    result = ShellFemSolver().adapter.run(analysis)
+    mapped = to_shell_result("shell-fem", result)
+    assert mapped.ok and mapped.solver == "shell-fem"
+    assert (
+        mapped.displacements is result.displacements
+        and mapped.stress_profiles is result.stress_profiles
+    )
 
 
 @pytest.mark.skipif(shutil.which("ccx") is None, reason="CalculiX (ccx) is not installed")
-def test_curved_quad8_agrees_with_calculix_on_a_clamped_panel(cfrp, tmp_path):
-    lam = Laminate.from_angles(cfrp, [0, 90, 90, 0], 0.25e-3)
-    named = CylindricalPanelBuilder(0.2, 0.2, 8, 8, 0, 60, element="quad8_curved").build_named(
-        lam, FSDTModel()
-    )
-    model = ShellCase(
-        named.mesh,
-        BoundaryConditions().clamp(named.nodes("x0") + named.nodes("x1")),
-        LoadCase().add_pressure(1e4),
-    )
-    native = ShellFemSolver().solve(model)
+def test_calculix_result_carries_the_program_version(model, tmp_path):
     ccx = CalculixSolver(work_dir=tmp_path).solve(model)
     assert ccx.ok, ccx.message
-    assert native.max_abs_displacement(2) == pytest.approx(ccx.max_abs_displacement(2), rel=0.01)
+    import shell_fem.simulation_runner.backends.base as base
 
-
-def test_decks_refuse_solid_elements(cfrp, tmp_path):
-    from shell_fem import solid_block
-
-    lam = Laminate.from_angles(cfrp, [0, 90, 0], 0.25e-3)
-    mesh = FEAMesh()
-    block = solid_block(mesh, lam, 0.01, 0.01, 2, 2, element="hex8")
-    model = ShellCase(mesh, BoundaryConditions().fix(block.nodes("x0"), (0, 1, 2)), LoadCase())
-    with pytest.raises(UnsupportedFeatureError, match="hex8"):
-        CalculiXDeckWriter().write(model, tmp_path, "job")
-    with pytest.raises(UnsupportedFeatureError, match="hex8"):
-        NastranDeckWriter().write(model, tmp_path, "job")
-
-
-@pytest.mark.parametrize(
-    "element, ccx_type, nastran_card", [("tri3", "S6", "CTRIA3"), ("quad8", "S8R", "CQUAD8")]
-)
-def test_decks_write_tri3_and_quad8(cfrp, tmp_path, element, ccx_type, nastran_card):
-    lam = Laminate.from_angles(cfrp, [0, 90], 0.5e-3)
-    mesh = RectangularPlateBuilder(0.2, 0.2, 3, 3, element=element).build(lam, FSDTModel())
-    model = ShellCase(
-        mesh, simply_supported(mesh, 0.2, 0.2), LoadCase().add_pressure(1e3), "elements"
-    )
-    ccx = CalculiXDeckWriter().write(model, tmp_path, "ccx").path.read_text()
-    assert f"TYPE={ccx_type}" in ccx
-    nas = NastranDeckWriter().write(model, tmp_path, "nas").path.read_text().splitlines()
-    assert sum(line.startswith(nastran_card) for line in nas) == mesh.n_elements
-
-
-def test_decks_carry_orientation_offset_springs_and_temperature_fields(cfrp, tmp_path):
-    lam = Laminate.from_angles(cfrp, [0, 90], 0.5e-3).with_offset(0.5e-3)
-    named = RectangularPlateBuilder(0.2, 0.2, 2, 2).build_named(lam, FSDTModel())
-    mesh = named.mesh
-    mesh.set_material_axis(FixedDirection((0.0, 1.0, 0.0)))
-    bcs = simply_supported(mesh, 0.2, 0.2).add_spring(
-        [mesh.closest_node((0.1, 0.1))], [DOF.UZ], 1e5
-    )
-    loads = LoadCase().add_pressure(1e3)
-    for eid, dT in zip(mesh.element_ids, (10.0, 20.0, 30.0, 40.0), strict=True):
-        loads.set_hygrothermal(HygrothermalState(dT, temperature_gradient=1e3), element_ids=[eid])
-    model = ShellCase(mesh, bcs, loads, "features")
-    nas = NastranDeckWriter().write(model, tmp_path, "nas").path.read_text()
-    assert "CORD2R" in nas and "CELAS2" in nas and "TEMPP1" in nas
-    ccx = CalculiXDeckWriter()
-    with pytest.raises(UnsupportedFeatureError):
-        ccx.write(
-            model, tmp_path, "ccx"
-        )  # through-thickness gradients are not supported in CalculiX
-    loads2 = LoadCase().add_pressure(1e3)
-    text = ccx.write(ShellCase(mesh, bcs, loads2, "features2"), tmp_path, "ccx").path.read_text()
-    assert "OFFSET=-0.5" in text and "SPRING1" in text
-    assert "0, 1, 0, -1, 0, 0" in text
+    if "program_version" not in base.KernelResult.__dataclass_fields__:
+        pytest.skip("pinned shell-fem predates program_version")
+    assert ccx.info["program_version"]

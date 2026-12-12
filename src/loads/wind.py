@@ -2,7 +2,12 @@
 
 IEC 61400-1 defines its load cases for time-domain aeroelastic simulation. Here every
 ultimate case is represented by steady states at its extreme instant, each solved with the
-steady BEM and swept over the loaded blade's azimuth into the root-load envelope:
+steady BEM and swept over the loaded blade's azimuth into the root-load envelope.
+
+The DLC rows (which cases exist, their wind model, speeds, return periods and safety
+class) are read from the design standards template ``design_load_cases/wind/``, and the
+partial load factors from the table it names (``design_load_cases/factors/``). This module
+holds the environment models and the quasi-static expansion, which are tidalshell's:
 
 * wind fields — normal wind profile (power law, alpha 0.2), steady equivalents of the
   turbulence models (hub speed + ``k`` sigma_1 of the NTM / ETM), the extreme operating gust
@@ -14,20 +19,18 @@ steady BEM and swept over the loaded blade's azimuth into the root-load envelope
   limits below rated, rated speed with pitch regulating rated power above), overspeed
   (maximum rotor speed) and blade-stuck faults, idling or parked (feathered);
 * yaw — axial component V cos(gamma), in-plane component V sin(gamma) projected on the
-  loaded blade's tangential direction (cos psi);
-* partial load factors — gamma_f per case type (N 1.35, A 1.1, T 1.5; DLC 1.1 1.25),
-  applied through the load combination's scale factor.
+  loaded blade's tangential direction (cos psi).
 
-Fatigue cases (1.2, 2.4, 3.1, 4.1, 6.4) need time series and damage accumulation; they are
-listed but not represented. Cone and tilt angles, tower shadow, dynamics and controller
-transients are neglected.
+Fatigue rows need time series and damage accumulation; they are reported as not
+represented. Cone and tilt angles, tower shadow, dynamics and controller transients are
+neglected.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from scipy.optimize import brentq
@@ -36,11 +39,12 @@ from ..aero.rotor import OperatingPoint, rotor_from_edges, solve_rotor
 from ..core.interfaces import PolarProvider
 from ..core.types import FloatArray
 
+if TYPE_CHECKING:
+    from .factors import FactorTable
+
 #: IEC 61400-1 reference wind speeds by class and turbulence intensities by category
 V_REF = {"I": 50.0, "II": 42.5, "III": 37.5}
 I_REF = {"A+": 0.18, "A": 0.16, "B": 0.14, "C": 0.12}
-#: "K": characteristic (unfactored), for comparisons with design-tool and report values
-GAMMA_F = {"N": 1.35, "A": 1.1, "T": 1.5, "N1.1": 1.25, "K": 1.0}
 
 
 @dataclass(frozen=True)
@@ -91,6 +95,11 @@ class WindSite:
         s = self.sigma_ntm(v)
         return min(1.35 * (self.v_e1 - v),
                    3.3 * s / (1.0 + 0.1 * self.rotor_diameter / self.lambda1))
+
+    @property
+    def v_cg(self) -> float:
+        """ECD coherent gust magnitude [m/s]."""
+        return 15.0
 
     def ecd_direction_deg(self, v: float) -> float:
         return 180.0 if v < 4.0 else 720.0 / v
@@ -196,7 +205,7 @@ class WindLoadCase:
     v_hub: float
     omega: float  # rad/s (0 parked/idling)
     pitch_deg: float  # loaded blade's pitch
-    load_type: str  # "N", "A", "T" or "N1.1"
+    load_factor: float  # gamma_f, from the standard's factor table
     yaw_deg: float = 0.0
     gust: float = 0.0  # uniform addition at the extreme instant
     alpha: float = 0.2  # power-law shear exponent
@@ -204,14 +213,11 @@ class WindLoadCase:
     shear_horizontal: float = 0.0  # transient linear term [m/s per unit y/D]
     azimuth_deg: float = 0.0
     hydrostatic: bool = False
+    factor_id: str = ""  # the factor table row of load_factor
 
     @property
     def label(self) -> str:
         return f"{self.name}@{self.azimuth_deg:g}"
-
-    @property
-    def load_factor(self) -> float:
-        return GAMMA_F[self.load_type]
 
     def at(self, azimuth_deg: float) -> WindLoadCase:
         return replace(self, azimuth_deg=float(azimuth_deg))
@@ -248,89 +254,179 @@ class WindLoadCase:
         return np.zeros(np.asarray(xyz).reshape(-1, 3).shape[0])
 
 
-#: IEC 61400-1 ed. 4 fatigue cases: not represented by quasi-static ultimate states
-FATIGUE_DLCS = ("1.2", "2.4", "3.1", "4.1", "6.4")
+#: parked blades with no fault are feathered to this pitch [deg] (tidalshell's choice)
+FEATHER_DEG = 90.0
 
 
-def iec_dlcs(site: WindSite, control: RotorControl, schedule: ControlSchedule,
-             k_ntm: float = 3.0, k_etm: float = 3.0, yaw_step_deg: float = 30.0
-             ) -> list[WindLoadCase]:
-    """The ultimate IEC 61400-1 ed. 4 cases as quasi-static states (azimuth 0; sweep with
-    :func:`tidalshell.loads.tidal.azimuth_sweep`). ``k_*`` are the peak factors of the
-    turbulence steady equivalents."""
-    vr = schedule.v_rated
-    v_op = sorted({max(control.v_in, vr - 2.0), vr, vr + 2.0, control.v_out})
+@dataclass(frozen=True)
+class QuasiStatic:
+    """How tidalshell represents one IEC 61400-1 template row by steady states.
+
+    This is the expansion of a design load case, which is tidalshell's. The rows
+    themselves (which DLCs exist, their wind model, speeds, return periods and safety
+    class) are read from the design standards template; the factors from its table.
+
+    ``rotor``: ``operating`` (control schedule), ``overspeed`` (maximum rotor speed),
+    ``start-up`` (minimum rotor speed) or ``parked``. ``pitch``: ``schedule``, ``fine``
+    or ``feather``. ``turbulence_peak`` adds the steady equivalent ``k sigma`` of the
+    row's turbulence model (NTM or ETM). ``yaw_deg`` is the yaw set of a parked row;
+    ``yaw_sweep`` replaces it by every yaw at the sweep step.
+    """
+
+    rotor: str
+    pitch: str = "schedule"
+    turbulence_peak: bool = False
+    yaw_deg: tuple[float, ...] = (0.0,)
+    yaw_sweep: bool = False
+    note: str = ""
+
+
+#: The quasi-static realisation of each IEC 61400-1 ed. 4 ultimate row. A template row
+#: that is not here is reported as not represented, never guessed.
+IEC_QUASI_STATIC: dict[str, QuasiStatic] = {
+    "1.1": QuasiStatic("operating", turbulence_peak=True),
+    "1.3": QuasiStatic("operating", turbulence_peak=True),
+    "1.4": QuasiStatic("operating"),
+    "1.5": QuasiStatic("operating"),
+    "2.1": QuasiStatic("overspeed", note="control fault: overspeed to the maximum rotor speed"),
+    "2.2": QuasiStatic("overspeed", "fine", note="one blade stuck at fine pitch, overspeed"),
+    "2.3": QuasiStatic("overspeed", note="grid loss: overspeed at the gust peak"),
+    "2.5": QuasiStatic("operating", note="low-voltage ride-through: operating state"),
+    "3.2": QuasiStatic("start-up", "fine", note="pitch at fine, rotor at minimum speed"),
+    "3.3": QuasiStatic("start-up", "fine", note="pitch at fine, rotor at minimum speed"),
+    "4.2": QuasiStatic("operating", note="normal shut-down at the gust peak"),
+    "5.1": QuasiStatic("operating", note="emergency stop: operating state"),
+    "6.1": QuasiStatic("parked", "feather", yaw_deg=(-15.0, 15.0), note="yaw misalignment"),
+    "6.2": QuasiStatic("parked", "feather", yaw_sweep=True, note="loss of grid, any yaw"),
+    "6.3": QuasiStatic("parked", "feather", yaw_deg=(-30.0, 30.0),
+                       note="extreme yaw misalignment"),
+    "7.1": QuasiStatic("parked", "fine", yaw_deg=(-15.0, 0.0, 15.0),
+                       note="loaded blade stuck at fine pitch"),
+    "8.2": QuasiStatic("parked", "feather", yaw_deg=(-30.0, 30.0),
+                       note="parked for maintenance, rotor locked"),
+}
+
+
+@dataclass(frozen=True)
+class NotRepresented:
+    """A template row, or one of its inflows, with no quasi-static state, and why."""
+
+    dlc: str
+    reason: str
+    inflow: str = ""
+
+
+def template_states(rows: Sequence[Mapping[str, Any]], factors: FactorTable | None,
+                    site: WindSite, control: RotorControl, schedule: ControlSchedule, *,
+                    site_parameters: Sequence[str] = (), k_ntm: float = 3.0,
+                    k_etm: float = 3.0, yaw_step_deg: float = 30.0,
+                    realisation: Mapping[str, QuasiStatic] | None = None,
+                    ) -> tuple[list[WindLoadCase], list[NotRepresented]]:
+    """Quasi-static states (azimuth 0; sweep with
+    :func:`tidalshell.loads.tidal.azimuth_sweep`) of an IEC 61400-1 template's rows.
+
+    ``rows`` and ``factors`` come from the design standards database
+    (:func:`tidalshell.loads.matrix.read_template`,
+    :func:`tidalshell.loads.factors.read_factor_table`). Speeds are the row's own,
+    expanded as the DLC matrix expands them, with V_in and V_out from the controller
+    and V_r from the control schedule. ``factors`` None gives characteristic states
+    (gamma_f = 1). ``k_*`` are the peak factors of the turbulence steady equivalents.
+    """
+    from .factors import load_factor
+    from .templates import inflow_points
+
+    plan = IEC_QUASI_STATIC if realisation is None else realisation
+    parameters = {"V_in": control.v_in, "V_r": schedule.v_rated, "V_out": control.v_out}
     w_max = np.pi / 30.0 * control.rpm_max
+    w_min = np.pi / 30.0 * control.rpm_min
     fine = control.fine_pitch_deg
     out: list[WindLoadCase] = []
+    missing: list[NotRepresented] = []
+    for row in rows:
+        dlc = str(row["id"])
+        if row.get("analysis") != "U":
+            missing.append(NotRepresented(dlc, "fatigue: needs time series and damage "
+                                          "accumulation"))
+            continue
+        how = plan.get(dlc)
+        if how is None:
+            missing.append(NotRepresented(dlc, "no quasi-static realisation"))
+            continue
+        if factors is None:
+            gamma, gamma_id = 1.0, "characteristic"
+        else:
+            found = load_factor(factors, row)
+            if isinstance(found, str):
+                missing.append(NotRepresented(dlc, found))
+                continue
+            gamma, gamma_id = found.value, found.id
+        model = str(row.get("wind", ""))
+        text = f"{row.get('situation', '')}, {model}" + (f": {how.note}" if how.note else "")
 
-    def op(v: float) -> tuple[float, float]:
-        return schedule.at(v)
+        def state(name: str, v: float, *, gust: float = 0.0, yaw: float = 0.0,
+                  alpha: float = site.alpha_nwp, shear_v: float = 0.0, shear_h: float = 0.0,
+                  how: QuasiStatic = how, text: str = text, dlc: str = dlc,
+                  gamma: float = gamma, gamma_id: str = gamma_id) -> WindLoadCase:
+            w, p = schedule.at(v)
+            if how.rotor == "overspeed":
+                w = w_max
+            elif how.rotor == "start-up":
+                w = w_min
+            elif how.rotor == "parked":
+                w = 0.0
+            if how.pitch == "fine":
+                p = fine
+            elif how.pitch == "feather":
+                p = FEATHER_DEG
+            return WindLoadCase(name, dlc, text, v, w, p, gamma, yaw_deg=yaw, gust=gust,
+                                alpha=alpha, shear_vertical=shear_v,
+                                shear_horizontal=shear_h, factor_id=gamma_id)
 
-    for v in v_op:
-        w, p = op(v)
-        tag = f"{v:.1f}"
-        out += [
-            WindLoadCase(f"1.1_V{tag}", "1.1", f"NTM steady equivalent V+{k_ntm:g}sigma",
-                         v, w, p, "N1.1", gust=k_ntm * site.sigma_ntm(v)),
-            WindLoadCase(f"1.3_V{tag}", "1.3", f"ETM steady equivalent V+{k_etm:g}sigma",
-                         v, w, p, "N", gust=k_etm * site.sigma_etm(v)),
-            WindLoadCase(f"1.5_V{tag}_up", "1.5", "EWS vertical, positive", v, w, p, "N",
-                         shear_vertical=site.ews_peak(v)),
-            WindLoadCase(f"1.5_V{tag}_dn", "1.5", "EWS vertical, negative", v, w, p, "N",
-                         shear_vertical=-site.ews_peak(v)),
-            WindLoadCase(f"1.5_V{tag}_h", "1.5", "EWS horizontal", v, w, p, "N",
-                         shear_horizontal=site.ews_peak(v)),
-            WindLoadCase(f"2.1_V{tag}", "2.1", "control fault: overspeed to the maximum rotor "
-                         "speed (NTM)", v, w_max, p, "N"),
-            WindLoadCase(f"2.2_V{tag}", "2.2", "one blade stuck at fine pitch, overspeed",
-                         v, w_max, fine, "A"),
-            WindLoadCase(f"2.3_V{tag}", "2.3", "EOG with grid loss: overspeed at the gust "
-                         "peak", v, w_max, p, "A", gust=site.eog_gust(v)),
-            WindLoadCase(f"3.2_V{tag}", "3.2", "start-up at the EOG peak (pitch at fine, "
-                         "rotor at minimum speed)", v, np.pi / 30.0 * control.rpm_min, fine,
-                         "N", gust=site.eog_gust(v)),
-            WindLoadCase(f"3.3_V{tag}", "3.3", "start-up with extreme direction change",
-                         v, np.pi / 30.0 * control.rpm_min, fine, "N",
-                         yaw_deg=site.edc_direction_deg(v)),
-            WindLoadCase(f"4.2_V{tag}", "4.2", "normal shut-down at the EOG peak (operating "
-                         "pitch and speed)", v, w, p, "N", gust=site.eog_gust(v)),
-            WindLoadCase(f"5.1_V{tag}", "5.1", "emergency stop: operating state (NTM)",
-                         v, w, p, "N"),
-            WindLoadCase(f"2.5_V{tag}", "2.5", "low-voltage ride-through: operating state "
-                         "(NWP)", v, w, p, "N"),
-        ]
-    for v in sorted({max(control.v_in, vr - 2.0), vr, vr + 2.0}):
-        w, p = op(v)
-        out.append(WindLoadCase(f"1.4_V{v:.1f}", "1.4", "ECD at its peak (15 m/s gust with "
-                                "direction change)", v, w, p, "N", gust=15.0,
-                                yaw_deg=site.ecd_direction_deg(v)))
-    feather = 90.0
-    for yaw in (-15.0, 15.0):
-        out.append(WindLoadCase(f"6.1_yaw{yaw:+.0f}", "6.1", "parked, EWM 50-year, yaw "
-                                "misalignment", site.v_e50, 0.0, feather, "N", yaw_deg=yaw,
-                                alpha=site.alpha_ewm))
-    for yaw in np.arange(-180.0, 180.0, yaw_step_deg):
-        out.append(WindLoadCase(f"6.2_yaw{yaw:+.0f}", "6.2", "parked, EWM 50-year, loss of "
-                                "grid (any yaw)", site.v_e50, 0.0, feather, "A",
-                                yaw_deg=float(yaw), alpha=site.alpha_ewm))
-    for yaw in (-30.0, 30.0):
-        out.append(WindLoadCase(f"6.3_yaw{yaw:+.0f}", "6.3", "parked, EWM 1-year, extreme "
-                                "yaw misalignment", site.v_e1, 0.0, feather, "N", yaw_deg=yaw,
-                                alpha=site.alpha_ewm))
-    for yaw in (-15.0, 0.0, 15.0):
-        out.append(WindLoadCase(f"7.1_yaw{yaw:+.0f}", "7.1", "parked, EWM 1-year, loaded blade "
-                                "stuck at fine pitch", site.v_e1, 0.0, fine, "A", yaw_deg=yaw,
-                                alpha=site.alpha_ewm))
-    for yaw in (-30.0, 30.0):
-        out.append(WindLoadCase(f"8.2_yaw{yaw:+.0f}", "8.2", "parked for maintenance, EWM "
-                                "1-year, rotor locked (transport/maintenance factor)",
-                                site.v_e1, 0.0, feather, "T", yaw_deg=yaw,
-                                alpha=site.alpha_ewm))
-    return out
+        if how.rotor == "parked":
+            years = row.get("return_period_y")
+            v_ewm = ({50: site.v_e50, 1: site.v_e1}.get(years) if model == "EWM"
+                     and isinstance(years, int) else None)
+            if v_ewm is None:
+                missing.append(NotRepresented(dlc, "a parked row needs the EWM at a 1- or "
+                                              "50-year return period"))
+                continue
+            yaws = (tuple(float(y) for y in np.arange(-180.0, 180.0, yaw_step_deg))
+                    if how.yaw_sweep else how.yaw_deg)
+            for yaw in yaws:
+                out.append(state(f"{dlc}_yaw{yaw:+.0f}", v_ewm, yaw=yaw,
+                                 alpha=site.alpha_ewm))
+            continue
+        for expr, speed, reason in inflow_points(row, parameters, site_parameters, "wind"):
+            if speed is None:
+                missing.append(NotRepresented(dlc, reason, expr))
+                continue
+            v = float(speed)
+            tag = f"{dlc}_V{v:.1f}"
+            if model == "EWS":
+                peak = site.ews_peak(v)
+                out += [state(f"{tag}_up", v, shear_v=peak), state(f"{tag}_dn", v, shear_v=-peak),
+                        state(f"{tag}_h", v, shear_h=peak)]
+            elif model == "ECD":
+                out.append(state(tag, v, gust=site.v_cg, yaw=site.ecd_direction_deg(v)))
+            elif model == "EOG":
+                out.append(state(tag, v, gust=site.eog_gust(v)))
+            elif model == "EDC":
+                out.append(state(tag, v, yaw=site.edc_direction_deg(v)))
+            elif model == "ETM":
+                out.append(state(tag, v, gust=k_etm * site.sigma_etm(v)
+                                 if how.turbulence_peak else 0.0))
+            elif model == "NTM":
+                out.append(state(tag, v, gust=k_ntm * site.sigma_ntm(v)
+                                 if how.turbulence_peak else 0.0))
+            elif model == "NWP":
+                out.append(state(tag, v))
+            else:
+                missing.append(NotRepresented(dlc, f"unknown wind model {model!r}", expr))
+    return out, missing
 
 
 def dlc_table(cases: Sequence[WindLoadCase]) -> list[dict[str, Any]]:
     return [{"name": c.name, "dlc": c.dlc, "description": c.description, "v_hub": c.v_hub,
              "rpm": c.omega * 30.0 / np.pi, "pitch_deg": c.pitch_deg, "yaw_deg": c.yaw_deg,
-             "gust": c.gust, "gamma_f": c.load_factor} for c in cases]
+             "gust": c.gust, "gamma_f": c.load_factor, "gamma_f_id": c.factor_id}
+            for c in cases]

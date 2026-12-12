@@ -13,11 +13,19 @@ The detailed lines between tidalshell and each tool or database are in
 
 - Run composition: which tool runs on which input, in what order; the command line
   (`tidalshell`) and the composition root (`src/app.py`).
-- The parameter schema ([docs/params.schema.json](docs/params.schema.json)) and the
-  glue that maps database records onto tool inputs.
-- Drivers for external programs: Nastran, MYSTRAN, CalculiX, Abaqus, OpenFAST,
-  XFOIL and the section codes, found by environment variable, their version
-  recorded with each result.
+- Reading the reference databases as its inputs (they serve other consumers too;
+  tools never read them). The parameter
+  schema ([docs/params.schema.json](docs/params.schema.json)) and the glue that maps
+  database records onto tool inputs; tools receive data, never a database.
+- Global verification and validation
+  ([G-0024](https://github.com/samhughes-fea/repository-guidelines/blob/main/decisions/G-0024-local-and-global-verification-and-validation.md)):
+  reference blades against their published studies, whole-system codes and
+  cross-tool comparisons such as beam against shell.
+- The solver adapter layer that puts every code of a family behind one interface,
+  importing each tool's own adapters (Nastran, CalculiX, Abaqus from shell-fem; the
+  section codes from anisotropic-section-model) and owning only the drivers no
+  single tool needs (OpenFAST, MYSTRAN), found by environment variable, their
+  version recorded with each result.
 - Models specific to its application: design load cases, load envelopes, the
   turbine placement of a blade, the benchmark matrix and acceptance gates.
 - The locked suite ([suite_manifest.toml](suite_manifest.toml)): the tool releases
@@ -33,8 +41,9 @@ The detailed lines between tidalshell and each tool or database are in
 | Cross-section stiffness | anisotropic-section-model |
 | Beam elements and beam solves | 1d-fem |
 | Shell elements of its own | shell-fem |
-| Blade-element momentum, polars | bem |
+| Blade-element momentum, polars and the XFOIL driver | bem |
 | Rotor assembly | rotor-dynamics |
+| A tool's local checks and the adapters to the external programs they use | that tool (G-0024) |
 | Blade, material and standards data | private databases, read through settings, never copied |
 | Calculation jobs, raw results, figures and reports | a private calculation workspace |
 

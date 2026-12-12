@@ -19,6 +19,14 @@ Two things differ from the recorded T5 series, and both are forced:
 The Gmsh comparison remesh is not part of this series: shell-fem solves the
 kernel mesh only.
 
+Integral parameters are also judged by the grid convergence index (Celik et al.
+2008, ``shell_fem.processing.diagnostics.grid_convergence_index``) on the three
+meshes, each with its representative size h = (A / N)^(1/2): the first four
+frequencies, the mass, and the tip rotation and deflection per unit tip moment
+in the tip chord frame. Each gets its observed order with the Richardson
+extrapolation to h -> 0 and GCI_fine (Fs 1.25), and the same with the order
+fixed at 2 (Fs 3), the formal order of the element.
+
 Usage::
 
     python scripts/partition_convergence.py --out runs/partition_convergence
@@ -114,6 +122,35 @@ def _curvatures(model: BladeModel, run: Any) -> list[dict[str, float]]:
     return rows
 
 
+def _tip_compliance(model: BladeModel, run: Any) -> dict[str, float]:
+    """Tip rotation and deflection per unit tip moment, tip chord frame (rigid fit at the tip).
+
+    Under the moment about the tip chord c, "flap" is the rotation about c and the
+    deflection along the normal n; "edge" is the same about n, deflecting along c.
+    """
+    nodes = np.asarray(model.kernel_shell.nodes)  # type: ignore[attr-defined]
+    tip_z = float(nodes[:, 2].max())
+    tip = np.nonzero(np.isclose(nodes[:, 2], tip_z))[0]
+    r = nodes[tip] - nodes[tip].mean(axis=0)
+    # u_i = t + theta x r_i, least squares over the tip nodes
+    a = np.zeros((3 * tip.size, 6))
+    a[0::3, 0] = a[1::3, 1] = a[2::3, 2] = 1.0
+    a[0::3, 4], a[0::3, 5] = r[:, 2], -r[:, 1]
+    a[1::3, 3], a[1::3, 5] = -r[:, 2], r[:, 0]
+    a[2::3, 3], a[2::3, 4] = r[:, 1], -r[:, 0]
+    rot = np.zeros((2, 2))
+    disp = np.zeros((2, 2))
+    for j, case in enumerate(run.cases):
+        d = case.displacements
+        u = np.concatenate([np.asarray(d[int(i) + 1], dtype=np.float64)[:3] for i in tip])
+        x, *_ = np.linalg.lstsq(a, u, rcond=None)
+        disp[:, j], rot[:, j] = x[:2] / M0, x[3:5] / M0
+    c = KernelShellGeometry(model.kernel_blade).chord_directions(np.array([tip_z]))[0, :2]
+    n = np.array([-c[1], c[0]])
+    return {"rot_flap": float(abs(c @ rot @ c)), "rot_edge": float(abs(n @ rot @ n)),
+            "defl_flap": float(abs(n @ disp @ c)), "defl_edge": float(abs(c @ disp @ n))}
+
+
 def _about(kap: np.ndarray, m: np.ndarray) -> float:
     """Bending curvature about unit axis ``m`` per moment about ``m``.
 
@@ -124,21 +161,24 @@ def _about(kap: np.ndarray, m: np.ndarray) -> float:
     return float(abs(grad @ np.array([m[1], -m[0]])))
 
 
-def run_case(name: str, h: float) -> dict[str, Any]:
+def run_case(name: str, h: float, params: ModelParams | None = None) -> dict[str, Any]:
     from shell_fem import BoundaryConditions, vibration_modes
 
     t0 = time.perf_counter()
-    model = create_builder(workers=1).build(case_params(h))
+    model = create_builder(workers=1).build(case_params(h) if params is None else params)
     t1 = time.perf_counter()
     run = ShellFemRunner().solve(model, _tip_moments(model))
     t2 = time.perf_counter()
     rows = _curvatures(model, run)
+    tip = _tip_compliance(model, run)
     blade = run.blade
     del run
     gc.collect()
     modes = vibration_modes(blade, BoundaryConditions().clamp(blade.nodes("root")),  # type: ignore[attr-defined]
                             n_modes=N_MODES)
     t3 = time.perf_counter()
+    from shell_fem.processing.diagnostics import mesh_size
+    h_rep = mesh_size(blade.mesh)  # type: ignore[attr-defined]
     part = model.kernel_shell
     return {
         "name": name,
@@ -149,6 +189,8 @@ def run_case(name: str, h: float) -> dict[str, Any]:
         "n_triangles": int(sum(len(e) == 3 for e in part.elements)),  # type: ignore[attr-defined]
         "n_nodes": len(part.nodes),  # type: ignore[attr-defined]
         "n_stations": len(part.stations),  # type: ignore[attr-defined]
+        "h_rep": float(h_rep),
+        "tip": tip,
         "mass": float((model.mesh.areas() * model.properties.element_areal_mass).sum()),
         "frequencies_hz": [float(f) for f in modes.frequencies_hz],
         "participation": np.asarray(modes.participation).tolist(),
@@ -187,6 +229,33 @@ def _compliance_change(a: dict[str, Any], b: dict[str, Any]) -> dict[str, float]
     return out
 
 
+def gci_table(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    """GCI and Richardson extrapolation of the integral parameters on three meshes."""
+    from shell_fem.processing.diagnostics import grid_convergence_index
+
+    if len(cases) != 3:
+        return {}
+    h = [c["h_rep"] for c in cases]
+    quantities: dict[str, list[float]] = {
+        **{f"f{k + 1}_hz": [c["frequencies_hz"][k] for c in cases] for k in range(4)},
+        "mass_kg": [c["mass"] for c in cases],
+        **{f"tip_{key}": [c["tip"][key] for c in cases]
+           for key in ("rot_flap", "rot_edge", "defl_flap", "defl_edge")},
+    }
+    out = {}
+    for name, values in quantities.items():
+        obs = grid_convergence_index(h, values)
+        two = grid_convergence_index(h, values, order=2.0, safety_factor=3.0)
+        out[name] = {
+            "values_fine_first": list(obs.values), "h_fine_first": list(obs.h),
+            "order": obs.order, "oscillatory": obs.oscillatory,
+            "extrapolated": obs.extrapolated, "gci_fine": obs.gci,
+            "asymptotic_ratio": obs.asymptotic_ratio,
+            "extrapolated_p2": two.extrapolated, "gci_fine_p2": two.gci,
+        }
+    return out
+
+
 def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
     keys = ("flap_median", "edge_median", "flap_max_root", "edge_max_root",
             "flap_max_outboard", "edge_max_outboard")
@@ -204,6 +273,7 @@ def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
         })
     last = steps[-1] if steps else None
     return {
+        "gci": gci_table(cases),
         "threshold": THRESHOLD,
         "steps": steps,
         "freq_gate": "not run" if last is None else ("met" if last["freq_within"] else "not met"),

@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 from bem import AerodynamicLoadCase, Inflow, OperatingPoint, aerodynamic_load_case
 
+from tests.tidal_rows import tidal_cases
 from tidalshell.design_loop import CM_PLACEHOLDER, blade_load_case, distributed_forces, outer_shape
 from tidalshell.loads.cards import NodalForceLoad, PressureLoad
 from tidalshell.loads.tidal import (
@@ -19,7 +20,6 @@ from tidalshell.loads.tidal import (
     SECTION_FORCES,
     DesignLoadBuilder,
     Site,
-    placeholder_cases,
 )
 from tidalshell.mesh.shell import ShellMesh
 
@@ -128,7 +128,7 @@ def test_section_forces_are_the_loop_load_case_and_the_site_stays_a_placeholder(
     assert load.force_y_n_per_m == pytest.approx(direct.force_y_n_per_m)
     assert load.force_x_n_per_m == pytest.approx(direct.force_x_n_per_m)
     builder = DesignLoadBuilder(pipeline, Site())
-    rated = next(c for c in placeholder_cases() if c.name == "rated")
+    rated = tidal_cases()["rated"]
     top = builder.build(model, rated, section_load=load)  # type: ignore[arg-type]
     bottom = builder.build(model, rated.at(180.0), section_load=load)  # type: ignore[arg-type]
     assert pipeline.calls == 0

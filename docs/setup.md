@@ -66,9 +66,11 @@ pip install -e .[validation,windio,dev,suite]
 It is not on PyPI. Install the locked suite with `pip install -e .[suite]`, or clone
 [shell-fem](https://github.com/samhughes-fea/shell-fem) beside this repository for an editable
 checkout. Nastran, MYSTRAN, CalculiX and Gmsh stay the benchmark set and do not need
-shell-fem. The geometry kernel pin is the submodule at kernel main after `v0.9.8`
-(`9a4b2946db288eb8843e1c6f7edeb4389ff21e63`; shell-fem pins the `v0.9.8` release, and
-main only adds #196, #197 and #195, whose chord points the added-mass plates use): kernel
+shell-fem. The geometry kernel pin is the submodule at kernel main after
+the `v0.9.11` release (`7228b211f7fbeaf698f515ec43387da011a59904`: #261 and #263, plus #267, the
+cap offset fix, #272, `write_vtu` cell data; #274, #278 and #280, windIO layer edges on the partition mesher; it reports 0.9.11 and moves to the next tag when one is cut; tidalshell reads
+windIO files with the kernel's `blade_from_windio`; shell-fem pins `v0.9.9`; 0.9.9 adds #196, #197 and #195,
+whose chord points the added-mass plates use, and removes the ruled mesher): kernel
 #182 gives the twisted chord that ribs and the tip closure take as 0°; #173, #174 and #185
 make the partition mesher, which tidalshell uses, honour partial-span webs and one owning
 station per element.
@@ -79,10 +81,9 @@ station per element.
 The design loop calls them for one blade and one load case and does not
 recompute blade modes.
 
-The optional `suite` extra pins `shell-fem` and `onedfem` (1d-fem main after v0.6.0, with #126 and #141) to the commits
-in `suite_manifest.toml`. 1d-fem brings `laminate-constitutive-model` (v0.5.0) and
-`anisotropic-section-model` (v0.15.0, section contract 3.3: sections in the kernel's blade
-frame B) through its own pins; pip accepts only one direct URL per package, so the extra
+The optional `suite` extra pins `shell-fem`, `onedfem` and `plybook` (main after #37, the ply book of a windIO blade's layers) (shell-fem main after #109, 1d-fem main after #174) to the commits
+in `suite_manifest.toml`. 1d-fem brings `laminate-constitutive-model` (v0.8.0) and
+`anisotropic-section-model` (v0.19.0; sections in the kernel's blade frame B) through its own pins; pip accepts only one direct URL per package, so the extra
 does not repeat them, and the manifest locks their commits. A benchmark-only install
 omits `[suite]`. The same file also
 locks `implicit-geometry-kernel`, `bem` and `rotor-dynamics`. A matrix run records any revision mismatch in

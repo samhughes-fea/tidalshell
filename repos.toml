@@ -45,10 +45,10 @@ owns = [
   "run composition: which tool runs on which input, in what order",
   "the locked suite (suite_manifest.toml) and this registry",
   "adapters that hand data from one tool's contract to another's",
-  "external solver decks and runners (Nastran, MYSTRAN, CalculiX, Abaqus, OpenFAST)",
-  "the solver adapter layer: one model per family (shell FE, section, beam) to every solver, suite tool or external code, and one result record (docs/solver_adapters.md)",
-  "adapters to external section codes (BECAS, PreComp, SONATA, ANBA4, VABS) and their readers",
-  "design load cases, load envelopes and the benchmark matrix",
+  "global verification and validation: reference blades against their published studies, whole-system codes (OpenFAST) and cross-tool checks such as beam against shell (G-0024)",
+  "the solver adapter layer: one model per family (shell FE, section, beam), one result record, built on the tools' own adapters, imported (docs/solver_adapters.md)",
+  "adapters to external programs no single tool's local checks need (OpenFAST, MYSTRAN)",
+  "design load cases: binding the design standards database's DLC templates to a rotor and a site, applying partial safety factors, choosing the cases a study runs and enveloping across them; the benchmark matrix",
   "the report writers and acceptance-gate checks that compare tools with references (the studies themselves, their data and results stay private)",
   "the turbine placement of a blade (hub, azimuth, precone, tilt, yaw), passed to tools as vectors in B",
   "which ply book and which material source a run uses, and solver cards (PCOMP, Z0, THETA) written from the kernel's layers and plybook's laminates",
@@ -63,6 +63,8 @@ never = [
   "blade-element momentum (bem)",
   "rotor assembly (rotor-dynamics)",
   "blade, material or design-standard data, or results computed from them (private databases and the projects that run studies)",
+  "a copy of a tool's external-solver adapter: it imports the tool's adapter (G-0024)",
+  "an XFOIL driver or polars (bem)",
 ]
 imports = [
   "implicit-geometry-kernel", "laminate-constitutive-model", "shell-fem",
@@ -120,7 +122,7 @@ summary = "The ply book of a blade: plies, materials, angles, stacking and drop 
 owns = [
   "ply definitions: material card, ply thickness, fibre angle about e1 of E, stacking sequence",
   "ply groups and drop design rules (stagger, ramp ratio, plies per step), producing named ply extents",
-  "the material and fibre-orientation half of windIO layer tables, and parametric ply books",
+  "plies built from the material and fibre-orientation half of a windIO layer table it is handed, and parametric ply books",
   "the laminate of each kernel element and wall, as laminate maps and callbacks for the tools",
   "ply tables and drop reports",
 ]
@@ -129,6 +131,7 @@ never = [
   "ply or laminate constitutive behaviour (laminate-constitutive-model)",
   "measured material data or blade definitions (private databases)",
   "solver cards such as PCOMP (tidalshell)",
+  "reading a database: the orchestrator loads blade and material data and populates plybook with it or data derived from it",
 ]
 imports = ["implicit-geometry-kernel", "laminate-constitutive-model"]
 
@@ -143,13 +146,14 @@ owns = [
   "a mesh-level Layup for meshes that are not the kernel's",
   "linear and nonlinear statics, buckling, mass, through-thickness stress and failure",
   "beam section properties extracted from the shell model, as a reference",
+  "optional writers, runners and readers of the external shell codes its own local checks use (Nastran, CalculiX, Abaqus), lazily loaded (G-0024)",
 ]
 never = [
   "blade or section geometry, or its own production mesh (implicit-geometry-kernel)",
   "laminate constitutive behaviour (laminate-constitutive-model)",
   "cross-section stiffness models (anisotropic-section-model)",
   "beam solvers (1d-fem)",
-  "writers, runners or readers of other solvers (Nastran, CalculiX, Abaqus): tidalshell",
+  "cross-tool studies on a reference blade, such as beam against shell (tidalshell)",
 ]
 imports = ["implicit-geometry-kernel", "laminate-constitutive-model"]
 
@@ -157,21 +161,27 @@ imports = ["implicit-geometry-kernel", "laminate-constitutive-model"]
 role = "tool"
 private = false
 package = "anisotropic_section_model"
-summary = "What is this cross-section? Stiffness, mass and stress recovery of one section."
+summary = "What is this cross-section? Stiffness, mass and stress recovery of one section at one station."
 owns = [
-  "6x6 Timoshenko and 4x4 classical stiffness, mass, shear/tension/mass centres",
-  "thin-walled and solid section models, warping, GBT, pretwist and taper modifiers",
-  "section stress recovery, ply stresses and failure exposures",
+  "6x6 Timoshenko and 4x4 classical stiffness, mass, shear/tension/mass centres of one section",
+  "thin-walled and solid section models, warping and GBT cross-section modes",
+  "station modifiers of one section from local rates: pretwist, initial curvature, taper",
+  "section terms for geometric nonlinearity and stability: second-order (Wagner), GBT geometric and Brazier terms",
+  "thermal and hygral section forces and residual ply stresses for a field given on the section",
+  "section stress recovery, ply stresses, failure exposures and layup derivatives of section quantities",
+  "meshing the section's ply regions into its own section elements",
   "BeamDyn and windIO export of section tables",
   "the versioned section contract (SECTION_API) read by 1d-fem",
+  "optional writers, runners and readers of the external section codes its own local checks use (BECAS, PreComp, SONATA, ANBA4, VABS), with their recorded numbers and provenance (G-0024)",
 ]
 never = [
-  "anything along the span: beam elements, solves, load cases (1d-fem)",
-  "blade or section geometry (implicit-geometry-kernel; read by duck typing)",
-  "laminate constitutive behaviour (laminate-constitutive-model)",
-  "ply books or layups (plybook; it takes plybook's laminates through its laminates map, without importing it)",
-  "whole-blade shell models (shell-fem; tests and examples only)",
-  "running other section codes (BECAS, PreComp, SONATA, ANBA4, VABS) or keeping their computed results (tidalshell); comparisons with published numbers stay",
+  "anything along the span: a span coordinate, a second station, beam elements, beam solves, buckling half-wavelengths or signature curves, solver load cases (1d-fem); the frozen reference beams are the one exception, for tests and examples",
+  "blade or section geometry: cutting a blade, placing plies in metres, wall curvature, the beam-axis rates or differentiating geometry along the span (implicit-geometry-kernel; read by duck typing)",
+  "ply or laminate constitutive behaviour: Q, ABD, transverse shear stiffness, 3D ply stiffness and rotation, free thermal and hygral strains, failure criteria (laminate-constitutive-model)",
+  "ply books or layups, or choosing a wall's laminate (plybook; it takes plybook's laminates through its laminates map, without importing it)",
+  "shell or solid models of the blade surface (shell-fem; tests and examples only)",
+  "cross-tool studies on a reference blade, such as section against shell, and studies of reference blades against other section codes (tidalshell, global V&V)",
+  "licensed program source, documents or example inputs (BECAS): only its own writer, reader and recorded output numbers with provenance",
 ]
 imports = ["laminate-constitutive-model"]
 
@@ -184,7 +194,8 @@ owns = [
   "beam, bar and truss elements, from Euler-Bernoulli to geometrically exact",
   "assembly, supports, loads; static, eigen, buckling, harmonic, transient solves",
   "rotating structures and the blade's own (centrifugally stiffened) modes",
-  "ply checks along the beam, envelopes and sensitivities of beam responses",
+  "ply checks along the beam, envelopes of beam responses over the solver load cases it is given, and sensitivities",
+  "optional adapters to external beam programs its own local checks use, with recorded numbers and provenance (G-0024)",
 ]
 never = [
   "a cross-section's stiffness (anisotropic-section-model, through the section provider)",
@@ -192,7 +203,8 @@ never = [
   "ply books, layups or ply drop rules (plybook; it takes plybook's laminates through its laminates map, without importing it)",
   "blade geometry (implicit-geometry-kernel)",
   "rotor assembly across blades, hub and shaft (rotor-dynamics)",
-  "running other solvers (OpenFAST, CalculiX, PreComp) to make its references (tidalshell)",
+  "cross-tool studies on a reference blade, such as beam against shell (tidalshell)",
+  "a section code adapter of its own: it imports anisotropic-section-model's (PreComp)",
 ]
 imports = ["anisotropic-section-model", "laminate-constitutive-model", "implicit-geometry-kernel"]
 

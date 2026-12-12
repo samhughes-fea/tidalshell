@@ -13,8 +13,30 @@ summarised in [docs/status.md](docs/status.md).
   the strip-heave plates turn on 1d-fem's `rotary_inertia`, and `Buoyancy`,
   `buoyancy_from_kernel` and `gravity_in_b` (`results.added_mass`) hand 1d-fem's
   `hydrostatic` prestress the section weight and the buoyancy at the centroid of the
-  kernel's outer-mould-line area (`geometry.blade.oml_areas_b`). The 1d-fem pin moves to
-  the merge of 1d-fem #141.
+  kernel's outer-mould-line area (`geometry.blade.oml_areas_b`). The suite's 1d-fem pin
+  already includes 1d-fem #141 (#3).
+- Mesh convergence of the integral parameters by GCI and Richardson extrapolation
+  (ported from the archived repository's #59): `scripts/partition_convergence.py` records
+  each mesh's representative size and the tip rotation and deflection per unit tip
+  moment, and reports the observed order, the extrapolated value and GCI_fine, also with
+  the order fixed at 2. `MeshParams.laminate_station` ("root", the default, or "mid")
+  sets where a skin or web element takes its laminate along its bay.
+  `examples/laminate_sampling_gci.py` compares the two with a constant-layup control.
+  The evidence on the synthetic solver-report blade is in `docs/mesh_convergence.md` and
+  `tests/test_partition_gci.py`.
+- The kernel submodule moves to kernel main `7228b21` (#280: layer edges that meet partway along the span zip with triangles), so `scripts/compare_stacks.py` also meshes designs whose trailing-edge layers run onto each other.
+- The kernel submodule moves to kernel main `aefb7f2`: #274 (a zero-width windIO layer window places nothing) and #278 (loop partitions keep their direction along the span; band edges a hair from a web foot or each other merge), so `scripts/compare_stacks.py` meshes more of the open reference designs.
+- `scripts/compare_stacks.py` stores its data instead of CSV reports: `stacks.vtu` (the layered mesh with both stacks as cell fields, written by the kernel's `write_vtu(cell_data=...)`, kernel #272, through `geometry.layers.write_mesh_vtu`) and `stacks.npz` (every number: mesh, each element's plies in both stacks, the region table and the run's settings), so one run gives all the data and how to look at them is chosen later. New `results.stack_comparison.write_vtu` and `write_npz`; `ElementStacks` keeps its mesh and plies. The kernel submodule moves to kernel main `2ad29ac` (#267 cap offset from the skin gauge, #272), still reporting 0.9.11.
+- A windIO blade carries its layers as the kernel's layer extents (`blade.blade_layers`, new `geometry/layers.py`: `BladeLayers`, `windio_blade_layers`), beside the partition stacks, with plybook's book for their plies (`BladeLayers.book()`, plybook joins the `suite` extra and `suite_manifest.toml`) and a mesh with a line at every layer edge (`BladeLayers.shell_mesh`). New `results/stack_comparison.py` (`element_stacks`, `compare_regions`) and `scripts/compare_stacks.py` give both stacks on that mesh, element by element and per region, for a blade passed in at run time; the report stays with the run. PCOMPs still come from the partition stacks: they move after the comparison has been run on the reference blades (laminate tool chain, step 7).
+
+### Changed
+
+- The `dev` extra declares matplotlib. Four test modules import `scripts/solver_report.py`, which plots; matplotlib used to arrive with the old suite pins and stopped after the move to LCM 0.8.0 (#18), so the GitHub pytest jobs failed at collection.
+- A windIO file's blade is now built by the kernel's own reader, `blade_from_windio(cap_id="between_webs", skin_id="whole_loop", span_interp="linear")` (kernel #261, #263; pinned at the kernel's v0.9.11 release, 8329a92, `>=0.9.11,<0.9.12`), instead of tidalshell's loft of its own sections. Spar caps are still the one-sided bands between the outer web feet, and the skin gauge is still every layer that covers the whole loop, so the walls keep their gauges. The outer surface is now the kernel's reading of the file, which lies closer to the file's aerofoils, and meshes change with it. `WindIOBlade.source` records the file read; a blade another format's adapter built has none and goes through the old loft with a `DeprecationWarning`. The partition stacks (`WindioStacks`) are unchanged (#20).
+- The suite moves to laminate-constitutive-model v0.8.0 (0c417b9) and anisotropic-section-model v0.19.0 (2c16ff1), through shell-fem main after #109 (e10a76f: per-element `build_layered`, kernel v0.9.9) and 1d-fem main after #174 (78c43ab: beam nodes at ply drops), in `suite_manifest.toml`, the `suite` extra and `docs/setup.md`. `PartitionedShellMesh` gains `name`, the kernel's word for `region`, which shell-fem's kernel-mesh builder reads; the old shell-fem pin carried a tidalshell-only shim for it. This is step 6 of the laminate tool-chain plan: the suite installs on one constitutive model, so plybook can join it.
+- The geometry kernel pin moves to its v0.9.9 release (8a20590): the submodule, `suite_manifest.toml`, `pyproject.toml` (`>=0.9.9,<0.9.10`), `KERNEL_SERIES` and `docs/setup.md`. 0.9.9 removes the ruled mesher, which tidalshell no longer used; the production-mesh test now checks that no kernel warning fires. No result changes in the test suite (#17).
+
+### Added
 
 - The shared development standard: tidalshell is the suite's orchestrator. Its
   values are in `.github/standard.yml`, and from them the synced workflows (PR title
@@ -22,8 +44,56 @@ summarised in [docs/status.md](docs/status.md).
   community files and the shared `AGENTS.md` and `SECURITY.md` blocks are rendered;
   `SCOPE.md`, `CONTRIBUTING.md`, `RELEASING.md`, `docs/typing.md` and
   `requirements/lint.txt` (#62).
+- `benchmarks/beam_vs_shell/`: the cross-tool beam-against-shell studies (G-0024), from
+  1d-fem by way of the archived repository's #73 and #74, as generic code. A sections
+  study (1d-fem thin-walled and 2D sections against prismatic shell-fem segments) and a
+  blade-segment study (1d-fem beams against shell-fem and CalculiX shells: static, modal,
+  `NLGEOM`), with the sandwich-strip check of the shell's core shear. The blade is a
+  section record passed in at run time with its core and cap materials named, and every
+  output goes to a directory outside the repository; no blade data, recorded numbers or
+  figures are committed. Tests run them on a synthetic blade.
 
 ### Changed
+
+- `docs/boundaries.md`: the section model's deprecated types are removed in its 0.20.0, not 0.19.0 (ASM #169), and Puck's `R_TT` comes from laminate-constitutive-model (ASM #177).
+
+- `docs/boundaries.md`: the anisotropic-section-model overlaps are marked done where
+  they are (own laminate theory, 3D material and rotation, `PlyStrength`, the
+  `laminate_lookup` fallback, the engine frame letter, the ply-angle map, `SCOPE.md`);
+  the two-cut taper stays open until the kernel's gap G33, and ply placement until G30.
+
+- `tidalshell.solvers.shell` imports shell-fem's Nastran, CalculiX and in-process
+  adapters instead of keeping copies (G-0024). Its API is unchanged; the solvers are thin
+  mappers over shell-fem's adapters (`solvers/shell/solvers.py`), and the writers,
+  readers and deck helpers are re-exported from shell-fem. The copied `calculix.py`,
+  `nastran.py`, `decks.py`, `shellfem.py`, their writer and reader tests and
+  `scripts/shell_solver_benchmark.py` are removed (shell-fem's `shell-fem-benchmarks`
+  replaces the script). Ported from the archived repository's #65.
+
+- `docs/boundaries.md` and `repos.toml` state anisotropic-section-model's line with each
+  neighbour (takes, gives, never), the thermal and hygral split and the local-rates rule,
+  and list the overlaps found at its boundaries. Ported from the archived repository's #72.
+
+- The DLC template reader and inflow expansion (`read_template`, `template_rows`,
+  `inflow_points` and their helpers) move from `loads/matrix.py` to a new
+  `loads/templates.py`, which imports nothing else from `tidalshell.loads`. This removes
+  the `matrix`/`tidal`/`wind` import cycle. `loads.matrix` still re-exports the three
+  public names; behaviour is unchanged.
+
+- Design load cases read their rows, load factors and tidal site from data, not code:
+  `loads/factors.py` picks each row's partial load factor from the design standards
+  database's factor table, the wind cases come from its IEC template rows, and the tidal
+  chain runs the DNV-ST-0164 rows on a site file (`loads/placeholder_tidal_site.yaml`).
+  The hard-coded `iec_dlcs`, `GAMMA_F` and `placeholder_cases` are gone. Ported from the
+  archived repository's #70.
+
+- Boundaries follow G-0024 again: a tool owns the adapters to the external programs its
+  local checks use and tidalshell imports them; tidalshell owns global V&V and only the
+  adapters no single tool needs (OpenFAST, MYSTRAN). The reference databases are
+  inputs to orchestrators (tidalshell among others), handed to the tools as data. The overlaps table lists the windIO
+  readers, cantilever modes, structure model, strength recovery and hard-coded material
+  factors still on the tools' side (`repos.toml`, `docs/boundaries.md`,
+  `docs/solver_adapters.md`, `SCOPE.md`).
 
 - The package version has one home, `__version__` in `src/__init__.py`; `pyproject.toml`
   reads it, and declares the README as the long description (#62).

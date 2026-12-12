@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 from bem import StallAwareCpProvider, ThinAerofoilCpProvider, thin_aerofoil_polar
 
+from tests.tidal_rows import tidal_cases
 from tidalshell.aero.pipeline import HydroLoadPipeline
 from tidalshell.aero.polars import (
     AnalyticPolarProvider,
@@ -39,7 +40,6 @@ from tidalshell.loads.tidal import (
     DesignLoadCase,
     LinearWave,
     Site,
-    placeholder_cases,
 )
 from tidalshell.loads.wind import WindLoadCase, WindSite
 from tidalshell.solvers.runner import MYSTRAN_DIALECT, MystranRunner
@@ -100,7 +100,7 @@ def test_placeholder_rotor_fits_the_water_column() -> None:
     site = Site()
     r_tip = 13.0
     assert site.hub_depth - r_tip > 0.0 and site.hub_depth + r_tip < site.depth
-    for case in placeholder_cases():
+    for case in tidal_cases().values():
         if case.wave is not None:
             assert case.wave.steepness(site.depth) < 1.0 / 7.0
 
@@ -174,7 +174,7 @@ def _pressure(loads: tuple[object, ...]) -> PressureLoad:
                                                ("parked", 180.0), ("rated", 90.0)])
 def test_case_loads_are_consistent(model: BladeModel, builder: DesignLoadBuilder,
                                    name: str, azimuth: float) -> None:
-    case = next(c for c in placeholder_cases() if c.name == name).at(azimuth)
+    case = tidal_cases()[name].at(azimuth)
     m = model.mesh
     dry = builder.build(model, replace(case, hydrostatic=False))
     p = _pressure(dry.loads)
@@ -210,7 +210,7 @@ def _wind(model: BladeModel) -> tuple[DesignLoadBuilder, WindLoadCase]:
     pipe = HydroLoadPipeline(StalledAnalyticPolarSource(),
                              StallAwareCpProvider(ThinAerofoilCpProvider()))
     case = WindLoadCase("w", "1.3", "pitched, rotating, factored", 40.0, 6.0 / r_tip * 40.0,
-                        20.0, "N", yaw_deg=20.0, azimuth_deg=90.0)
+                        20.0, 1.35, yaw_deg=20.0, azimuth_deg=90.0)
     return DesignLoadBuilder(pipe, site), case  # type: ignore[arg-type]
 
 
@@ -248,7 +248,7 @@ def test_wind_case_loads_in_the_pitched_blade_frame(model: BladeModel) -> None:
 def test_root_loads_carry_the_partial_load_factor(model: BladeModel) -> None:
     builder, case = _wind(model)
     n = builder.root_loads(model, builder.build(model, case))
-    a = builder.root_loads(model, builder.build(model, replace(case, load_type="A")))
+    a = builder.root_loads(model, builder.build(model, replace(case, load_factor=1.1)))
     ratio = 1.35 / 1.1
     assert n.flap == pytest.approx(ratio * a.flap, rel=1e-12)
     assert n.edge == pytest.approx(ratio * a.edge, rel=1e-12)
@@ -290,7 +290,7 @@ def test_root_loads_match_solver_reactions(model: BladeModel, builder: DesignLoa
     if not runner.available:
         pytest.skip("MYSTRAN not available")
     if kind == "tidal":
-        case = next(c for c in placeholder_cases() if c.name == "rated").at(90.0)
+        case = tidal_cases()["rated"].at(90.0)
     else:
         builder, case = _wind(model)  # type: ignore[assignment]
     cl = builder.build(model, case)

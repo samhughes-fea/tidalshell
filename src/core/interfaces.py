@@ -91,6 +91,12 @@ class PartitionedShellMesh:
     stations: tuple[float, ...]
     owner: tuple[float, ...] = ()
 
+    @property
+    def name(self) -> tuple[str, ...]:
+        """``region`` under the kernel's own name, so tools that take a kernel mesh
+        take this one."""
+        return self.region
+
 
 class ShellGeometry(ABC):
     """A blade's geometry from an external geometry kernel: its span and its shell mesh."""
@@ -101,9 +107,8 @@ class ShellGeometry(ABC):
         """Root and tip ``z`` (m)."""
 
     @abstractmethod
-    def shell_mesh(self, *, element_size: float | None = None,
-                   n_span: int | None = None) -> PartitionedShellMesh:
-        """The kernel's own shell mesh, at a target element edge (m) or a station count."""
+    def shell_mesh(self, *, element_size: float) -> PartitionedShellMesh:
+        """The kernel's own shell mesh (its partition mesher) at a target element edge (m)."""
 
 
 # --------------------------------------------------------------------------- mesh / properties
