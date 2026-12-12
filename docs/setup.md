@@ -66,10 +66,12 @@ pip install -e .[validation,windio,dev,suite]
 It is not on PyPI. Install the locked suite with `pip install -e .[suite]`, or clone
 [shell-fem](https://github.com/samhughes-fea/shell-fem) beside this repository for an editable
 checkout. Nastran, MYSTRAN, CalculiX and Gmsh stay the benchmark set and do not need
-shell-fem. The geometry kernel pin is the submodule at kernel main after
-the `v0.9.11` release (`7228b211f7fbeaf698f515ec43387da011a59904`: #261 and #263, plus #267, the
-cap offset fix, #272, `write_vtu` cell data; #274, #278 and #280, windIO layer edges on the partition mesher; it reports 0.9.11 and moves to the next tag when one is cut; tidalshell reads
-windIO files with the kernel's `blade_from_windio`; shell-fem pins `v0.9.9`; 0.9.9 adds #196, #197 and #195,
+shell-fem. The geometry kernel pin is the submodule at the kernel's `v0.9.12` release
+(`ffd4d032a6f24998ec63499a7d3428c5daa208a4`: the blade field with its section probe and jet,
+the mesh probe and node records, #297 to #306, and the strip loft removed, #303; before it
+#261 and #263, #267, the cap offset fix, #272, `write_vtu` cell data; #274, #278 and #280,
+windIO layer edges on the partition mesher); tidalshell reads
+windIO files with the kernel's `blade_from_windio`; shell-fem moves to `v0.9.12` in its #121; 0.9.9 adds #196, #197 and #195,
 whose chord points the added-mass plates use, and removes the ruled mesher): kernel
 #182 gives the twisted chord that ribs and the tip closure take as 0°; #173, #174 and #185
 make the partition mesher, which tidalshell uses, honour partial-span webs and one owning
