@@ -78,6 +78,29 @@ plybook adds only the laminate each element or wall needs, keyed by the layer na
 kernel carries. The external solvers take the PCOMPs tidalshell writes from those same
 laminates, with THETA from the kernel's element axes.
 
+### Hand-offs between the tools
+
+Every line between two tools is crossed by a named hand-off, and each hand-off has one
+sender and one form. A tool takes only what its row says and never rebuilds it from
+something else. "Planned" rows are agreed but not built yet; until they land, the
+consumer's stop-gap is listed under the known overlaps below.
+
+| Hand-off | From | To | What crosses, and in what form | State |
+|---|---|---|---|---|
+| Ply extents | plybook | implicit-geometry-kernel | layer keys, span and arc windows, thickness, stack position and drop schedule of every ply | built |
+| Angle rule | plybook | implicit-geometry-kernel | with the ply's extent: a constant, a law of span, fixed to a reference direction on the surface, or a geodesic tow | planned |
+| Layer report | implicit-geometry-kernel | plybook | ordered layer keys and thicknesses per shell element and per wall segment; per point along a wall, with the fibre direction evaluated from the angle rule | per element and segment built; per point planned |
+| Topology events | implicit-geometry-kernel | anisotropic-section-model, plybook | web starts and ends, ply drops, core ramps, partition merges and splits near a station, each carrying plybook's layer keys unchanged | planned |
+| Laminate | plybook | shell-fem, anisotropic-section-model, 1d-fem | a laminate-constitutive-model `Laminate`, through the laminate map or callback each tool already accepts; none of them imports plybook | callbacks built in shell-fem and ASM, not yet used in tidalshell's runs; 1d-fem blade jobs still use their own region rule |
+| Material, free strain | laminate-constitutive-model | plybook, anisotropic-section-model, shell-fem, 1d-fem | ply stiffness (orthotropic today, general anisotropic planned), its rotation, expansion coefficients and free strains, strength criteria | built; general material, eigenstrain and profiles planned |
+| Section station | implicit-geometry-kernel | anisotropic-section-model | the cut at one z, its plane (authored or normal), wall mid-lines (straight, curved planned), section-plane regions with layer keys, and the local rates (twist, the two axis curvatures, taper of wall points and thicknesses) analytic, in B | cuts built; one station type, exact rates and regions planned |
+| Reference axis | implicit-geometry-kernel | 1d-fem | station positions, the pitch-axis line, its curvature and twist rate | built; read by 1d-fem's blade job planned |
+| Section | anisotropic-section-model | 1d-fem | the versioned `SECTION_API` contract: D, M, centres, mode basis, load offsets, thermal and hygral section forces, stress and strength influence, layup derivatives | built, grows by contract minors |
+| Station inputs | 1d-fem | anisotropic-section-model | numbers at one station: twist, curvature and taper rates, a temperature and moisture field over the section | built |
+| Design variables | plybook | 1d-fem | named ply-group parameters (count, start and end, drop spacing, angle) and the layup parameters each one moves (thickness or angle of a layer key) | planned |
+| Shell mesh | implicit-geometry-kernel | shell-fem | linear and quadratic shell meshes with their curvature | built |
+| Reference results | shell-fem | anisotropic-section-model, 1d-fem (in their tests and examples) | verification cases to compare with; never an input to another tool's `src/` | built, more planned |
+
 ## The hard boundaries
 
 ### Geometry: implicit-geometry-kernel only
@@ -97,7 +120,16 @@ The fix is generic and never names the consumer that found the gap.
 - Where each ply lies, in metres, is geometry: the kernel places the named ply extents
   plybook hands it on its sections and mesh, and reports the ordered layer keys and
   thicknesses of every element and wall. The names are opaque keys to the kernel.
-- The kernel holds no materials, ply definitions or angles, stiffness, loads, solvers or solver decks. Data a
+- A fibre direction on a surface is geometry, but the rule that sets it is not: plybook
+  hands the kernel each ply's angle rule with its extent, the kernel evaluates the
+  direction at points, and it holds no default angle of its own.
+- Topology events (web ends, ply drops, core ramps) carry plybook's layer keys unchanged,
+  and section-plane regions (trailing-edge bonds, web feet) carry layer keys, never a
+  material, so plybook binds them like any wall.
+- Span rates of a cut (twist, axis curvature, taper of wall points and thicknesses) are
+  the kernel's, analytic, at one station and in B. No consumer differences two cuts or
+  two stations to get them.
+- The kernel holds no materials, ply definitions or angle rules, stiffness, loads, solvers or solver decks. Data a
   consumer applies to geometry, such as a spar cap's offset from the skin mid-surface, is
   produced by the kernel as geometry and applied downstream (PCOMP `Z0` in tidalshell).
 - Frame maps of force and moment vectors are geometry; computing loads is not.
@@ -109,6 +141,13 @@ recovery, failure criteria) lives only here, in NumPy alone. shell-fem and
 anisotropic-section-model pin it by tag, so a change they need is released here first.
 Measured coupon data and fitted material cards are not code: they live in the
 private materials data and are passed in as data.
+
+Anything a material law needs grows here first, before a consumer uses it: a general
+anisotropic 3D stiffness, a full expansion tensor and other eigenstrains, temperature or
+moisture profiles through the thickness, and the derivatives of ply stiffness and free
+strain with respect to ply angle and thickness. laminate-constitutive-model takes a
+temperature and moisture state as given; it never solves for one, and it never knows
+where a ply lies, which plies exist or anything about a whole section.
 
 ### Ply book: plybook
 
@@ -125,7 +164,12 @@ anisotropic-section-model and 1d-fem already accept. It never places a band on a
 table from the blade catalogue and material cards from that catalogue (design plies) or
 the materials data (fitted cards), and populates plybook with that data or data derived
 from it. Which ply book and which material source a run uses is tidalshell's run
-composition. Owner's decision of 2026-12-04, after tidalshell's own layups were found to
+composition. A fact about a ply has three owners, and plybook holds only the first: what
+the ply is (its card, angle rule, order and drop schedule) is plybook's, where it lies is
+the kernel's, and how it behaves is laminate-constitutive-model's. The design variables
+of a layup (ply count, start and end, drop spacing, angle) are plybook's too, with the
+map from each to the layup parameters it moves, so derivatives chain back to them.
+Owner's decision of 2026-12-04, after tidalshell's own layups were found to
 compute geometry and laminates; shell-fem keeps its mesh-level `Layup` for meshes that are
 not the kernel's.
 
@@ -134,7 +178,10 @@ not the kernel's.
 The high-fidelity reference: shell and layered solid elements, the 3D blade model built
 on the kernel's mesh with laminates from plybook, nonlinear statics, buckling, through-thickness
 stresses and failure. Beam section properties extracted from a shell model are a
-reference for anisotropic-section-model, not a replacement for it. A geometry gap found
+reference for anisotropic-section-model, not a replacement for it: shell-fem is a
+reference, never a source, and none of its results is an input to another tool's `src/`.
+Its curved, tapered, heated and drop-region cases are what the section and beam tools'
+examples compare with. A geometry gap found
 here is a kernel to-do, not a local workaround. shell-fem also owns the optional writers,
 runners and readers of the external shell codes its own local checks use (Nastran,
 CalculiX, Abaqus), lazily loaded; tidalshell imports them rather than keeping copies
@@ -185,6 +232,17 @@ Everything along the span is 1d-fem's: elements, assembly, supports, solver load
 every solve. 1d-fem never computes a section's stiffness itself: it reads sections
 through its section provider (ASM), under the versioned `SECTION_API` contract agreed
 between the two repositories (a change is a new contract version in both).
+
+- No section integral or correction is computed in 1d-fem, curvature and pretwist
+  corrections included: every section on a curved or twisted element is solved by the
+  section model with its local rates.
+- Rates come from the kernel's reference axis, not from differencing 1d-fem's own
+  stations or an axis polyline of its own. The frame's turning between stations stays
+  1d-fem's.
+- Strength: the section model checks one station; 1d-fem builds the envelope along the
+  span from those station checks.
+- Laminates for a kernel blade come from plybook's binding; 1d-fem's own region rule
+  (`region_laminate.txt`) is for hand-written jobs.
 
 ### Aerodynamics and rotor: bem and rotor-dynamics
 
@@ -290,6 +348,20 @@ provide, the change goes into that tool (released, then the pin is bumped here),
 into a local copy. Adapters convert between contracts; they do not compute physics or
 geometry of their own.
 
+## Subjects that cross several tools
+
+Some subjects touch three or four tools. Each part of them has one owner:
+
+| Subject | Who owns which part |
+|---|---|
+| A ply | plybook: what it is (card, angle rule, order, drop schedule). Kernel: where it lies in metres. laminate-constitutive-model: how it behaves. The section, beam and shell tools take the bound laminate |
+| A fibre angle | plybook: the rule. Kernel: the direction it gives at a point on the surface (frame E). laminate-constitutive-model: the ply frame M and the rotated stiffness |
+| A ply drop | plybook: the drop schedule and its rules. Kernel: where it lies and the topology event that reports it, with the ply's key. Section model: the section on each side and its end effects at one station |
+| Twist, curvature and taper | Kernel: the rates, analytic, in B. Section model: the twisted, curved or tapered section at one station. 1d-fem: the turning of the frame between stations |
+| Thermal and hygral loads | laminate-constitutive-model: each ply's free strain for a given state. Section model: the section forces and residual ply stresses for a field on the section. 1d-fem: the field along the span and the beam loads. shell-fem: the reference. The field itself is an input |
+| Strength | laminate-constitutive-model: the criteria and exposures at a point. Section model: ply stresses and exposures at one station. 1d-fem: the envelope along the span. tidalshell: design load cases and their factors |
+| Layup derivatives | plybook: the design variables and what each one moves. laminate-constitutive-model: derivatives of ply stiffness and free strain. Section model: derivatives of section quantities. 1d-fem: the chain through the span solve |
+
 ## Coordinate frames
 
 One set of frames for the whole suite, defined by implicit-geometry-kernel (its R1 and R8
@@ -387,6 +459,16 @@ made in the owner and released, then the consumer drops its copy.
 | ASM `SCOPE.md` | "Section builders (2D meshes, geometry-kernel cuts)", "benchmarks against external results"; no plybook or tidalshell row in Out of scope | this document | Done (ASM #165) |
 | shell-fem `post_processing/beam_section_properties.py` `transform_beam_stiffness` | Moves a 6 x 6 to another reference point and angle | ASM (`axes`) | Accepted: shell-fem may not import ASM; its extracted properties are a reference only |
 
+## Known overlaps at 1d-fem's boundaries
+
+Each is to be moved to its owner or replaced by it, not extended:
+
+| Where | What it does today | Belongs to | Fix |
+|---|---|---|---|
+| 1d-fem `pre_processing/element_library/section_curvature.py` (`with_curvature`, `with_pretwist`) | A Winkler curvature and a pretwist correction of a section, used when a section is not solved again by the section model | anisotropic-section-model (the section on a curved, twisted beam) | Solve every such section in the section model with its local rates, then deprecate the fallback |
+| 1d-fem `interfaces/blade/blade_beam_job.py` | Builds its own axis polyline and writes only the pretwist rate; sections come from plane cuts | implicit-geometry-kernel (the reference axis and its curvature, the normal cut) | Take the rates from the kernel's reference axis, then its station type |
+| 1d-fem `RegionLaminates` (`region_laminate.txt`) on kernel blades | Decides a region's laminate from a label, region and kind rule | plybook (binding layer keys to laminates) | A plybook binding is the main path for kernel blades; the region rule stays for hand-written jobs |
+
 ## Adapter work still to do
 
 Each item brings the suite into line with G-0024 (one adapter per program, owned by the
@@ -399,6 +481,22 @@ tool whose local checks use it):
 What stays in the tools: shell-fem's backends and its CalculiX cross-check examples,
 anisotropic-section-model's BECAS same-mesh benchmark (its own writer, reader and recorded
 numbers, never BECAS itself), and every comparison with published numbers.
+
+## How a boundary moves
+
+When work needs a capability on the other side of a line, the line does not bend:
+
+1. **The owner builds first.** A capability that belongs to another tool lands there, in
+   its own release; the consumer then pins that release and adds only an adapter. A
+   stop-gap in the consumer is listed under the known overlaps until it goes.
+2. **Upstream ships before downstream.** A new contract field goes out in the sending
+   tool's release before the receiving tool's pull request pins it (for example the
+   section model before 1d-fem).
+3. **The record moves with the work.** Each piece of work names the boundary it crosses
+   before it starts, and the pull request that moves a line, or adds or changes a
+   hand-off, updates this document and `repos.toml` in the same round.
+4. **Stations stay stations.** The section model takes everything as values at one
+   station; nothing gives it a span coordinate or a neighbouring station.
 
 ## Deciding where something belongs
 
