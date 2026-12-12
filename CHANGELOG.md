@@ -30,6 +30,12 @@ summarised in [docs/status.md](docs/status.md).
   "Known overlaps between the kernel and plybook" rows: plybook's free laminate `offset`
   and the kernel's `PlyDrop` (#28).
 
+- Rotary added inertia and buoyancy on the in-water rung (`rotation_terms='added_mass'`):
+  the strip-heave plates turn on 1d-fem's `rotary_inertia`, and `Buoyancy`,
+  `buoyancy_from_kernel` and `gravity_in_b` (`results.added_mass`) hand 1d-fem's
+  `hydrostatic` prestress the section weight and the buoyancy at the centroid of the
+  kernel's outer-mould-line area (`geometry.blade.oml_areas_b`). The suite's 1d-fem pin
+  already includes 1d-fem #141 (#3).
 - Mesh convergence of the integral parameters by GCI and Richardson extrapolation
   (ported from the archived repository's #59): `scripts/partition_convergence.py` records
   each mesh's representative size and the tip rotation and deflection per unit tip

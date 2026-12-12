@@ -68,11 +68,14 @@ def eigen_settings(
         options: ModelOptions, omega: float | None,
         origin: Sequence[float],
         added_mass: Mapping[str, Any] | None = None,
+        hydrostatic: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Eigen job settings. Rotation is omitted on ``none`` or at zero speed.
 
     On the ``added_mass`` rung ``added_mass`` is 1d-fem's per-element
-    ``strip_heave`` settings (``StripHeavePlates.settings``) and is required.
+    ``strip_heave`` settings (``StripHeavePlates.settings``) and is required;
+    ``hydrostatic`` is 1d-fem's weight-and-buoyancy prestress
+    (``Buoyancy.settings``), used when given.
     """
     settings: dict[str, Any] = {
         "solver": {"type": "direct"},
@@ -84,6 +87,8 @@ def eigen_settings(
                 "rotation_terms='added_mass' needs the strip_heave plates the geometry "
                 "kernel places; this beam has none")
         settings["added_mass"] = dict(added_mass)
+        if hydrostatic is not None:
+            settings["hydrostatic"] = dict(hydrostatic)
     if not uses_rotating_frame(options):
         return settings
     speed = 0.0 if omega is None else float(omega)

@@ -44,6 +44,13 @@ from the same geometry and laminates, so their results can be compared one to on
   Two overlaps between the kernel and plybook are listed with their fix
   ([boundaries](boundaries.md#known-overlaps-between-the-kernel-and-plybook)).
 
+* Added mass in water on the beam (2026-12-08): the `added_mass` rung hands 1d-fem the
+  strip-heave plates with their rotary added inertia (`rho pi (c/2)^4 / 8` about the
+  mid-chord) and, through `results.added_mass.Buoyancy`, the section weight and the
+  buoyancy `rho g A` at the centroid of the kernel's `oml_area`, in the parked blade's
+  gravity field (`gravity_in_b`, the run's azimuth and pitch). 1d-fem solves the modes
+  about that static state (1d-fem #141).
+
 ## In progress
 
 * Move the tool pins to release tags as each tool releases (rule 20).
