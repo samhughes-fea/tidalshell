@@ -389,7 +389,8 @@ It is the adapter for end-to-end studies (owner 2026-12-04): every solver of a f
 the suite's own tool and the external codes alike, takes the same model built from the
 kernel's geometry and plybook's laminates, and returns one comparable result. That
 covers the shell FE codes (shell-fem against Nastran, MYSTRAN, CalculiX, Abaqus), the
-section codes (anisotropic-section-model against BECAS, PreComp, SONATA, ANBA4) and the
+section codes (anisotropic-section-model against BECAS, PreComp, SONATA, ANBA4, VABS and
+OpenSG; [references](https://samhughes-fea.github.io/anisotropic-section-model/v/index.html#external-section-codes)) and the
 beam and aeroelastic codes (1d-fem and bem against OpenFAST).
 
 Verification and validation is local in the tools and global here

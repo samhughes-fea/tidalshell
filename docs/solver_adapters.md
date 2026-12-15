@@ -17,7 +17,7 @@ behind its family interface and writes its own only for programs no single tool 
 | Family | Suite tool | External codes: adapter owner |
 |---|---|---|
 | Shell FE | shell-fem | Nastran, CalculiX, Abaqus: shell-fem. MYSTRAN: tidalshell |
-| Cross-section | anisotropic-section-model | BECAS, PreComp, SONATA, ANBA4, VABS: anisotropic-section-model |
+| Cross-section | anisotropic-section-model | BECAS, PreComp, SONATA, ANBA4, VABS, OpenSG: anisotropic-section-model ([references](https://samhughes-fea.github.io/anisotropic-section-model/v/index.html#external-section-codes)) |
 | Beam and aeroelastic | 1d-fem, bem, rotor-dynamics | OpenFAST (ElastoDyn, BeamDyn, AeroDyn): tidalshell |
 
 ## Principles
@@ -76,7 +76,7 @@ blade and one load case, one entry per solver that ran.
 | Blade decks (BDF with includes, CCX/Abaqus, MYSTRAN) and runners | tidalshell `src/export/`, `src/solvers/runner.py` | stay for the whole blade (PCOMP, Z0, THETA, PLOAD4); move onto shell-fem's writers per program, keeping one writer per code |
 | shell-fem CalculiX cross-check examples 07, 25, 32 | shell-fem (local checks) | none |
 | BECAS writer, reader and MATLAB/Octave driver, recorded numbers with provenance | anisotropic-section-model `benchmarks/becas_same_mesh/` (never BECAS itself) | imports the adapter for section studies |
-| PreComp (through WISDEM), SONATA, ANBA4 | anisotropic-section-model (to write) | imports them; 1d-fem's `make_precomp_reference.py` imports it too |
+| PreComp (through WISDEM), SONATA, ANBA4, OpenSG | anisotropic-section-model (to write) | imports them; 1d-fem's `make_precomp_reference.py` imports it too |
 | Beam against shell on a reference blade (1d-fem's `make_shell_reference.py` scripts) | tidalshell `benchmarks/beam_vs_shell/` (a cross-tool study; generic code, the blade passed in at run time) | owns it |
 | OpenFAST decks, runner, output reader | tidalshell `src/openfast/`, `src/io/openfast.py` | owns it; to be wrapped as `tidalshell.solvers.beam.openfast` |
 
