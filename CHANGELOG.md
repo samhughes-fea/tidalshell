@@ -9,7 +9,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Added
 
-- Geometry kernel pinned at its v0.9.14 release (submodule, `pyproject.toml` `>=0.9.14,<0.9.15`, `KERNEL_SERIES`, suite manifest): section-jet sensitivities and the removal of `section_normal_at` and `cut_layer_assignment`, which tidalshell does not call (#PINPR).
+- Geometry kernel pinned at its v0.9.14 release (submodule, `pyproject.toml` `>=0.9.14,<0.9.15`, `KERNEL_SERIES`, suite manifest): section-jet sensitivities and the removal of `section_normal_at` and `cut_layer_assignment`, which tidalshell does not call (#52).
 - `docs/boundaries.md` and `[frames]` in `repos.toml` follow the kernel's frame vocabulary after its plan row CR14: frames D (the axis section frame of decision 0035, the old "beam-axis" entry) and xyz (the kernel's Cartesian order) are listed; rule 3 gives the twist as the angle measured in the plane normal to the axis, equal to windIO's only on a straight axis; a new rule says kernel tensors written as Voigt columns carry their order and shear factor, and laminate conventions stay with laminate-constitutive-model (#34).
 - `docs/boundaries.md` says more plainly where each line between the tools is drawn: a
   table of the hand-offs between the tools (sender, receiver, what crosses and whether it
