@@ -4,7 +4,7 @@ The engine's plan doc (AGENTS.md rule 21): what is done, what is in progress, wh
 next, and the decisions behind it. It records the engine only. Studies that run the
 engine on private blade data keep their own status with those studies.
 
-Last updated: 2026-12-12.
+Last updated: 2026-12-15.
 
 ## Goal
 
@@ -58,6 +58,13 @@ from the same geometry and laminates, so their results can be compared one to on
   the jet, and curved elements take the Winkler correction from the section model.
   Two overlaps stay open with what they wait on: 1d-fem's two-jet taper and the
   Winkler fallback ([boundaries](boundaries.md#known-overlaps-at-1d-fems-boundaries)).
+
+* The kernel owns the solid mesh too (owner, 2026-12-15): kernel decision 0049 adds a
+  partition-conformal solid mesher beside the shell mesher, for the section-plane mesh of
+  a section and the layered blade solid. The section model stops meshing blade sections
+  itself; the overlap row and the hand-off are recorded, planned until the kernel
+  release (implicit-geometry-kernel #357;
+  [boundaries](boundaries.md#hand-offs-between-the-tools)).
 
 * The boundary record carries the kernel's proposed decisions 0045 (design derivatives
   of the blade field) and 0046 (ply angles from the projected axis tangent, no default
