@@ -9,6 +9,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Added
 
+- `docs/section_benchmarks.md` lists the external section codes the section model is benchmarked against, with where their documentation is and how to cite them: OpenSG (open source, docs, source and report SAND2025-15297), VABS (the `vabs-doc` repository) and BECAS (its manual, cited, never committed); the adapter tables and the boundary record name OpenSG and VABS (#46).
 - `docs/boundaries.md` and `[frames]` in `repos.toml` follow the kernel's frame vocabulary after its plan row CR14: frames D (the axis section frame of decision 0035, the old "beam-axis" entry) and xyz (the kernel's Cartesian order) are listed; rule 3 gives the twist as the angle measured in the plane normal to the axis, equal to windIO's only on a straight axis; a new rule says kernel tensors written as Voigt columns carry their order and shear factor, and laminate conventions stay with laminate-constitutive-model (#34).
 - `docs/boundaries.md` says more plainly where each line between the tools is drawn: a
   table of the hand-offs between the tools (sender, receiver, what crosses and whether it
