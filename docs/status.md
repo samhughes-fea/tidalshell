@@ -4,7 +4,7 @@ The engine's plan doc (AGENTS.md rule 21): what is done, what is in progress, wh
 next, and the decisions behind it. It records the engine only. Studies that run the
 engine on private blade data keep their own status with those studies.
 
-Last updated: 2026-12-12.
+Last updated: 2026-12-15.
 
 ## Goal
 
@@ -70,6 +70,11 @@ from the same geometry and laminates, so their results can be compared one to on
   buoyancy `rho g A` at the centroid of the kernel's `oml_area`, in the parked blade's
   gravity field (`gravity_in_b`, the run's azimuth and pitch). 1d-fem solves the modes
   about that static state (1d-fem #141).
+
+* Section-code benchmark references (2026-12-15): OpenSG as the open benchmark for the
+  section model, alongside VABS and BECAS, with where each one's documentation is and
+  how to cite it ([section benchmarks](section_benchmarks.md)). The documents are linked
+  and cited, not committed.
 
 ## In progress
 

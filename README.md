@@ -20,7 +20,9 @@ decisions). tidalshell is the public engine: it holds no blade, material or
 design-standard data and no results computed from them. Runs on reference blades read
 private data from the folders that `PRIVATE_DATA_DIR`, `PRIVATE_STANDARDS_DIR` and
 `PRIVATE_MATERIALS_DIR` name ([docs/setup.md](docs/setup.md#private-data)). What each repository of the suite owns, and the hard lines between
-them, are in [docs/boundaries.md](docs/boundaries.md) (registry: [repos.toml](repos.toml)). Short demonstrations of single mechanisms, with
+them, are in [docs/boundaries.md](docs/boundaries.md) (registry: [repos.toml](repos.toml)). The external section codes benchmarked against
+(OpenSG, VABS, BECAS) and their documentation are in
+[docs/section_benchmarks.md](docs/section_benchmarks.md). Short demonstrations of single mechanisms, with
 figures, are in [examples/](examples/README.md).
 
 ## Quick start
