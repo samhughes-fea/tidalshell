@@ -75,13 +75,14 @@ imports = [
 role = "tool"
 private = false
 package = "implicit_geometry_kernel"
-summary = "The source of truth for blade and section geometry and the analysis shell mesh."
+summary = "The source of truth for blade and section geometry, the analysis shell mesh and the solid mesh."
 owns = [
   "aerofoils, planform, span laws and lofts",
   "structural layout: skins, caps, webs, cores, ribs, tip closure, gauges in metres",
   "where each ply lies, in metres: the named ply extents plybook hands it, placed on sections and the mesh",
   "section cuts, the shell graph and section geometric properties",
   "the conforming analysis shell mesh (production mesh for every consumer)",
+  "the partition-conformal solid mesh (decision 0049): the section-plane mesh of a section, on the regions that tile it with every layer interface a mesh line, and the layered blade solid swept between the shell mesh's stations; keys, wall and fibre reference frames per element, node parameters, layer-thickness velocities and span rates (production mesh for section models and solid models)",
   "readers that turn published formats (windIO, CSV, Selig) into geometry",
   "frame maps of vectors (geometry), but no loads",
   "the coordinate frames R, B, S, S', C, E, D (the beam-axis frame) and xyz (see [frames])",
@@ -105,7 +106,7 @@ never = [
   "a ply's angle rule, material or drop order, or a default angle of its own (plybook)",
   "ply-drop rules or thickness ramps of its own outside plybook's layer extents (plybook; PlyDrop is to be deprecated)",
   "a laminate on any region or wall it hands off (plybook binds layer keys)",
-  "meshing a section for the section solver (anisotropic-section-model)",
+  "element formulations, materials or ply angles on its solid mesh (anisotropic-section-model, shell-fem, laminate-constitutive-model, plybook)",
   "loads, solvers, element formulations or solver decks (shell-fem, 1d-fem, tidalshell)",
   "a production mesh from Gmsh (Gmsh is the optional benchmark wrapper only)",
   "data for specific confidential blades (private blade catalogue)",
@@ -197,7 +198,7 @@ owns = [
   "section terms for geometric nonlinearity and stability: second-order (Wagner), GBT geometric and Brazier terms",
   "thermal and hygral section forces and residual ply stresses for a field given on the section",
   "section stress recovery, ply stresses, failure exposures and layup derivatives of section quantities",
-  "meshing the section's ply regions into its own section elements",
+  "section elements on the kernel's solid mesh or on a given mesh, and verification builders for idealised sections (rectangles, mapped patches, thin-walled wall sets)",
   "BeamDyn and windIO export of section tables",
   "the versioned section contract (SECTION_API) read by 1d-fem",
   "optional writers, runners and readers of the external section codes its own local checks use (BECAS, PreComp, SONATA, ANBA4, VABS), with their recorded numbers and provenance (G-0024)",
@@ -208,6 +209,7 @@ never = [
   "ply or laminate constitutive behaviour: Q, ABD, transverse shear stiffness, 3D ply stiffness and rotation, free thermal and hygral strains, failure criteria (laminate-constitutive-model)",
   "ply books or layups, or choosing a wall's laminate (plybook; it takes plybook's laminates through its laminates map, without importing it)",
   "shell or solid models of the blade surface (shell-fem; tests and examples only)",
+  "meshing a blade section's solid material: offsetting skins, stacking layers, landing web feet, filling the trailing edge (implicit-geometry-kernel's solid mesh, decision 0049)",
   "cross-tool studies on a reference blade, such as section against shell, and studies of reference blades against other section codes (tidalshell, global V&V)",
   "licensed program source, documents or example inputs (BECAS): only its own writer, reader and recorded output numbers with provenance",
 ]
