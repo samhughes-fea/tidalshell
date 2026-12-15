@@ -17,7 +17,7 @@ behind its family interface and writes its own only for programs no single tool 
 | Family | Suite tool | External codes: adapter owner |
 |---|---|---|
 | Shell FE | shell-fem | Nastran, CalculiX, Abaqus: shell-fem. MYSTRAN: tidalshell |
-| Cross-section | anisotropic-section-model | BECAS, PreComp, SONATA, ANBA4, VABS, OpenSG: anisotropic-section-model ([references](section_benchmarks.md)) |
+| Cross-section | anisotropic-section-model | BECAS, PreComp, SONATA, ANBA4, VABS, OpenSG: anisotropic-section-model ([references](https://samhughes-fea.github.io/anisotropic-section-model/v/index.html#external-section-codes)) |
 | Beam and aeroelastic | 1d-fem, bem, rotor-dynamics | OpenFAST (ElastoDyn, BeamDyn, AeroDyn): tidalshell |
 
 ## Principles

@@ -390,7 +390,7 @@ the suite's own tool and the external codes alike, takes the same model built fr
 kernel's geometry and plybook's laminates, and returns one comparable result. That
 covers the shell FE codes (shell-fem against Nastran, MYSTRAN, CalculiX, Abaqus), the
 section codes (anisotropic-section-model against BECAS, PreComp, SONATA, ANBA4, VABS and
-OpenSG; [references](section_benchmarks.md)) and the
+OpenSG; [references](https://samhughes-fea.github.io/anisotropic-section-model/v/index.html#external-section-codes)) and the
 beam and aeroelastic codes (1d-fem and bem against OpenFAST).
 
 Verification and validation is local in the tools and global here
