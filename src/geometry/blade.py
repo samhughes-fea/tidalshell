@@ -464,7 +464,7 @@ def _kernel_blade_from_windio_file(w: Any, *, n_airfoil_points: int) -> Any:
     shape = read_windio_outer_shape(doc)
     structure = doc["components"]["blade"].get("structure") or {}
     blade = blade_from_windio(doc, cap_id=CAP_ID, skin_id="whole_loop", span_interp="linear",
-                              n_airfoil_points=n_airfoil_points)
+                              n_airfoil_points=n_airfoil_points, trailing_edge="pinch")
     if blade._inputs["skin_thickness"](0.5 * float(blade.stations[-1].z)) <= 0.0:
         raise ParameterError("the file has no skin thickness")
     convention = detect_arc_convention(structure, blade, shape.z_of_s).convention
