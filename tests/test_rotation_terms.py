@@ -223,7 +223,7 @@ def test_plates_from_the_kernel_sit_at_the_mid_chord_in_b() -> None:
                 Station(4.0, 0.5, foil, twist=0.0, pitch_axis=0.3)]
     kernel = BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
                            shear_web_thickness=0.004, web_positions=(0.2, 0.55),
-                           pitch_axis=0.3)
+                           pitch_axis=0.3, trailing_edge="pinch")
     plates = plates_from_kernel(kernel, [0.0, 2.0, 4.0], 1025.0, "test")
     assert plates.chord == pytest.approx([1.0, 0.75, 0.5])
     # The mid-chord is 0.2 c behind the pitch axis along the chord.
@@ -300,7 +300,7 @@ def test_buoyancy_from_the_kernel_is_the_displaced_area_and_its_centroid() -> No
                 Station(4.0, 0.5, foil, twist=0.0, pitch_axis=0.3)]
     kernel = BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
                            shear_web_thickness=0.004, web_positions=(0.2, 0.55),
-                           pitch_axis=0.3)
+                           pitch_axis=0.3, trailing_edge="pinch")
     b = buoyancy_from_kernel(kernel, [0.0, 4.0], 1025.0, gravity_in_b(0.0, 9.81), "test")
     chord = np.array([1.0, 0.5])
     # a NACA 4-digit section encloses about 0.685 t c**2

@@ -150,7 +150,7 @@ def _twisted_blade(twist_sense: str):
                 Station(4.0, 0.5, foil, twist=0.0, pitch_axis=0.3)]
     return BladeGeometry(stations, "2D-F-LC-0R", 0.003, spar_cap_thickness=0.008,
                          shear_web_thickness=0.004, web_positions=(0.2, 0.55),
-                         pitch_axis=0.3, twist_sense=twist_sense)
+                         pitch_axis=0.3, twist_sense=twist_sense, trailing_edge="pinch")
 
 
 @pytest.mark.parametrize("twist_sense", ["nose_down", "nose_up"])

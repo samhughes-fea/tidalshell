@@ -8,7 +8,9 @@ import numpy as np
 
 from ..core.interfaces import PartitionedShellMesh, ShellGeometry
 
-#: The kernel release this adapter is written against: 0.9.14 (section-jet sensitivities,
+#: The kernel release this adapter is written against: 0.9.15 (the medial trailing edge
+#: as the default, which this adapter turns down by asking for the pinch; the API freeze
+#: renames; #413, #418); 0.9.14 (section-jet sensitivities,
 #: the CR17 removals; #322, #324); 0.9.13 (section jet regions,
 #: wall-gauge rates, the GEOS validity fix; #309 to #316); 0.9.12 was the first release
 #: with the blade field, its section probe and jet, and the mesh probe (#300, #302,
@@ -17,7 +19,7 @@ from ..core.interfaces import PartitionedShellMesh, ShellGeometry
 #: the partition-mesher fixes (#173, #174, #185), ``chord_point`` and ``oml_area``
 #: (#195) and the windIO reader (#196). The series stops before the next release
 #: until that release is checked here.
-KERNEL_SERIES = ((0, 9, 14), (0, 9, 15))
+KERNEL_SERIES = ((0, 9, 15), (0, 9, 16))
 
 
 def _version_tuple(text: str) -> tuple[int, ...]:

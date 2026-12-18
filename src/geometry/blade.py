@@ -131,6 +131,9 @@ def _loft(g: PlanformGeometry, knots: Sequence[float], skin: Any, *,
     z0, z1 = float(knots[0]), float(knots[-1])
     # The kernel stops on its quarter-point distance. The consumer check also
     # samples the eighths, which sit a little further out, so ask for half.
+    # The pinched trailing edge, the kernel's default until 0.9.15: the suite's solvers do
+    # not take the medial trailing edge's bond yet.
+    kwargs.setdefault("trailing_edge", "pinch")
     blade = BladeGeometry.from_section(
         _planform_section(g), (z0, z1), 0.5 * float(tolerance),
         kwargs.pop("layout", "0A-LC-0R"), skin,
@@ -461,7 +464,7 @@ def _kernel_blade_from_windio_file(w: Any, *, n_airfoil_points: int) -> Any:
     shape = read_windio_outer_shape(doc)
     structure = doc["components"]["blade"].get("structure") or {}
     blade = blade_from_windio(doc, cap_id=CAP_ID, skin_id="whole_loop", span_interp="linear",
-                              n_airfoil_points=n_airfoil_points)
+                              n_airfoil_points=n_airfoil_points, trailing_edge="pinch")
     if blade._inputs["skin_thickness"](0.5 * float(blade.stations[-1].z)) <= 0.0:
         raise ParameterError("the file has no skin thickness")
     convention = detect_arc_convention(structure, blade, shape.z_of_s).convention
@@ -506,7 +509,7 @@ def _native_blade_from_windio(w: Any, *, n_stations: int, n_airfoil_points: int,
     shape = BladeGeometry(
         loft.stations, "0A-LC-0R", skin, n_airfoil_points=n_airfoil_points,
         pitch_axis=float(loft.stations[0].pitch_axis), twist_sense="nose_down",
-        span_interp="linear",
+        span_interp="linear", trailing_edge="pinch",
     )
     shape._section_samples = loft._section_samples
     shape._section_cache.clear()
@@ -535,6 +538,7 @@ def _native_blade_from_windio(w: Any, *, n_stations: int, n_airfoil_points: int,
         twist_sense="nose_down",
         region_graph=WallRegionGraph.from_windio_structure(structure, z_of_s, geo=shape),
         tip_closure=TipClosure(),
+        trailing_edge="pinch",  # as in _loft
     )
     blade._section_samples = loft._section_samples
     blade._section_cache.clear()
