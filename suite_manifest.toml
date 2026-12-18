@@ -20,7 +20,7 @@ anisotropic-section-model = "2c16ff120bbcb42474554a08736cdd5d5e43054e"
 # (#195 chord_point and oml_area; #182 chord_directions; #173, #174, #185 partition
 # mesher; #196 windIO reader; #197 layer extents; ruled mesher removed, #208) it adds
 # v0.9.10 (#251 web layer extents, #253 cut layer keys, #255). shell-fem pins v0.9.9.
-implicit-geometry-kernel = "6b55a179a0af22812e3903571e24dd85152dda82"
+implicit-geometry-kernel = "ba3a97f75018e0d92b730f0e646a5bf62dad88f2"
 bem = "dcdffb942692c84aa262dbdf39041ada2a8cc6d7"
 rotor-dynamics = "253f79b8a1fe4a0cf10ad92648e9744249cb4fec"
 # plybook main after #37 (ply_table): the ply book of a windIO blade's layers
