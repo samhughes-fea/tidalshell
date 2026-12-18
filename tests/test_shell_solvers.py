@@ -167,6 +167,7 @@ def _clamped_blade_with_gravity(cfrp):
         shear_web_thickness=skin.thickness,
         web_positions=(0.2, 0.5),
         pitch_axis=0.3,
+        trailing_edge="pinch",
     )
     mesh = kernel_mesh.shell_mesh(geo, h=0.12, zs=list(np.linspace(0.0, 4.0, 9)))
     blade = BladeBuilder.from_shell_mesh(mesh, geo, exclude=("tip_closure",)).build(
