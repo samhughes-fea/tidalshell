@@ -78,7 +78,7 @@ class KernelShellGeometry(ShellGeometry):
         The 0 deg reference of transverse members (ribs, tip closure): kernel
         decision 0026, the fallback of ``reference_frames`` where ``+z`` is normal.
         """
-        from implicit_geometry_kernel.mesh.shell.frames import chord_directions
+        from implicit_geometry_kernel.mesh import chord_directions
 
         return np.asarray(chord_directions(self._blade, np.ravel(np.asarray(z, float))),
                           dtype=np.float64)

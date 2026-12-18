@@ -153,7 +153,7 @@ def _follow_station_pitch(blade: Any) -> None:
 
 def _metres_to_fraction(blade: Any, metres: Callable[[float], float]) -> Callable[[float], float]:
     """Chord fraction of metres from the pitch axis, on the loft's chord and pivot."""
-    from implicit_geometry_kernel.blade.concepts.web_anchoring import chord_fraction_from_pitch
+    from implicit_geometry_kernel.blade import chord_fraction_from_pitch
 
     def frac(z: float, _m: Callable[[float], float] = metres) -> float:
         zz = float(z)
@@ -234,8 +234,7 @@ def kernel_blade_from_params(p: ModelParams, library: LayupLibrary | None = None
                              oml_tolerance: float = OML_TOLERANCE) -> Any:
     """The parametric blade ``p`` as a kernel ``BladeGeometry``."""
     from implicit_geometry_kernel import Stringer, TipClosure, TransverseMember
-    from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule
-    from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
+    from implicit_geometry_kernel.section import CapPlacementRule, SectionLayout
 
     from ..factories import geometry_from_params, library_from_params
 
@@ -277,9 +276,7 @@ def kernel_blade_from_params(p: ModelParams, library: LayupLibrary | None = None
 
     def _fraction_at(metres: Callable[[float], float], z: float) -> float:
         _unit, chord, pivot = _station_frame(g, z)
-        from implicit_geometry_kernel.blade.concepts.web_anchoring import (
-            chord_fraction_from_pitch,
-        )
+        from implicit_geometry_kernel.blade import chord_fraction_from_pitch
         return chord_fraction_from_pitch(float(metres(z)), chord, pivot)
 
     fracs = tuple(_fraction_at(metres, mid) for _name, metres, _z0, _z1 in webs)
@@ -412,7 +409,7 @@ def windio_structure(w: Any) -> dict[str, Any]:
 def _kernel_caps(structure: dict[str, Any], geo: Any, z_of_s: Any) -> list[dict[str, Any]]:
     """Layers ``cap_id="between_webs"`` keeps, renamed so the region graph's name rule
     sees them. ``from_windio_structure`` has no ``cap_id`` argument."""
-    from implicit_geometry_kernel.blade.windio_arc import cap_side_series_from_windio_structure
+    from implicit_geometry_kernel.blade import cap_side_series_from_windio_structure
 
     kept = []
     for layer in structure["layers"]:
@@ -454,11 +451,11 @@ def kernel_blade_from_windio(w: Any, *, n_stations: int = N_STATIONS,
 def _kernel_blade_from_windio_file(w: Any, *, n_airfoil_points: int) -> Any:
     from implicit_geometry_kernel.blade import (
         blade_from_windio,
+        cap_layer_sides_from_windio_structure,
         detect_arc_convention,
+        read_windio_document,
         read_windio_outer_shape,
     )
-    from implicit_geometry_kernel.blade.windio_arc import cap_layer_sides_from_windio_structure
-    from implicit_geometry_kernel.blade.windio_blade import read_windio_document
 
     doc = read_windio_document(w.source)
     shape = read_windio_outer_shape(doc)
@@ -479,14 +476,13 @@ def _kernel_blade_from_windio_file(w: Any, *, n_airfoil_points: int) -> Any:
 def _native_blade_from_windio(w: Any, *, n_stations: int, n_airfoil_points: int,
                               oml_tolerance: float) -> Any:
     from implicit_geometry_kernel import BladeGeometry, TipClosure
-    from implicit_geometry_kernel.blade import WallRegionGraph
-    from implicit_geometry_kernel.blade.windio_arc import (
+    from implicit_geometry_kernel.blade import (
+        WallRegionGraph,
         cap_side_windows_fn_from_windio_structure,
         web_feet_fn_from_windio_structure,
         web_feet_series_from_windio_structure,
     )
-    from implicit_geometry_kernel.section.layout.cap_placement import CapPlacementRule
-    from implicit_geometry_kernel.section.layout.section_layout import SectionLayout
+    from implicit_geometry_kernel.section import CapPlacementRule, SectionLayout
 
     from ..io.windio import blade_geometry
 

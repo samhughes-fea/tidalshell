@@ -2,7 +2,7 @@
 
 Laminate tool chain, step 7 (docs/boundaries.md, "How a run flows through the
 tools"). The kernel places each windIO layer where the file puts it, as a layer
-extent on the partitions its arc band covers (``windio_layer_extents``; web layers
+extent on the partitions its arc band covers (``layer_extents_from_windio``; web layers
 cover their web whole). plybook names each layer's material and fibre angle
 (``book_from_windio``). A shell mesh built with the extents as sub-partitions has
 a line at every band edge, and ``apply_layer_extents`` gives each element the keys
@@ -93,10 +93,10 @@ def windio_blade_layers(
     doc: Mapping[str, Any], blade: Any, z_of_s: Any, arc_convention: str
 ) -> BladeLayers:
     """The layers of a windIO document placed on the kernel ``blade`` built from it."""
-    from implicit_geometry_kernel.blade import windio_layer_extents
+    from implicit_geometry_kernel.blade import layer_extents_from_windio
 
     structure = doc["components"]["blade"].get("structure") or {}
-    extents, skipped = windio_layer_extents(structure, blade, z_of_s, arc_convention=arc_convention)
+    extents, skipped = layer_extents_from_windio(doc, blade, arc_convention=arc_convention)
     return BladeLayers(
         extents=tuple(extents),
         skipped=tuple(str(s) for s in skipped),

@@ -246,7 +246,7 @@ def _web_name(w: Any, blade: Any, partition: str, z: float) -> str | None:
 
 
 def _webs_in_chord_order(w: Any, blade: Any, z: float) -> tuple[Any, ...]:
-    from implicit_geometry_kernel.blade.windio_arc import section_arc_map
+    from implicit_geometry_kernel.blade import section_arc_map
 
     arc = section_arc_map(blade)
     s = float(w.s(z))
@@ -261,7 +261,7 @@ def _webs_in_chord_order(w: Any, blade: Any, z: float) -> tuple[Any, ...]:
 
 def _web_matching(w: Any, blade: Any, cut: Any, wall: Any) -> str | None:
     """The file web whose chord station is nearest this wall."""
-    from implicit_geometry_kernel.blade.windio_arc import section_arc_map
+    from implicit_geometry_kernel.blade import section_arc_map
 
     if not w.webs:
         return None

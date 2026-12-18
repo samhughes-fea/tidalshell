@@ -36,7 +36,7 @@ def comparison_shell_mesh(blade: object, *, element_size: float) -> PartitionedS
     if element_size <= 0.0:
         raise ValueError("element_size must be positive")
     import gmsh
-    from implicit_geometry_kernel.mesh.shell.orient import _oriented
+    from implicit_geometry_kernel.mesh import orient_shell_elements
 
     h = float(element_size)
     geo_blade: Any = blade
@@ -68,7 +68,7 @@ def comparison_shell_mesh(blade: object, *, element_size: float) -> PartitionedS
                           "skin_pressure_surface:trailing_edge")
         if edge is not None:
             te_at[float(z)] = np.asarray(edge.point, dtype=np.float64)
-    elements, _flipped = _oriented(nodes, elements, [r[1] for r in rows], zs, te_at)
+    elements = orient_shell_elements(nodes, elements, [r[1] for r in rows], zs, te_at)
     return PartitionedShellMesh(
         nodes=np.asarray(nodes, dtype=np.float64),
         elements=tuple(tuple(int(k) for k in e) for e in elements),

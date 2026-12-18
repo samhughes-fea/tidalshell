@@ -155,7 +155,7 @@ def _twisted_blade(twist_sense: str):
 
 @pytest.mark.parametrize("twist_sense", ["nose_down", "nose_up"])
 def test_pretwist_rate_is_the_turn_of_the_kernel_chord_about_beam_x(twist_sense: str) -> None:
-    from implicit_geometry_kernel.mesh.shell.frames import chord_directions
+    from implicit_geometry_kernel.mesh import chord_directions
 
     from tidalshell.geometry.blade import placed_twist_rad
 
