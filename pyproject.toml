@@ -23,8 +23,8 @@ windio = ["pyyaml>=6"]  # reference blades in windIO format (tidalshell.io.windi
 # Full reference-rotor suite. Benchmark-only installs omit this extra.
 suite = [
     "shell-fem @ git+https://github.com/samhughes-fea/shell-fem.git@e10a76ff977ed32d0a19ae54aeb99e49550d0285",
-    "onedfem @ git+https://github.com/samhughes-fea/1d-fem.git@78c43ab38d10f6ba9d710686e7eb6191024cebb6",
-    # laminate-constitutive-model (v0.8.0) and anisotropic-section-model (v0.19.0) come from 1d-fem's own requirements. They are not listed here because pip
+    "onedfem @ git+https://github.com/samhughes-fea/1d-fem.git@31200348a52bd853688a743f389247a7dd5809fa",
+    # laminate-constitutive-model (v0.12.0) and anisotropic-section-model (main after #382) come from 1d-fem's own requirements. They are not listed here because pip
     # refuses two different direct URLs for one package, even when both name the same
     # commit. suite_manifest.toml locks their commits and tests/test_suite_contracts.py
     # checks the installed ones.

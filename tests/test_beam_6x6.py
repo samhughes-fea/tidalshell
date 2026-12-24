@@ -195,6 +195,6 @@ def test_1d_fem_pretwists_the_assigned_section_once() -> None:
     finally:
         shutil.rmtree(built["temp"], ignore_errors=True)
     once = element_pretwist(to_element_section(analysis), rate)
-    twice = element_pretwist(once, rate)
+    twice = element_pretwist(to_element_section(analysis), 2.0 * rate)   # a second turn is refused
     np.testing.assert_allclose(seen, once.stiffness, rtol=1e-12, atol=0.0)
     assert not np.allclose(seen, twice.stiffness, rtol=1e-6, atol=0.0)
