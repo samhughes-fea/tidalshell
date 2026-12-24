@@ -62,8 +62,8 @@ These are this repository's own rules, numbered on from the shared ones above.
     computed with BECAS cite Blasques & Stolpe (2012).
 16. **Work in isolation from private sibling packages:** do not import or copy
     them, and do not name them here.
-17. **The kernel shell is the production mesh.** Gmsh is the comparison remesher of
-    that same geometry (`kernel_mesh=False`). The station-network blade geometry is
+17. **The kernel's shell and solid meshes are the production meshes** (kernel
+    decision 0049). Gmsh is the comparison remesher of that same geometry (`kernel_mesh=False`). The station-network blade geometry is
     gone. Solvers and XFOIL are external tools. SOLID OOP with ABCs and dependency
     injection through the composition root `src/app.py`. Keep the kernel general:
     blade vocabulary belongs in domain adapters.

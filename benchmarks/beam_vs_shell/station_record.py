@@ -165,6 +165,7 @@ class SectionRecord:
             t.get("cap", 0.0),
             t.get("web", 0.0),
             pitch_axis=model.pitch_axis,
+            trailing_edge="pinch",
             **kw,
         )
 

@@ -59,6 +59,13 @@ from the same geometry and laminates, so their results can be compared one to on
   Two overlaps stay open with what they wait on: 1d-fem's two-jet taper and the
   Winkler fallback ([boundaries](boundaries.md#known-overlaps-at-1d-fems-boundaries)).
 
+* The kernel owns the solid mesh too (owner, 2026-12-15): kernel decision 0049 adds a
+  partition-conformal solid mesher beside the shell mesher, for the section-plane mesh of
+  a section and the layered blade solid. The section model stops meshing blade sections
+  itself; the overlap row and the hand-off are recorded, planned until the kernel
+  release (implicit-geometry-kernel #357;
+  [boundaries](boundaries.md#hand-offs-between-the-tools)).
+
 * The boundary record carries the kernel's proposed decisions 0045 (design derivatives
   of the blade field) and 0046 (ply angles from the projected axis tangent, no default
   angle), the section model reading the section jet, and SG-044 fixed

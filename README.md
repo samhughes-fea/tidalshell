@@ -20,7 +20,7 @@ decisions). tidalshell is the public engine: it holds no blade, material or
 design-standard data and no results computed from them. Runs on reference blades read
 private data from the folders that `PRIVATE_DATA_DIR`, `PRIVATE_STANDARDS_DIR` and
 `PRIVATE_MATERIALS_DIR` name ([docs/setup.md](docs/setup.md#private-data)). What each repository of the suite owns, and the hard lines between
-them, are in [docs/boundaries.md](docs/boundaries.md) (registry: [repos.toml](repos.toml)). The external section codes (OpenSG, VABS, BECAS, PreComp)
+them, are in [docs/boundaries.md](docs/boundaries.md) (registry: [repos.toml](repos.toml)). The external section codes (OpenSG, VABS, BECAS, ANBA4, PreComp)
 and their documentation are listed by anisotropic-section-model, which owns their
 adapters ([external section codes](https://samhughes-fea.github.io/anisotropic-section-model/v/index.html#external-section-codes)). Short demonstrations of single mechanisms, with
 figures, are in [examples/](examples/README.md).

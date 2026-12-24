@@ -8,14 +8,18 @@ import numpy as np
 
 from ..core.interfaces import PartitionedShellMesh, ShellGeometry
 
-#: The kernel release this adapter is written against: 0.9.12, the first release
+#: The kernel release this adapter is written against: 0.9.15 (the medial trailing edge
+#: as the default, which this adapter turns down by asking for the pinch; the API freeze
+#: renames; #413, #418); 0.9.14 (section-jet sensitivities,
+#: the CR17 removals; #322, #324); 0.9.13 (section jet regions,
+#: wall-gauge rates, the GEOS validity fix; #309 to #316); 0.9.12 was the first release
 #: with the blade field, its section probe and jet, and the mesh probe (#300, #302,
 #: #305); 0.9.11 brought the windIO reader's ``cap_id`` and thin walls at their
 #: gauge; earlier ones bring ``chord_directions`` (#182),
 #: the partition-mesher fixes (#173, #174, #185), ``chord_point`` and ``oml_area``
 #: (#195) and the windIO reader (#196). The series stops before the next release
 #: until that release is checked here.
-KERNEL_SERIES = ((0, 9, 12), (0, 9, 13))
+KERNEL_SERIES = ((0, 9, 15), (0, 9, 16))
 
 
 def _version_tuple(text: str) -> tuple[int, ...]:
@@ -74,7 +78,7 @@ class KernelShellGeometry(ShellGeometry):
         The 0 deg reference of transverse members (ribs, tip closure): kernel
         decision 0026, the fallback of ``reference_frames`` where ``+z`` is normal.
         """
-        from implicit_geometry_kernel.mesh.shell.frames import chord_directions
+        from implicit_geometry_kernel.mesh import chord_directions
 
         return np.asarray(chord_directions(self._blade, np.ravel(np.asarray(z, float))),
                           dtype=np.float64)

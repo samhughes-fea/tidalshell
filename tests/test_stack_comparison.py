@@ -77,7 +77,7 @@ def test_the_book_gives_each_element_its_laminate(blade) -> None:  # type: ignor
 
 
 def test_one_run_stores_the_mesh_fields_and_every_ply(stacks, tmp_path) -> None:  # type: ignore[no-untyped-def]
-    from implicit_geometry_kernel.mesh.export import read_vtu_arrays
+    from implicit_geometry_kernel.mesh import read_vtu_arrays
 
     n = len(stacks.region)
     vtu = read_vtu_arrays(write_vtu(stacks, tmp_path / "stacks.vtu"))
