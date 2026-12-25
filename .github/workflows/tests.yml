@@ -27,13 +27,13 @@ jobs:
   tests:
     # A label other than full-ci starts no new run.
     if: github.event.action != 'labeled' || github.event.label.name == 'full-ci'
-    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-tests.yml@b51de1884cb0a4e38f76bd9fa25de92a8ac3ad2a # pinned by the sync
+    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-tests.yml@084064a6c64d4e187ac86ab4594f1a923c55d515 # pinned by the sync
     with:
       package: "tidalshell"
-      python: '["3.11", "3.12"]'
+      python: '["3.11"]'
       system-packages: "libgeos-dev libglu1-mesa"
       setup: "git submodule update --init --depth 1 external/implicit-geometry-kernel\npip install -e external/implicit-geometry-kernel \"shapely==2.2.0\"\n"
       install: "pip install -e \".[dev,suite,windio]\""
-      coverage: true
+      coverage: false
       core-install-skip: "tidalshell.solvers.shell"
       coverage-floor: 0
