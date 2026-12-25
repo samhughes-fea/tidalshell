@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 import yaml
 
+from tidalshell.core.errors import ParameterError
 from tidalshell.geometry import kernel_blade_from_windio
 from tidalshell.io.windio import read_windio
 
@@ -87,7 +88,7 @@ def test_the_file_is_read_by_the_kernel_with_place_named_caps(blade_file) -> Non
     assert blade._inputs["spar_cap_thickness"](5.0) == pytest.approx(CAP)
     # every whole-loop layer places the skin's mid-surface, not only the one named "skin"
     assert blade._inputs["skin_thickness"](5.0) == pytest.approx(GELCOAT + SKIN + LINING)
-    assert blade.partition_stacks is not None
+    assert {e.layer for e in blade.blade_layers.extents}
 
 
 def test_a_path_reads_the_same_blade(blade_file) -> None:  # type: ignore[no-untyped-def]
@@ -98,9 +99,7 @@ def test_a_path_reads_the_same_blade(blade_file) -> None:  # type: ignore[no-unt
         assert a[side] == pytest.approx(b[side])
 
 
-def test_a_blade_with_no_file_keeps_the_old_loft_and_says_so(blade_file) -> None:  # type: ignore[no-untyped-def]
+def test_a_blade_with_no_file_is_refused(blade_file) -> None:  # type: ignore[no-untyped-def]
     w = replace(read_windio(blade_file), source=None)
-    with pytest.warns(DeprecationWarning, match="no windIO file"):
-        blade = kernel_blade_from_windio(w, n_stations=5, n_airfoil_points=31,
-                                         oml_tolerance=2e-2)
-    assert blade.partition_stacks is not None
+    with pytest.raises(ParameterError, match="no windIO file"):
+        kernel_blade_from_windio(w)

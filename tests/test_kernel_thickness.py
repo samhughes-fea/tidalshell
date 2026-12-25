@@ -1,9 +1,10 @@
-"""T6: a partition's PCOMP thickness is its own laminate stack.
+"""T6: a windIO blade's PCOMP is each element's own layers.
 
 The reference-surface laws are one number per wall kind, so the nodes stay on
-the skin mid-surface. They are not the gauges written on the elements: a
-leading-edge build-up, a thicker suction cap and a thicker web do not spread
-onto the other partitions.
+the skin mid-surface. They are not the gauges written on the elements: each element
+carries the file's layers that cover it (the kernel's layer extents, with an edge that
+crosses an element as its covered share), so a leading-edge build-up, a thicker
+suction cap and a thicker web do not spread onto the other partitions.
 """
 
 from __future__ import annotations
@@ -85,63 +86,36 @@ def stacked(tmp_path_factory: pytest.TempPathFactory):  # type: ignore[no-untype
     path.write_text(yaml.safe_dump(doc), encoding="utf-8")
     from tidalshell.io.windio import read_windio
     w = read_windio(path)
-    blade = kernel_blade_from_windio(w, n_stations=5, n_airfoil_points=31, oml_tolerance=2e-2)
-    return w, blade
+    blade = kernel_blade_from_windio(w, n_airfoil_points=31)
+    return w, blade, KernelShellGeometry(blade).shell_mesh(element_size=2.0)
 
 
-def _distance(points: np.ndarray, poly: np.ndarray) -> np.ndarray:
-    best = np.full(len(points), np.inf)
-    for i in range(len(poly) - 1):
-        a, b = poly[i], poly[i + 1]
-        ab = b - a
-        length = float(ab @ ab)
-        if length < 1e-30:
-            d = np.linalg.norm(points - a, axis=1)
-        else:
-            t = np.clip(((points - a) @ ab) / length, 0.0, 1.0)
-            d = np.linalg.norm(points - (a + t[:, None] * ab), axis=1)
-        best = np.minimum(best, d)
-    return best
-
-
-def test_each_partition_keeps_its_own_stack(stacked) -> None:  # type: ignore[no-untyped-def]
-    _w, blade = stacked
-    graph = blade.section_at(5.0).shell_graph()
-    oml = np.asarray(blade.oml_polyline(5.0))[:, :2]
-    skin = [run for run in graph.loop if "spar_cap" not in run.name]
-    assert skin
-
-    def station(run: object) -> float:
-        pts = np.asarray(run.points)[:, :2]  # type: ignore[attr-defined]
-        return float(np.linalg.norm(pts.mean(axis=0) - oml[int(np.argmin(oml[:, 0]))]))
-
-    le_run = min(skin, key=station)
-    panel = max(skin, key=lambda run: float(run.thickness))
-    thin = min(skin, key=lambda run: float(run.thickness))
-    assert float(le_run.thickness) == pytest.approx(SKIN + LE, rel=1e-6)
-    assert float(thin.thickness) == pytest.approx(SKIN, rel=1e-6)
-    assert float(panel.thickness) == pytest.approx(SKIN + LE, rel=1e-6)
-    caps = {run.name: run for run in graph.loop if "spar_cap" in run.name}
-    assert set(caps) >= {"spar_cap_suction_surface", "spar_cap_pressure_surface"}
-    su, pr = caps["spar_cap_suction_surface"], caps["spar_cap_pressure_surface"]
-    assert sum(su.layer_thicknesses_m) == pytest.approx(SKIN + CAP_SU, rel=1e-6)
-    assert sum(pr.layer_thicknesses_m) == pytest.approx(SKIN + CAP_PR, rel=1e-6)
-    assert su.eccentricity_m == pytest.approx(0.5 * CAP_SU, rel=1e-6)
-    assert pr.eccentricity_m == pytest.approx(0.5 * CAP_PR, rel=1e-6)
-    for run in (su, pr):
-        gap = _distance(np.asarray(run.points)[:, :2], oml)
-        # nodes on the ubiquitous skin's mid-surface, not the cap's own mid-plane
-        assert gap.mean() == pytest.approx(0.5 * SKIN, rel=0.25, abs=1e-3)
-        assert gap.mean() < 0.5 * (SKIN + CAP_PR)
-    webs = {run.name: run for run in graph.webs}
-    assert float(webs["shear_web_0"].thickness) != float(webs["shear_web_1"].thickness)
-    assert {round(float(webs["shear_web_0"].thickness), 6),
-            round(float(webs["shear_web_1"].thickness), 6)} == {WEB_FORE, WEB_AFT}
+def test_each_element_carries_the_layers_that_cover_it(stacked) -> None:  # type: ignore[no-untyped-def]
+    _w, _blade, part = stacked
+    total = np.array([sum(t) for t in part.layer_thicknesses])
+    on = {name: [i for i, keys in enumerate(part.layers) if name in keys]
+          for name in ("skin", "le_pad", "cap_suction", "cap_pressure",
+                       "web_fore_skin", "web_aft_skin")}
+    loop = [i for i, s in enumerate(part.surface) if s == "skin"]
+    assert loop and all("skin" in part.layers[i] for i in loop)
+    for name, extra in (("le_pad", LE), ("cap_suction", CAP_SU), ("cap_pressure", CAP_PR)):
+        assert on[name]
+        # an element the layer covers whole has the skin and the layer; one its edge
+        # crosses has the layer's covered share
+        assert max(total[i] for i in on[name]) == pytest.approx(SKIN + extra, rel=1e-6)
+        assert all(SKIN < total[i] <= SKIN + extra + 1e-12 for i in on[name])
+    for name, gauge in (("web_fore_skin", WEB_FORE), ("web_aft_skin", WEB_AFT)):
+        assert on[name]
+        assert all(part.layers[i] == (name,) for i in on[name])
+        assert all(total[i] == pytest.approx(gauge, rel=1e-6) for i in on[name])
+    # the stack's outer face stays on the outer mould line: a skin element's nodes are on
+    # the whole-loop skin's mid-surface, and anything thicker lies inward
+    for i in loop:
+        assert part.eccentricity[i] == pytest.approx(0.5 * (total[i] - SKIN), abs=1e-9)
 
 
 def test_pcomp_writes_the_stack_and_z0(stacked) -> None:  # type: ignore[no-untyped-def]
-    w, blade = stacked
-    part = KernelShellGeometry(blade).shell_mesh(element_size=2.0)
+    w, blade, part = stacked
     assert set(part.surface) <= {"skin", "web", "rib", "tip_closure"}
     table = FeatureTable()
     table.add("skin", FeatureClass.SKIN, "skin")
@@ -153,31 +127,25 @@ def test_pcomp_writes_the_stack_and_z0(stacked) -> None:  # type: ignore[no-unty
     mesh, parent = mesh_from_kernel(part, table, StructureParams())
     props = properties_from_kernel(
         part, mesh, parent, library, table, StructureParams(), np.zeros(mesh.n_elements),
-        blade.partition_stacks.plies)
+        element_plies=blade.blade_layers.element_plies(part, blade))
     by_pid = {p.pid: p for p in props.properties}
-    su = pr = None
-    for e, partition in enumerate(part.partition):
-        # parent maps child elements; compare on the kernel elements directly
-        del e
-        if partition == "spar_cap_suction_surface":
-            su = partition
-        if partition == "spar_cap_pressure_surface":
-            pr = partition
-    assert su and pr
-    # child elements inherit the parent partition's stack
-    found = {"spar_cap_suction_surface": False, "spar_cap_pressure_surface": False}
+    capped = 0
     for e, src in enumerate(parent):
-        partition = part.partition[int(src)]
-        if partition not in found:
+        src = int(src)
+        if part.surface[src] == "tip_closure":
             continue
         prop = by_pid[int(props.element_pid[e])]
-        stack = SKIN + (CAP_SU if "suction" in partition else CAP_PR)
-        cap = CAP_SU if "suction" in partition else CAP_PR
+        stack = sum(part.layer_thicknesses[src])
         assert prop.thickness == pytest.approx(stack, rel=1e-6)
         assert props.element_thickness[e] == pytest.approx(stack, rel=1e-6)
-        assert prop.offset * prop.thickness == pytest.approx(0.5 * cap, rel=1e-6)
-        found[partition] = True
-    assert all(found.values())
+        assert prop.offset * prop.thickness == pytest.approx(part.eccentricity[src], abs=1e-9)
+        capped += "cap_suction" in part.layers[src]
+    assert capped
+    closure = [int(p) for e, p in enumerate(parent) if part.surface[int(p)] == "tip_closure"]
+    for src in closure:
+        # the tip closure takes the skin that covers the whole loop
+        e = int(np.flatnonzero(parent == src)[0])
+        assert by_pid[int(props.element_pid[e])].thickness == pytest.approx(SKIN, rel=1e-6)
     cards = "\n".join(PropertyCards().lines(ExportModel(mesh, props)))
     for prop in props.properties:
         if not prop.offset:
@@ -185,4 +153,3 @@ def test_pcomp_writes_the_stack_and_z0(stacked) -> None:  # type: ignore[no-unty
         z0 = -(0.5 + prop.offset) * prop.thickness
         assert z0 < -0.5 * prop.thickness
         assert format_float(z0) in cards
-

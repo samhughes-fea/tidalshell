@@ -3,9 +3,10 @@
 
 A windIO file is read by the kernel (``blade_from_windio``): spar caps are the
 one-sided bands between the outer web feet (``cap_id="between_webs"``) and the skin
-gauge is every layer that covers the whole loop. tidalshell adds only the partition
-stacks. A blade another format's adapter built has no file; it still goes through the
-loft below, which is deprecated.
+gauge is every layer that covers the whole loop. tidalshell adds the file's layers as
+the kernel's layer extents (``blade.blade_layers``), which give each element its plies.
+A blade another format's adapter built has no windIO file, and is refused: convert the
+format to windIO in the blade database.
 
 For a parametric blade the kernel owns the loft. ``BladeGeometry.from_section``
 refines stations until a linear loft of tidalshell's section lies within
@@ -23,7 +24,6 @@ thickness is one number. The trailing-edge bond and the core are not walls.
 
 from __future__ import annotations
 
-import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any
@@ -38,7 +38,7 @@ from ..core.types import FloatArray
 from ..params import LawSpec, ModelParams
 from .kernel import kernel_version
 from .layers import windio_blade_layers
-from .stacks import ParametricStacks, WindioStacks, install_stacks, reference_gauges
+from .stacks import ParametricStacks, install_stacks
 
 #: spanwise knots handed to the kernel loft (law knots and topology events are added)
 N_STATIONS = 81
@@ -371,92 +371,35 @@ def kernel_blade_from_params(p: ModelParams, library: LayupLibrary | None = None
     return install_stacks(blade, ParametricStacks(lib, s))
 
 
-def _arc_table(curve: Any, span: tuple[float, float]) -> dict[str, list[float]]:
-    """A file's arc curve as a windIO ``{grid, values}`` table on its own span window."""
-    lo, hi = float(span[0]), float(span[1])
-    grid = np.asarray(curve.grid, dtype=np.float64)
-    grid = np.unique(np.concatenate([grid[(grid > lo) & (grid < hi)], [lo, hi]]))
-    return {"grid": grid.tolist(), "values": np.asarray(curve(grid), dtype=np.float64).tolist()}
-
-
-def windio_structure(w: Any) -> dict[str, Any]:
-    """The blade's resolved webs and non-web layers as the windIO structure block.
-
-    Every arc is a ``{grid, values}`` table. Caps are not chosen here: the kernel
-    decides with ``cap_id="between_webs"`` once the outer surface exists.
-    """
-    from ..reference.domain import web_material_spans
-
-    spans = web_material_spans(w)
-    webs = []
-    for web in w.webs:
-        if web.name not in spans:
-            continue
-        if web.attach != "oml":
-            raise ParameterError(f"web {web.name}: attached on the {web.attach}; the "
-                                 "kernel blade takes webs through their outer-surface "
-                                 "points")
-        span = spans[web.name]
-        webs.append({"name": web.name, "start_nd_arc": _arc_table(web.start_arc, span),
-                     "end_nd_arc": _arc_table(web.end_arc, span),
-                     "start_nd_span": span[0], "end_nd_span": span[1]})
-    layers = [{"name": L.name, "start_nd_arc": _arc_table(L.start_arc, L.span),
-               "end_nd_arc": _arc_table(L.end_arc, L.span)}
-              for L in w.layers if L.web is None]
-    return {"webs": webs, "layers": layers}
-
-
-def _kernel_caps(structure: dict[str, Any], geo: Any, z_of_s: Any) -> list[dict[str, Any]]:
-    """Layers ``cap_id="between_webs"`` keeps, renamed so the region graph's name rule
-    sees them. ``from_windio_structure`` has no ``cap_id`` argument."""
-    from implicit_geometry_kernel.blade import cap_side_series_from_windio_structure
-
-    kept = []
-    for layer in structure["layers"]:
-        trial = {"webs": structure["webs"], "layers": [layer]}
-        if cap_side_series_from_windio_structure(trial, geo, z_of_s, cap_id="between_webs"):
-            kept.append({**layer, "name": f"spar_cap:{layer['name']}"})
-    return kept
-
-
-def kernel_blade_from_windio(w: Any, *, n_stations: int = N_STATIONS,
-                             n_airfoil_points: int = N_WINDIO_AIRFOIL_POINTS,
-                             oml_tolerance: float = OML_TOLERANCE) -> Any:
+def kernel_blade_from_windio(w: Any, *,
+                             n_airfoil_points: int = N_WINDIO_AIRFOIL_POINTS) -> Any:
     """A windIO blade (:class:`tidalshell.io.windio.WindIOBlade`, or the path of its
     file) as a kernel ``BladeGeometry``.
 
     The kernel's own reader builds it from the file (``blade_from_windio``): caps
     are the one-sided bands between the outer web feet (``cap_id="between_webs"``)
     and the skin gauge is every layer that covers the whole loop
-    (``skin_id="whole_loop"``). tidalshell adds only the partition stacks. A blade
-    that another format's adapter built has no windIO file; it still goes through
-    tidalshell's own loft (``n_stations``, ``oml_tolerance``), which is deprecated.
+    (``skin_id="whole_loop"``). tidalshell adds the file's layers as the kernel's layer
+    extents (``blade.blade_layers``, :class:`~tidalshell.geometry.layers.BladeLayers`),
+    which give each element of its shell mesh its plies. A blade that another format's
+    adapter built has no windIO file and is refused.
     """
+    from implicit_geometry_kernel.blade import (
+        blade_from_windio,
+        detect_arc_convention,
+        read_windio_document,
+        read_windio_outer_shape,
+    )
+
     from ..io.windio import read_windio
 
     kernel_version()
     if not hasattr(w, "layers"):
         w = read_windio(w)
     if getattr(w, "source", None) is None:
-        warnings.warn(
-            "kernel_blade_from_windio: a blade with no windIO file goes through "
-            "tidalshell's own loft, which will be removed; convert the format to windIO "
-            "in the blade database and read that file", DeprecationWarning, stacklevel=2)
-        return _native_blade_from_windio(w, n_stations=n_stations,
-                                         n_airfoil_points=n_airfoil_points,
-                                         oml_tolerance=oml_tolerance)
-    return _kernel_blade_from_windio_file(w, n_airfoil_points=n_airfoil_points)
-
-
-def _kernel_blade_from_windio_file(w: Any, *, n_airfoil_points: int) -> Any:
-    from implicit_geometry_kernel.blade import (
-        blade_from_windio,
-        cap_layer_sides_from_windio_structure,
-        detect_arc_convention,
-        read_windio_document,
-        read_windio_outer_shape,
-    )
-
+        raise ParameterError(
+            "kernel_blade_from_windio: the blade has no windIO file; convert the format "
+            "to windIO in the blade database and read that file")
     doc = read_windio_document(w.source)
     shape = read_windio_outer_shape(doc)
     structure = doc["components"]["blade"].get("structure") or {}
@@ -465,86 +408,13 @@ def _kernel_blade_from_windio_file(w: Any, *, n_airfoil_points: int) -> Any:
     if blade._inputs["skin_thickness"](0.5 * float(blade.stations[-1].z)) <= 0.0:
         raise ParameterError("the file has no skin thickness")
     convention = detect_arc_convention(structure, blade, shape.z_of_s).convention
-    cap_names = set(cap_layer_sides_from_windio_structure(
-        structure, blade, shape.z_of_s, cap_id=CAP_ID, arc_convention=convention))
-    # the file's layers as kernel layer extents, beside the partition stacks until the
-    # two are compared on the reference blades (laminate tool chain, step 7)
     blade.blade_layers = windio_blade_layers(doc, blade, shape.z_of_s, convention)
-    return install_stacks(blade, WindioStacks(w, cap_names))
-
-
-def _native_blade_from_windio(w: Any, *, n_stations: int, n_airfoil_points: int,
-                              oml_tolerance: float) -> Any:
-    from implicit_geometry_kernel import BladeGeometry, TipClosure
-    from implicit_geometry_kernel.blade import (
-        WallRegionGraph,
-        cap_side_windows_fn_from_windio_structure,
-        web_feet_fn_from_windio_structure,
-        web_feet_series_from_windio_structure,
-    )
-    from implicit_geometry_kernel.section import CapPlacementRule, SectionLayout
-
-    from ..io.windio import blade_geometry
-
-    g = blade_geometry(w)
-    raw = windio_structure(w)
-    events = [float(w.z(s)) for web in raw["webs"]
-              for s in (web["start_nd_span"], web["end_nd_span"])]
-    knots = planform_stations(g, events, n_stations)
-    # the outer shape, before the stack: arc placement does not use the gauge
-    loft = _loft(g, knots, lambda z: 1e-3, n_airfoil_points=n_airfoil_points,
-                 tolerance=oml_tolerance)
-    z_of_s = np.column_stack([w.ref_z.grid, w.ref_z.values])
-    caps = _kernel_caps(raw, loft, z_of_s)
-    structure = {"webs": raw["webs"], "layers": caps}
-    cap_names = {layer["name"].split("spar_cap:", 1)[1] for layer in caps}
-    skin, cap_t, web_t = reference_gauges(w, cap_names)
-    if skin(float(w.z(0.5))) <= 0.0 and skin(float(w.length)) <= 0.0:
-        raise ParameterError("the file has no skin thickness")
-
-    shape = BladeGeometry(
-        loft.stations, "0A-LC-0R", skin, n_airfoil_points=n_airfoil_points,
-        pitch_axis=float(loft.stations[0].pitch_axis), twist_sense="nose_down",
-        span_interp="linear", trailing_edge="pinch",
-    )
-    shape._section_samples = loft._section_samples
-    shape._section_cache.clear()
-    _follow_station_pitch(shape)
-
-    series = web_feet_series_from_windio_structure(structure, shape, z_of_s) or []
-    web_positions = web_feet_fn_from_windio_structure(structure, shape, z_of_s)
-    cap_windows = cap_side_windows_fn_from_windio_structure(
-        structure, shape, z_of_s, cap_id="between_webs")
-    fracs = tuple(sorted(float(np.median(0.5 * feet.sum(axis=1))) for *_, feet, _w in series))
-    mid = 0.5 * float(g.span)
-    at_mid = None if cap_windows is None else cap_windows(mid)
-    if cap_windows is not None and at_mid is None:
-        raise ParameterError("the file's spar caps do not reach mid-span on both sides")
-    rule = (CapPlacementRule.none() if at_mid is None
-            else CapPlacementRule.from_side_windows(at_mid["suction"], at_mid["pressure"]))
-    family = ("A" if not fracs else "C" if len(fracs) == 1 else "D") if at_mid is None else \
-        ("B" if not fracs else "D")
-    layout = SectionLayout(web_chord_fracs=fracs, orientation="chord_normal",
-                           cap_placement=rule, structural_family=family)
-    blade = BladeGeometry(
-        loft.stations, layout, skin, spar_cap_thickness=cap_t,
-        shear_web_thickness=web_t, web_positions=web_positions, cap_windows=cap_windows,
-        n_airfoil_points=n_airfoil_points, pitch_axis=float(loft.stations[0].pitch_axis),
-        span_interp="linear",
-        twist_sense="nose_down",
-        region_graph=WallRegionGraph.from_windio_structure(structure, z_of_s, geo=shape),
-        tip_closure=TipClosure(),
-        trailing_edge="pinch",  # as in _loft
-    )
-    blade._section_samples = loft._section_samples
-    blade._section_cache.clear()
-    _follow_station_pitch(blade)
-    return install_stacks(blade, WindioStacks(w, cap_names))
+    return blade
 
 
 __all__ = ["N_AIRFOIL_POINTS", "N_STATIONS", "OML_TOLERANCE", "PlanformGeometry",
            "kernel_blade_from_params", "kernel_blade_from_windio", "oml_areas_b", "oml_gap",
-           "planform_stations", "polyline_gap", "windio_structure"]
+           "planform_stations", "polyline_gap"]
 
 
 def chord_points_b(blade: Any, z: Sequence[float] | FloatArray, fraction: float) -> FloatArray:

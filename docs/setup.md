@@ -66,8 +66,8 @@ pip install -e .[validation,windio,dev,suite]
 It is not on PyPI. Install the locked suite with `pip install -e .[suite]`, or clone
 [shell-fem](https://github.com/samhughes-fea/shell-fem) beside this repository for an editable
 checkout. Nastran, MYSTRAN, CalculiX and Gmsh stay the benchmark set and do not need
-shell-fem. The geometry kernel pin is the submodule at the kernel's `v0.9.15` release
-(`ba3a97f75018e0d92b730f0e646a5bf62dad88f2`: `trailing_edge="medial"` becomes the kernel's default, and tidalshell asks for `trailing_edge="pinch"` by name until the suite's solvers take the bond, #413 and #418; `v0.9.14` brought the CR17 removals of `section_normal_at` and `cut_layer_assignment` and the section-jet sensitivities, #322 and #324; `v0.9.13` brought section jet regions, wall-gauge rates and the GEOS validity fix, #309 to #316; `v0.9.12` brought the blade field with its section probe and jet,
+shell-fem. The geometry kernel pin is the submodule at kernel main after its `v0.9.17` release
+(`f8bef6e003d8f2bfe2b492ec5fa3dacc6b6579c0`: the shell mesh sizing rules of the kernel's decision 0052, and the BG-129 to BG-136 fixes for windIO layer extents and the partition mesher, #491, #493, #496, #501, with which every element of a windIO blade's mesh carries its layers; `v0.9.15` (`ba3a97f`): `trailing_edge="medial"` becomes the kernel's default, and tidalshell asks for `trailing_edge="pinch"` by name until the suite's solvers take the bond, #413 and #418; `v0.9.14` brought the CR17 removals of `section_normal_at` and `cut_layer_assignment` and the section-jet sensitivities, #322 and #324; `v0.9.13` brought section jet regions, wall-gauge rates and the GEOS validity fix, #309 to #316; `v0.9.12` brought the blade field with its section probe and jet,
 the mesh probe and node records, #297 to #306, and the strip loft removed, #303; before it
 #261 and #263, #267, the cap offset fix, #272, `write_vtu` cell data; #274, #278 and #280,
 windIO layer edges on the partition mesher); tidalshell reads
@@ -83,7 +83,7 @@ station per element.
 The design loop calls them for one blade and one load case and does not
 recompute blade modes.
 
-The optional `suite` extra pins `shell-fem`, `onedfem` and `plybook` (main after #37, the ply book of a windIO blade's layers) (shell-fem main after #109, 1d-fem #266) to the commits
+The optional `suite` extra pins `shell-fem`, `onedfem` and `plybook` (main after #37, the ply book of a windIO blade's layers) (shell-fem main after #109, 1d-fem main after #266) to the commits
 in `suite_manifest.toml`. It also pins `laminate-constitutive-model` (v0.12.0) and
 `anisotropic-section-model` (main after #386: the section that deforms in its own plane;
 sections in the kernel's blade frame B), because 1d-fem and shell-fem declare them by
