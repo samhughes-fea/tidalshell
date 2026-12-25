@@ -178,12 +178,15 @@ def element_stations(part: PartitionedShellMesh) -> FloatArray:
 def properties_from_kernel(part: PartitionedShellMesh, mesh: ShellMesh, parent: IntArray,
                            library: LayupLibrary, table: FeatureTable,
                            structure: StructureParams, theta_deg: FloatArray,
-                           ply_at: Callable[[str, str, float], tuple[Ply, ...]] | None = None
+                           ply_at: Callable[[str, str, float], tuple[Ply, ...]] | None = None,
+                           *, element_plies: Callable[[int, float], tuple[Ply, ...]] | None = None,
                            ) -> ElementProperties:
-    """One PCOMP (or PSHELL) per distinct partition stack.
+    """One PCOMP (or PSHELL) per distinct stack.
 
-    The plies are the partition's laminate at the station that owns the element
-    (``part.owner``; outer face first from ``ply_at``, or the layup book). That is
+    The plies are the element's laminate at the station that owns the element
+    (``part.owner``), outer face first: ``element_plies(i, z)`` for element ``i`` of
+    ``part`` (a windIO blade's layers, :meth:`BladeLayers.plies`), else the partition's
+    from ``ply_at``, else the layup book. That is
     the station the eccentricity comes from, so a ply drop between stations does
     not split the stack from ``Z0``. A mesh without owners (the Gmsh comparison)
     takes the station nearest each element's centroid. Cap offset is
@@ -201,8 +204,12 @@ def properties_from_kernel(part: PartitionedShellMesh, mesh: ShellMesh, parent: 
         surface = part.surface[src]
         partition = part.partition[src]
         z_stack = float(owner[src])
-        outer = (library.layup(_layup_name(surface, partition, structure)).plies_at(z_stack)
-                 if ply_at is None else ply_at(surface, partition, z_stack))
+        if element_plies is not None:
+            outer = element_plies(src, z_stack)
+        elif ply_at is not None:
+            outer = ply_at(surface, partition, z_stack)
+        else:
+            outer = library.layup(_layup_name(surface, partition, structure)).plies_at(z_stack)
         stack, nsm = _structural(library, tuple(reversed(tuple(outer))))
         if not stack:
             raise ValueError(f"{partition} has no structural plies at z={z_stack:.4f}")

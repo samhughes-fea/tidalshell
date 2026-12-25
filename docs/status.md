@@ -92,9 +92,11 @@ from the same geometry and laminates, so their results can be compared one to on
   laminate-constitutive-model 0.8.0), then tidalshell takes its laminates from plybook.
 * Retire tidalshell's copies of tool code (owner, 2026-12-09). Step 2: a windIO file's
   blade is built by the kernel's `blade_from_windio` (caps chosen between the webs,
-  whole-loop skin gauge), and tidalshell adds only the partition stacks. tidalshell's
-  own windIO loft stays, deprecated, for blades another format's adapter builds; the
-  windIO readers go once the stacks come from plybook.
+  whole-loop skin gauge), and tidalshell adds the file's layers as the kernel's layer
+  extents, with plybook's book for their fibre angles. A windIO blade's PCOMPs and 6x6
+  sections take each element's (or wall's) own layers; the partition stacks and
+  tidalshell's own windIO loft are gone, so a blade another format's adapter builds
+  must be converted to windIO in the blade database.
 
 ## To do (in order)
 

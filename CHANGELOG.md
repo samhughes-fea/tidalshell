@@ -81,6 +81,8 @@ summarised in [docs/status.md](docs/status.md).
 ### Changed
 
 - Geometry kernel pinned at kernel main after its v0.9.17 release (submodule, `pyproject.toml` `>=0.9.17,<0.9.18`, `KERNEL_SERIES`, suite manifest): the shell mesh sizing rules of its decision 0052 and the fixes BG-129 to BG-133 (#491, #493, #496), with which all four IEA reference blades mesh with their layers as shares (#61).
+- Geometry kernel pinned at kernel main `f8bef6e` (#501: BG-132 and BG-134 to BG-136), with which every element of a windIO blade's shell mesh carries its layers where the section's partitions change between stations (#PR).
+- A windIO blade's PCOMPs and 6x6 sections come from its layers: the shell mesh of a blade read from a windIO file is built with the file's layers as the kernel's layer extents (layer edges as covered shares), each element's PCOMP is its own layers, outer face first, with plybook's fibre angles (`BladeLayers.element_plies`, `properties_from_kernel(element_plies=...)`), and the tip closure takes the layers that cover the whole loop. A 6x6 section's skin, cap and web laminates are the layers at each wall's middle (`BladeLayers.wall_plies`). The comparison with the partition stacks has been run on the reference blades; its results stay with the run (#PR).
 
 - The geometry kernel pin moves to its v0.9.13 release (834692a): the submodule, `suite_manifest.toml`, `pyproject.toml` (`>=0.9.13,<0.9.14`), `KERNEL_SERIES` and `docs/setup.md`. 0.9.13 adds the section jet's regions and wall-gauge rates and the GEOS validity fix, and deprecates `section_normal_at` and `cut_layer_assignment` (removed in 0.9.14), which tidalshell does not call; the trailing-edge default stays the pinch until 0.9.15 (#50).
 - `docs/boundaries.md` names the kernel section jet's `layer_assignment` for the per-segment layer report and records that `cut_layer_assignment` and `section_normal_at` are deprecated in kernel 0.9.13 and removed in 0.9.14, with `section_at` kept as the builder cut (#48).
@@ -160,6 +162,8 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Removed
 
+- The partition stacks of a windIO blade (`WindioStacks`, `reference_gauges`, the cap names it kept) and the comparison that checked the new layers against them (`results/stack_comparison.py`, `scripts/compare_stacks.py`). Parametric blades keep their stacks (`ParametricStacks`, `install_stacks`) (#PR).
+- tidalshell's own windIO loft (`_native_blade_from_windio`, `windio_structure`), deprecated since #20: `kernel_blade_from_windio` now refuses a blade with no windIO file. Convert another format to windIO in the blade database (#PR).
 - Blade, material and standards data, the jobs that run named blades, their results
   and the report made from them. The engine now reads private data only from the
   folders that `PRIVATE_DATA_DIR`, `PRIVATE_STANDARDS_DIR` and `PRIVATE_MATERIALS_DIR`
