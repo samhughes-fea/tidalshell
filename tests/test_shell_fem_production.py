@@ -8,7 +8,7 @@ regions and wall-gauge rates; v0.9.12 the blade field,
 section probe and jet, the mesh probe;
 earlier #267, #272, #274, #278, #280, #261 and #263; #195 chord points; #182
 chord_directions; #173, #174 and #185 for the partition mesher),
-``e94cfcf45442ccd3f7e1303bd015712da4239277``. This test does not recompute the
+``d718a339ab0de847dd20c31483c6c2c605dab31a``. This test does not recompute the
 2 % convergence series.
 """
 
@@ -38,7 +38,7 @@ def test_benchmark_solvers_stay() -> None:
 def test_kernel_pin_stays() -> None:
     sha = subprocess.check_output(
         ["git", "rev-parse", "HEAD:external/implicit-geometry-kernel"], cwd=ROOT, text=True)
-    assert sha.startswith("e94cfcf45442ccd3f7e1303bd015712da4239277")
+    assert sha.startswith("d718a339ab0de847dd20c31483c6c2c605dab31a")
 
 
 @pytest.fixture(scope="module")
