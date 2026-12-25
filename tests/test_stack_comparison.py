@@ -101,3 +101,14 @@ def test_one_run_stores_the_mesh_fields_and_every_ply(stacks, tmp_path) -> None:
         np.testing.assert_array_equal(data["region_table_new_mass"], [r.new_mass for r in rows])
         assert data["element_offsets"][-1] == len(data["element_nodes"])
         assert float(data["meta_element_size"]) == H
+
+
+def test_layer_edges_as_shares_or_as_lines_carry_the_same_mass(blade, stacks) -> None:  # type: ignore[no-untyped-def]
+    """Shares (the default) smear a band edge over the element it crosses; lines put a
+    mesh line there. Each region's layer mass is the same either way."""
+    lines = element_stacks(blade, H, edges="lines")
+    shares = {r.region: r.new_mass for r in compare_regions(stacks)}
+    for row in compare_regions(lines):
+        assert shares[row.region] == pytest.approx(row.new_mass, rel=1e-2), row.region
+    with pytest.raises(ValueError, match="edges must be one of"):
+        blade.blade_layers.extents_for("ramps")

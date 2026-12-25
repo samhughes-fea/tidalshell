@@ -23,7 +23,7 @@ from typing import Any
 
 import numpy as np
 
-from ..geometry.layers import BladeLayers, element_areas, element_centroids, write_mesh_vtu
+from ..geometry.layers import EDGES, BladeLayers, element_areas, element_centroids, write_mesh_vtu
 
 
 @dataclass(frozen=True)
@@ -85,12 +85,14 @@ def element_stacks(
     *,
     layers: BladeLayers | None = None,
     densities: Mapping[str, float] | None = None,
+    edges: str = EDGES,
 ) -> ElementStacks:
     """Old and new stacks on the layered mesh of a kernel ``blade`` built from a windIO file.
 
     ``blade`` carries ``partition_stacks`` (the old stacks) and ``blade_layers`` (the
     new ones) as ``kernel_blade_from_windio`` gives it. ``densities`` maps material
-    names to kg/m³; by default the windIO file's ``rho``.
+    names to kg/m³; by default the windIO file's ``rho``. ``edges`` is how layer edges
+    reach the mesh (:meth:`BladeLayers.shell_mesh`).
     """
     layers = layers or blade.blade_layers
     old = blade.partition_stacks
@@ -101,7 +103,7 @@ def element_stacks(
     )
     material_of = {str(layer["name"]): str(layer["material"]) for layer in layers.layers}
     known = set(material_of)
-    mesh = layers.shell_mesh(blade, element_size)
+    mesh = layers.shell_mesh(blade, element_size, edges=edges)
     centroids = element_centroids(mesh)
     n = len(mesh.elements)
     out = {k: np.full(n, np.nan) for k in ("old_t", "new_t", "old_m", "new_m")}

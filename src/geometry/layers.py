@@ -5,7 +5,8 @@ tools"). The kernel places each windIO layer where the file puts it, as a layer
 extent on the partitions its arc band covers (``layer_extents_from_windio``; web layers
 cover their web whole). plybook names each layer's material and fibre angle
 (``book_from_windio``). A shell mesh built with the extents as sub-partitions has
-a line at every band edge, and ``apply_layer_extents`` gives each element the keys
+a station at each layer's span ends (and, with ``edges="lines"``, a line at every
+band edge), and ``apply_layer_extents`` gives each element the keys
 and thicknesses of the layers that cover it, innermost first, with the stack's
 outer face on the outer mould line. Each element's laminate is then
 ``book.laminate(keys, thicknesses, z)`` at its centroid.
@@ -19,11 +20,19 @@ blades. plybook is imported only when a book is asked for.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+
+
+#: How layer edges reach the mesh: as covered shares of the elements they cross, or as
+#: mesh lines (see :meth:`BladeLayers.shell_mesh`).
+EDGE_MODES = ("shares", "lines")
+#: Shares until the kernel's partition mesher meshes every reference blade with a line at
+#: each layer edge (kernel #277).
+EDGES = "shares"
 
 
 @dataclass(frozen=True)
@@ -74,19 +83,31 @@ class BladeLayers:
 
         return tuple(float(z) for z in drop_stations(self.extents, float(z0), float(z1)))
 
-    def shell_mesh(self, blade: Any, element_size: float) -> Any:
-        """The kernel's partition mesh of ``blade`` with a line at every layer edge, layers applied.
+    def shell_mesh(self, blade: Any, element_size: float, *, edges: str = EDGES) -> Any:
+        """The kernel's partition mesh of ``blade`` with the layers applied.
 
         Each element carries the keys and thicknesses of the layers that cover it
         (``layers``, ``layer_thicknesses``, innermost first) and the eccentricity that
-        keeps its stack's outer face on the outer mould line.
+        keeps its stack's outer face on the outer mould line. ``edges`` is how a
+        layer's arc edges reach the mesh: ``"shares"`` (default) puts a station at
+        each layer's span ends only, and an element that an edge crosses carries the
+        layer's thickness times the share of its width the layer covers (the kernel's
+        ``mesh_lines="span"``, decision 0031); ``"lines"`` puts a mesh line at every
+        edge, which the kernel's partition mesher cannot yet do on every blade
+        (kernel #277).
         """
         from implicit_geometry_kernel.mesh import apply_layer_extents, shell_mesh
 
-        mesh = shell_mesh(
-            blade, h=float(element_size), method="partition", sub_partitions=list(self.extents)
-        )
-        return apply_layer_extents(mesh, blade, list(self.extents))
+        extents = self.extents_for(edges)
+        mesh = shell_mesh(blade, h=float(element_size), method="partition", sub_partitions=extents)
+        return apply_layer_extents(mesh, blade, extents)
+
+    def extents_for(self, edges: str = EDGES) -> list[Any]:
+        """The layer extents with their edges as ``edges`` asks (see :meth:`shell_mesh`)."""
+        if edges not in EDGE_MODES:
+            raise ValueError(f"edges must be one of {EDGE_MODES}, not {edges!r}")
+        mode = {"shares": "span", "lines": "all"}[edges]
+        return [replace(e, mesh_lines=mode) for e in self.extents]
 
 
 def windio_blade_layers(
@@ -137,6 +158,8 @@ def write_mesh_vtu(mesh: Any, path: str | Path, cell_data: Mapping[str, np.ndarr
 
 
 __all__ = [
+    "EDGES",
+    "EDGE_MODES",
     "BladeLayers",
     "element_areas",
     "element_centroids",

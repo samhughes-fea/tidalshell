@@ -1,13 +1,14 @@
 """shell-fem is the production solver for the kernel mesh (C4 / D7).
 
 Nastran, MYSTRAN, CalculiX and Gmsh stay importable. The kernel submodule pin is
+kernel main after v0.9.17 (decision 0052's sizing rules; BG-129 to BG-133), on top of
 the v0.9.15 release (the medial trailing edge as the kernel default, asked for as pinch
 here; v0.9.14 section-jet sensitivities and the CR17 removals; v0.9.13 section jet
 regions and wall-gauge rates; v0.9.12 the blade field,
 section probe and jet, the mesh probe;
 earlier #267, #272, #274, #278, #280, #261 and #263; #195 chord points; #182
 chord_directions; #173, #174 and #185 for the partition mesher),
-``ba3a97f75018e0d92b730f0e646a5bf62dad88f2``. This test does not recompute the
+``dfcf49651fdee4aeb9f0d1f58d806ae23de8715f``. This test does not recompute the
 2 % convergence series.
 """
 
