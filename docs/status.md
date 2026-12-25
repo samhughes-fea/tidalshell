@@ -4,7 +4,7 @@ The engine's plan doc (AGENTS.md rule 21): what is done, what is in progress, wh
 next, and the decisions behind it. It records the engine only. Studies that run the
 engine on private blade data keep their own status with those studies.
 
-Last updated: 2026-12-15.
+Last updated: 2026-12-24.
 
 ## Goal
 
@@ -85,6 +85,8 @@ from the same geometry and laminates, so their results can be compared one to on
 
 ## In progress
 
+* Thin-walled sections that deform in their own plane by default, with the section model's
+  new standard section and 1d-fem's (#58). Waits on the owner and on 1d-fem #266.
 * Move the tool pins to release tags as each tool releases (rule 20).
 * The laminate tool chain ([boundaries](boundaries.md#how-a-run-flows-through-the-tools)):
   the tools close their hand-offs first (kernel web layer extents and wall layer keys,
@@ -129,4 +131,5 @@ from the same geometry and laminates, so their results can be compared one to on
 
 ## Waiting on the owner
 
-* None.
+* Whether tidalshell takes the section model's deformable thin-walled section as its
+  default (#58).

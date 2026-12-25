@@ -5,11 +5,11 @@
 
 [packages]
 shell-fem = "e10a76ff977ed32d0a19ae54aeb99e49550d0285"
-# 1d-fem main after #174 (beam nodes at ply drops) and its own pins,
-# LCM v0.8.0 and ASM v0.19.0; shell-fem main after #109 (build_layered, LCM v0.8.0)
-"1d-fem" = "78c43ab38d10f6ba9d710686e7eb6191024cebb6"
-laminate-constitutive-model = "0c417b90ecdc31cfc4717880f35e355af9812d61"
-anisotropic-section-model = "2c16ff120bbcb42474554a08736cdd5d5e43054e"
+# 1d-fem main after #266 (beam jobs on the section that deforms in its plane), LCM v0.12.0 and ASM main after #386 (the
+# deformable section, not in a release yet); shell-fem main after #109 (build_layered, LCM v0.8.0)
+"1d-fem" = "746b0f509fb68394476286be02283654a2348908"
+laminate-constitutive-model = "9cf6f74d60e862bbe5724032aa08b9421a6cad55"
+anisotropic-section-model = "a146a09b886d0a4d4ecd21d1ff41a3fa04140308"
 # Submodule pin: kernel main after v0.9.17 (decision 0052 shell sizing; #491, #493, #496, #501: BG-129 to
 # BG-136, windIO layer extents and the partition mesher); the v0.9.15 release (#413 trailing-edge shapes, #418 trailing_edge="medial" as the
 # default, #416 layered solid, the API freeze renames); v0.9.14 (#322 section-jet sensitivities, #324 section_normal_at and

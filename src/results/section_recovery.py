@@ -159,14 +159,15 @@ def named_from_props(props: Any) -> dict[str, float | None]:
     }
 
 
-def analyse_thin_walled(section: Any, laminates: Mapping[int, Any], *, hoop: str = "free"):
+def analyse_thin_walled(section: Any, laminates: Mapping[int, Any], *, hoop: str = "deformable"):
     """Build a ``ThinWalledSectionAnalysis``. Does not touch ``props.py``."""
     from anisotropic_section_model.thin_walled import ThinWalledSectionAnalysis
 
     return ThinWalledSectionAnalysis(section, dict(laminates), hoop=hoop)
 
 
-def asm_stiffness(section: Any, laminates: Mapping[int, Any], *, hoop: str = "free") -> np.ndarray:
+def asm_stiffness(section: Any, laminates: Mapping[int, Any], *,
+                  hoop: str = "deformable") -> np.ndarray:
     """6x6 Timoshenko stiffness, order ``ASM_FORCES``."""
     return np.asarray(analyse_thin_walled(section, laminates, hoop=hoop).stiffness, dtype=float)
 

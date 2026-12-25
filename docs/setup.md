@@ -83,10 +83,11 @@ station per element.
 The design loop calls them for one blade and one load case and does not
 recompute blade modes.
 
-The optional `suite` extra pins `shell-fem`, `onedfem` and `plybook` (main after #37, the ply book of a windIO blade's layers) (shell-fem main after #109, 1d-fem main after #174) to the commits
-in `suite_manifest.toml`. 1d-fem brings `laminate-constitutive-model` (v0.8.0) and
-`anisotropic-section-model` (v0.19.0; sections in the kernel's blade frame B) through its own pins; pip accepts only one direct URL per package, so the extra
-does not repeat them, and the manifest locks their commits. A benchmark-only install
+The optional `suite` extra pins `shell-fem`, `onedfem` and `plybook` (main after #37, the ply book of a windIO blade's layers) (shell-fem main after #109, 1d-fem main after #266) to the commits
+in `suite_manifest.toml`. It also pins `laminate-constitutive-model` (v0.12.0) and
+`anisotropic-section-model` (main after #386: the section that deforms in its own plane;
+sections in the kernel's blade frame B), because 1d-fem and shell-fem declare them by
+version range and neither is on PyPI. A benchmark-only install
 omits `[suite]`. The same file also
 locks `implicit-geometry-kernel`, `bem` and `rotor-dynamics`. A matrix run records any revision mismatch in
 `run_header.suite_mismatch` and continues.
