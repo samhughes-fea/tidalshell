@@ -36,6 +36,8 @@ scopes: # commit scopes and area labels
   benchmarks: The benchmark matrix and its scripts (scripts/)
   suite: Tool pins, the registry and boundaries (suite_manifest.toml, repos.toml)
 tests:
+  gate-python: ["3.11"] # 3.12 runs nightly
+  dist: loadgroup # tests/conftest.py groups the tests that share a mesh, so one worker builds it
   system-packages: [libgeos-dev, libglu1-mesa]
   # The geometry kernel is a submodule, pinned past its last release (docs/setup.md).
   setup: |

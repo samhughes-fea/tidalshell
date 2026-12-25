@@ -1,0 +1,17 @@
+# Tests marked slow (tests/conftest.py): a pull request leaves them out; main, the nightly
+# run and a pull request labelled full-ci run them. One node id per line, without
+# parameters, so a test's every case is slow together. Built from the times of a full run
+# with one worker per core: every test over about 5 s, repeated on the fast lane, since a
+# slow test's shared fixtures move to the next test that uses them. Add a test here when
+# it takes that long; the table of slowest tests in the CI log shows the candidates.
+tests/test_beam_vs_shell_sections.py::test_thin_walled_and_2d_sections_of_a_synthetic_station
+tests/test_geometry_adapter.py::test_kernel_shell_mesh_through_the_composition_root
+tests/test_geometry_adapter.py::test_mid_span_laminate_station_samples_each_bay_at_its_middle
+tests/test_kernel_blade.py::test_partial_span_web
+tests/test_kernel_blade.py::test_through_the_composition_root
+tests/test_kernel_comparison.py::test_the_comparison_mesh_follows_the_kernel_geometry
+tests/test_kernel_comparison.py::test_the_default_path_is_still_the_kernel_mesh
+tests/test_mesh_export.py::test_mesh_is_reproducible
+tests/test_polygon_split.py::test_every_rib_and_tip_cell_of_the_kernel_mesh_passes_through_as_one_triangle
+tests/test_windio_kernel_reader.py::test_a_path_reads_the_same_blade
+tests/test_windio_kernel_reader.py::test_the_file_is_read_by_the_kernel_with_place_named_caps
