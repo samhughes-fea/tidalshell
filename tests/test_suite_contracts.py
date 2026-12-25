@@ -159,8 +159,9 @@ def test_pyproject_suite_extra_matches_manifest() -> None:
     assert f"rotor-dynamics.git@{locked['rotor-dynamics']}" in text
     assert f"shell-fem.git@{locked['shell-fem']}" in text
     assert f"1d-fem.git@{locked['1d-fem']}" in text
-    # These two come through 1d-fem's own pins: a second direct URL for either makes pip
-    # refuse the install. Their installed commits are checked against the manifest above.
+    # 1d-fem and shell-fem declare these two by version range and neither is on PyPI, so the
+    # extra names their commits, each once: pip refuses two different URLs for one package.
     deps = tomllib.loads(text)["project"]["optional-dependencies"]["suite"]
     for name in ("laminate-constitutive-model", "anisotropic-section-model"):
-        assert not any(dep.startswith(f"{name} ") for dep in deps), f"{name} is listed directly"
+        urls = [dep for dep in deps if dep.startswith(f"{name} ")]
+        assert len(urls) == 1 and urls[0].endswith(f"{name}.git@{locked[name]}"), urls

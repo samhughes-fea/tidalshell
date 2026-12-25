@@ -23,11 +23,14 @@ windio = ["pyyaml>=6"]  # reference blades in windIO format (tidalshell.io.windi
 # Full reference-rotor suite. Benchmark-only installs omit this extra.
 suite = [
     "shell-fem @ git+https://github.com/samhughes-fea/shell-fem.git@e10a76ff977ed32d0a19ae54aeb99e49550d0285",
-    "onedfem @ git+https://github.com/samhughes-fea/1d-fem.git@31200348a52bd853688a743f389247a7dd5809fa",
-    # laminate-constitutive-model (v0.12.0) and anisotropic-section-model (main after #382) come from 1d-fem's own requirements. They are not listed here because pip
-    # refuses two different direct URLs for one package, even when both name the same
-    # commit. suite_manifest.toml locks their commits and tests/test_suite_contracts.py
-    # checks the installed ones.
+    "onedfem @ git+https://github.com/samhughes-fea/1d-fem.git@6f33ee68d0795a1f0c6f12e75e783304ecbbd802",
+    # 1d-fem and shell-fem declare these two by version range, and neither is on PyPI, so the
+    # suite names their commits. suite_manifest.toml locks the same ones and
+    # tests/test_suite_contracts.py checks the installed ones.
+    # v0.12.0
+    "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model.git@9cf6f74d60e862bbe5724032aa08b9421a6cad55",
+    # main after #386, the section that deforms in its own plane; no release has it yet
+    "anisotropic-section-model @ git+https://github.com/samhughes-fea/anisotropic-section-model.git@a146a09b886d0a4d4ecd21d1ff41a3fa04140308",
     # onedfem needs pandas with no upper bound; pandas 3 needs numpy 2, but pyNastran 1.4.1
     # (validation) needs numpy < 2. Without this cap, an install done in steps can leave
     # pandas 3 on numpy 1.26, and then importing pandas (and so onedfem) fails.

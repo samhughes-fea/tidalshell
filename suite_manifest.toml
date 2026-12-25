@@ -6,11 +6,11 @@
 [packages]
 shell-fem = "e10a76ff977ed32d0a19ae54aeb99e49550d0285"
 # 1d-fem #266 (beam jobs on the section that deforms in its plane; its branch, to become the
-# commit on main once it merges) and its own pins, LCM v0.12.0 and ASM main after #382 (the
+# commit on main once it merges), LCM v0.12.0 and ASM main after #386 (the
 # deformable section, not in a release yet); shell-fem main after #109 (build_layered, LCM v0.8.0)
-"1d-fem" = "31200348a52bd853688a743f389247a7dd5809fa"
+"1d-fem" = "6f33ee68d0795a1f0c6f12e75e783304ecbbd802"
 laminate-constitutive-model = "9cf6f74d60e862bbe5724032aa08b9421a6cad55"
-anisotropic-section-model = "11a45f289dc2a4058b6ec6ec43a8fe68fa18593c"
+anisotropic-section-model = "a146a09b886d0a4d4ecd21d1ff41a3fa04140308"
 # Submodule pin: the v0.9.15 release (#413 trailing-edge shapes, #418 trailing_edge="medial" as the
 # default, #416 layered solid, the API freeze renames); v0.9.14 (#322 section-jet sensitivities, #324 section_normal_at and
 # cut_layer_assignment removed); v0.9.13 (#309 GEOS validity, #310 solid regions, #312 gauge rates,
