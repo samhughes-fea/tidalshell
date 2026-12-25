@@ -11,21 +11,22 @@ and thicknesses of the layers that cover it, innermost first, with the stack's
 outer face on the outer mould line. Each element's laminate is then
 ``book.laminate(keys, thicknesses, z)`` at its centroid.
 
-This sits beside the partition stacks (:mod:`.stacks`), which step each windIO
-layer onto the whole partition that contains its band, until the comparison of
-the two (``tidalshell.results.stack_comparison``) has been run on the reference
-blades. plybook is imported only when a book is asked for.
+These are a windIO blade's PCOMPs: :meth:`BladeLayers.plies` turns an element's keys
+and thicknesses into the plies the deck writer takes. They replaced the partition
+stacks, which stepped each windIO layer onto the whole partition that contains its
+band. plybook is imported only when a book is asked for.
 """
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
+from ..composite.materials import Ply
 
 #: How layer edges reach the mesh: as covered shares of the elements they cross, or as
 #: mesh lines (see :meth:`BladeLayers.shell_mesh`).
@@ -76,6 +77,89 @@ class BladeLayers:
             cards=cards,
             non_structural=non_structural,
         )
+
+    def covers(self, keys: tuple[str, ...]) -> bool:
+        """True when ``keys`` (an element's, as the mesh carries them) are all windIO layers:
+        the kernel keeps its own wall labels on an element no layer extent covers."""
+        names = {str(layer["name"]) for layer in self.layers}
+        return bool(keys) and all(str(k) in names for k in keys)
+
+    def plies(
+        self, keys: tuple[str, ...], thicknesses: tuple[float, ...], z: float, book: Any
+    ) -> tuple[Ply, ...]:
+        """One element's plies, outer face first, as tidalshell's PCOMP writer takes them.
+
+        ``keys`` and ``thicknesses`` are the element's layers as the kernel gives them
+        (innermost first); each ply takes its windIO layer's material and the fibre
+        angle ``book`` (:meth:`book`) gives the layer at ``z``.
+        """
+        material = {str(layer["name"]): str(layer["material"]) for layer in self.layers}
+        return tuple(
+            Ply(material[k], float(t), float(book[k].angle_at(float(z))))
+            for k, t in reversed(tuple(zip(keys, thicknesses, strict=True)))
+            if float(t) > 0.0
+        )
+
+    def wall_plies(self, blade: Any, cut: Any, wall: Any, book: Any, t: float = 0.5
+                   ) -> tuple[Ply, ...]:
+        """The plies at ``t`` along one wall of ``cut`` (``blade.section_at(z)``), outer face
+        first: the layers the kernel places there (``point_layers``) as :meth:`plies`.
+
+        Raises ``KeyError`` when the wall is not a loop or web run of the section.
+        """
+        from implicit_geometry_kernel.blade import point_layers
+
+        at = point_layers(cut, blade, self.extents_for(), str(wall.label), [float(t)])
+        return self.plies(at.layers[0], at.layer_thicknesses[0], float(cut.z), book)
+
+    def element_plies(self, part: Any, blade: Any, book: Any = None
+                      ) -> Callable[[int, float], tuple[Ply, ...]]:
+        """``plies(i, z)``: element ``i`` of the shell mesh ``part`` (outer face first), for
+        ``properties_from_kernel(element_plies=...)``.
+
+        A skin or web element takes its layers (:meth:`plies`); the tip closure takes
+        :meth:`closure_plies`. An element no layer covers raises ``ValueError``.
+        """
+        book = self.book() if book is None else book
+        closures: dict[float, tuple[Ply, ...]] = {}
+
+        def plies(i: int, z: float) -> tuple[Ply, ...]:
+            if str(part.surface[i]) == "tip_closure":
+                key = round(float(z), 9)
+                if key not in closures:
+                    closures[key] = self.closure_plies(blade, float(z), book)
+                return closures[key]
+            keys = tuple(str(k) for k in part.layers[i])
+            if not self.covers(keys):
+                raise ValueError(f"{part.surface[i]} element {i} ({part.partition[i]}) at "
+                                 f"z = {float(z):.4f} m has no windIO layer")
+            return self.plies(keys, tuple(float(t) for t in part.layer_thicknesses[i]),
+                              float(z), book)
+
+        return plies
+
+    def closure_plies(self, blade: Any, z: float, book: Any) -> tuple[Ply, ...]:
+        """The tip closure's plies at ``z``, outer face first: the layers on every loop
+        partition of the section there, at each of a few points along it.
+
+        windIO gives the closure no layers of its own; it takes the skin that covers the
+        whole loop, as the kernel's ``skin_id="whole_loop"`` gauge does.
+        """
+        from implicit_geometry_kernel.blade import point_layers
+
+        cut = blade.section_at(float(z))
+        extents = self.extents_for()
+        common: dict[str, float] | None = None
+        for run in cut.shell_graph().loop:
+            at = point_layers(cut, blade, extents, str(run.name), [0.25, 0.5, 0.75])
+            for keys, ts in zip(at.layers, at.layer_thicknesses, strict=True):
+                here = dict(zip(keys, ts, strict=True))
+                common = here if common is None else {
+                    k: t for k, t in common.items() if k in here}
+        if not common:
+            return ()
+        keys = tuple(common)
+        return self.plies(keys, tuple(common[k] for k in keys), float(z), book)
 
     def drop_stations(self, z0: float, z1: float) -> tuple[float, ...]:
         """Span positions strictly inside ``(z0, z1)`` where a layer starts or stops."""

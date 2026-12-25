@@ -85,12 +85,25 @@ class KernelShellGeometry(ShellGeometry):
                           dtype=np.float64)
 
     def shell_mesh(self, *, element_size: float) -> PartitionedShellMesh:
+        """The kernel's partition mesh, sized by ``element_size`` alone.
+
+        A blade read from a windIO file carries its layers (``blade_layers``): the mesh
+        is then built with them (:meth:`BladeLayers.shell_mesh`, layer edges as covered
+        shares), and an element they cover takes its keys, thicknesses and
+        eccentricity at its centroid, which is also its owning station.
+        """
         from implicit_geometry_kernel.mesh import shell_mesh
 
+        layers = getattr(self._blade, "blade_layers", None)
         # The partition mesher, by name, sized by h alone: a blade it cannot mesh
         # raises rather than falling back to another mesher.
-        m = shell_mesh(self._blade, h=element_size, method="partition")
-        owner, rows = self._owned_rows(m)
+        if layers is None:
+            m = shell_mesh(self._blade, h=element_size, method="partition")
+            covered = np.zeros(len(m.elements), dtype=bool)
+        else:
+            m = layers.shell_mesh(self._blade, element_size)
+            covered = np.array([layers.covers(tuple(k)) for k in m.layers], dtype=bool)
+        owner, rows = self._owned_rows(m, covered)
         return PartitionedShellMesh(
             nodes=np.asarray(m.nodes, dtype=np.float64),
             elements=tuple(tuple(int(k) for k in e) for e in m.elements),
@@ -105,8 +118,11 @@ class KernelShellGeometry(ShellGeometry):
             owner=owner,
         )
 
-    def _owned_rows(self, m: Any) -> tuple[tuple[float, ...], list[tuple[Any, ...]]]:
+    def _owned_rows(self, m: Any, covered: Any) -> tuple[tuple[float, ...], list[tuple[Any, ...]]]:
         """Each element's station and its partition's run there.
+
+        An element ``covered`` by layer extents keeps the kernel's own values, which
+        are its layers at its centroid; its station is the centroid's ``z``.
 
         A skin or web quad belongs to the root station of its bay (``z0``), where
         that station has the partition; else to the tip station. With
@@ -129,11 +145,14 @@ class KernelShellGeometry(ShellGeometry):
 
         owner: list[float] = []
         rows: list[tuple[Any, ...]] = []
+        nodes = np.asarray(m.nodes, dtype=np.float64)
         for i, (surface, partition) in enumerate(zip(m.surface, m.partition, strict=True)):
             z0, z1 = float(m.z0[i]), float(m.z1[i])
             run = None
             z = z0
-            if surface in ("skin", "web"):
+            if covered[i]:
+                z = float(nodes[list(m.elements[i]), 2].mean())
+            elif surface in ("skin", "web"):
                 if self._laminate_station == "mid":
                     z = 0.5 * (z0 + z1)
                     run = run_at(z, surface, partition)

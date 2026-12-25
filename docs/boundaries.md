@@ -507,7 +507,7 @@ does not, the gap is filed in the tool first. Progress is kept in
 |---|---|
 | `src/kernel/`, `src/geometry/`, `src/blade/`, `src/reference/arc.py` (own SDF kernel, aerofoil and arc geometry) | implicit-geometry-kernel |
 | `src/composite/` (own CLT, materials and properties) | laminate-constitutive-model |
-| Layups and ply drops in `src/composite/materials.py` (`PlyRun`, `PlyGroup`, `LayupDefinition`), `src/composite/laminate.py` (staggered footprints), `src/geometry/stacks.py` (parametric and windIO stacks, `install_stacks`) | plybook (ply book); implicit-geometry-kernel (where each ply lies) |
+| Layups and ply drops in `src/composite/materials.py` (`PlyRun`, `PlyGroup`, `LayupDefinition`), `src/composite/laminate.py` (staggered footprints), `src/geometry/stacks.py` (parametric stacks, `install_stacks`) | plybook (ply book); implicit-geometry-kernel (where each ply lies) |
 | `src/mesh/shell.py` tags and `src/geometry/production.py` (`_side`, `_feature_id`) | implicit-geometry-kernel (element surface, partition, bay, side, root and tip node sets) |
 | `src/strength/criteria.py` (own Max stress, Tsai-Hill, Tsai-Wu, Hashin) | laminate-constitutive-model |
 | `src/section/props.py` (own thin-walled section properties) | anisotropic-section-model |

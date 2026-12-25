@@ -267,7 +267,7 @@ def _kernel_shell(path: Path, element_edge: float, hub_radius: float,
     wind = read_windio(path)
     kernel = kernel_blade_from_windio(wind)
     part = KernelShellGeometry(kernel).shell_mesh(element_size=element_edge)
-    book = kernel.partition_stacks
+    plies_of = kernel.blade_layers.element_plies(part, kernel)
     library = LayupLibrary(
         {name: material_from_windio(card) for name, card in wind.materials.items()}, {})
     cards: dict[str, Any] = {}
@@ -288,10 +288,10 @@ def _kernel_shell(path: Path, element_edge: float, hub_radius: float,
         partition = part.partition[index]
         station = float(owner[index])
         eccentricity = 0.0 if surface == "tip_closure" else float(part.eccentricity[index])
-        key = (surface, partition, station, round(eccentricity, 12))
+        outer = plies_of(index, station)
+        key = (partition, outer, round(eccentricity, 12))
         assignment = cache.get(key)
         if assignment is None:
-            outer = tuple(book.plies(surface, partition, station))
             stack, _mass = _structural(library, tuple(reversed(outer)))
             if not stack:
                 raise ValueError(f"{partition} has no structural plies at z={station:.4f}")
@@ -616,18 +616,18 @@ def _kind_laminates(wind: Any, kernel: Any, z: float) -> dict[str, Any]:
 
     library = LayupLibrary(
         {name: material_from_windio(card) for name, card in wind.materials.items()}, {})
-    book = kernel.partition_stacks
+    layers = kernel.blade_layers
+    book = layers.book()
     cut = kernel.section_at(float(z))
     out: dict[str, Any] = {}
     for wall in cut.walls:
         kind = str(getattr(wall, "kind", "") or "")
         if kind in out or kind not in ("skin", "cap", "web"):
             continue
-        surface = "web" if kind == "web" else "skin"
         try:
-            outer = tuple(book.plies(surface, str(wall.label), float(z)))
-        except (KeyError, ValueError, AttributeError, TypeError):
-            continue
+            outer = layers.wall_plies(kernel, cut, wall, book)
+        except KeyError:
+            continue  # not a loop or web run of the section
         plies = _asm_plies(library, outer)
         if plies:
             out[kind] = WallLaminate(plies)
