@@ -13,7 +13,6 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from ..core.errors import ParameterError
-from ..core.laws import ZLaw
 from ..core.types import AnyArray, FloatArray
 
 
@@ -146,16 +145,6 @@ class LayupDefinition:
             bad = probes[t <= 0.0]
             raise ParameterError(f"layup {self.name!r} has no plies at z={bad.min():.4f}"
                                  f" (and {bad.size - 1} more probe(s))")
-
-
-class LayupThicknessLaw(ZLaw):
-    """Laminate thickness of a layup as a spanwise law (single source of truth)."""
-
-    def __init__(self, layup: LayupDefinition) -> None:
-        self.layup = layup
-
-    def _eval(self, z: FloatArray) -> FloatArray:
-        return self.layup.thickness(z)
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,10 +1,5 @@
-"""Blade domain adapter: blade parameters onto the domain-free structure model."""
+"""Blade parameters: the outer shape and the feature table of its members."""
 
-from .structure import (
-    BladeBuildContext,
-    BladeDag,
-    BladeDagAssembler,
-    default_registry,
-)
+from .features import blade_features
 
-__all__ = ["BladeBuildContext", "BladeDag", "BladeDagAssembler", "default_registry"]
+__all__ = ["blade_features"]

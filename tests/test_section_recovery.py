@@ -9,8 +9,6 @@ import pytest
 from anisotropic_section_model.thin_walled import (
     MidlineGeometry,
     MidlineWall,
-    Ply,
-    PlyMaterial,
     WallLaminate,
 )
 from laminate_constitutive_model.laminate_materials import MaterialCard
@@ -18,6 +16,7 @@ from laminate_constitutive_model.laminate_materials_3d import (
     ElasticProperties3D,
     StrengthProperties3D,
 )
+from laminate_constitutive_model.laminate_mechanics import Ply
 from shell_fem import (
     DOF,
     BoundaryConditions,
@@ -37,10 +36,8 @@ from tidalshell.results.section_recovery import (
     ASM_FORCES,
     ONEDFEM_FORCES,
     PLY_POINT_ABSENT,
-    PRODUCTION_INTEGRATOR,
     analyse_thin_walled,
     asm_stiffness,
-    compare_asm_to_props,
     compare_asm_to_published,
     compare_ply_points,
     coupling_terms,
@@ -52,11 +49,12 @@ from tidalshell.results.section_recovery import (
     shell_forces_at_station,
     wall_samples,
 )
-from tidalshell.section.props import WallBranch, thin_wall_properties
 
 E, NU = 70e9, 0.3
 G = E / (2.0 * (1.0 + NU))
-CFRP = PlyMaterial(E1=140e9, E2=10e9, G12=5e9, nu12=0.3, G13=5e9, G23=3.5e9, rho=1600.0)
+CFRP = MaterialCard(
+    "cfrp", ElasticProperties3D.from_ply_constants(140e9, 10e9, 0.3, 5e9, 5e9, 3.5e9), None,
+    density=1600.0)
 
 
 def iso(thickness: float) -> WallLaminate:
@@ -73,16 +71,6 @@ def box(width: float, height: float, flange: int = 1, web: int = 2) -> MidlineGe
         MidlineWall(3, 3, 4, flange), MidlineWall(4, 4, 1, web),
     ]
     return MidlineGeometry(points, walls)
-
-
-def box_branches(width: float, height: float, tf: float, tw: float) -> list[WallBranch]:
-    hw, hh = width / 2, height / 2
-    return [
-        WallBranch(np.array([[-hw, -hh], [hw, -hh]]), E, G, tf, 1.0),
-        WallBranch(np.array([[hw, -hh], [hw, hh]]), E, G, tw, 1.0),
-        WallBranch(np.array([[hw, hh], [-hw, hh]]), E, G, tf, 1.0),
-        WallBranch(np.array([[-hw, hh], [-hw, -hh]]), E, G, tw, 1.0),
-    ]
 
 
 def polygon_tube(radius: float, n: int) -> MidlineGeometry:
@@ -169,55 +157,28 @@ def test_onedfem_section_forces_map_onto_asm_order() -> None:
     assert list(mapped) == pytest.approx([1.0, 5.0, 6.0, 2.0, 3.0, 4.0])
 
 
-def test_box_6x6_against_props_named_terms() -> None:
+def test_box_6x6_against_closed_forms() -> None:
     width, height, tf, tw = 0.4, 0.2, 3e-3, 1e-3
-    k = asm_stiffness(box(width, height), {1: iso(tf), 2: iso(tw)})
-    props = thin_wall_properties(
-        box_branches(width, height, tf, tw),
-        [[(0, False), (1, False), (2, False), (3, False)]],
-    )
-    report = compare_asm_to_props(k, props)
-    assert report["production_integrator"] == PRODUCTION_INTEGRATOR
-    terms = report["named"]["terms"]
-    # Membrane EA and EI agree; props omits wall plate-bending E t^3/12, which
-    # is small for these thicknesses. GJ is Bredt in both, ASM also keeps the
-    # open Saint-Venant t^3/3 term.
-    assert terms["EA"]["relative"] < 1e-8
-    assert terms["EI_flap"]["relative"] < 1e-3
-    assert terms["EI_edge"]["relative"] < 1e-3
-    assert terms["GJ"]["relative"] < 1e-2
-    assert terms["GA_flap"]["absent"] is True
-    assert terms["GA_edge"]["absent"] is True
-    named = named_from_asm(k)
-    assert named["EA"] == pytest.approx(props.ea, rel=1e-8)
+    named = named_from_asm(asm_stiffness(box(width, height), {1: iso(tf), 2: iso(tw)}))
+    ei_flap = E * (2 * width * tf * (height / 2) ** 2 + 2 * tw * height**3 / 12)
+    ei_edge = E * (2 * height * tw * (width / 2) ** 2 + 2 * tf * width**3 / 12)
+    bredt = 4 * (width * height) ** 2 * G / (2 * width / tf + 2 * height / tw)
+    assert named["EA"] == pytest.approx(E * 2 * (width * tf + height * tw), rel=1e-8)
+    # the section model also keeps each wall's own plate bending and torsion, small here
+    assert named["EI_flap"] == pytest.approx(ei_flap, rel=1e-3)
+    assert named["EI_edge"] == pytest.approx(ei_edge, rel=1e-3)
+    assert named["GJ"] == pytest.approx(bredt, rel=1e-2)
     assert named["GA_flap"] > 0.0
 
 
-def test_cus_tube_extension_twist_is_absent_from_props() -> None:
-    laminate = WallLaminate([Ply(CFRP, 20.0, 0.25e-3), Ply(CFRP, 20.0, 0.25e-3)])
+def test_cus_tube_couples_extension_and_twist() -> None:
+    laminate = WallLaminate([Ply(CFRP, 0.25e-3, 20.0), Ply(CFRP, 0.25e-3, 20.0)])
     k = asm_stiffness(polygon_tube(0.3, 48), {1: laminate})
     couplings = coupling_terms(k)
     names = {(row["i"], row["j"]) for row in couplings}
     assert ("N", "T") in names
     nt = next(row for row in couplings if row["i"] == "N" and row["j"] == "T")
     assert abs(nt["normalized"]) > 0.4
-    # props.py stores EA, EI, GJ as scalars. It has no coupling slots.
-    t = laminate.thickness
-    abd = laminate.ABD()
-    radius, n = 0.3, 48
-    points = [
-        np.array([
-            [radius * np.cos(2 * np.pi * i / n), radius * np.sin(2 * np.pi * i / n)],
-            [radius * np.cos(2 * np.pi * (i + 1) / n), radius * np.sin(2 * np.pi * (i + 1) / n)],
-        ])
-        for i in range(n)
-    ]
-    branches = [WallBranch(p, abd[0, 0] / t, abd[2, 2] / t, t, 1.0) for p in points]
-    cells = [[(i, False) for i in range(n)]]
-    props = thin_wall_properties(branches, cells)
-    report = compare_asm_to_props(k, props, couplings=couplings)
-    assert report["props_couplings"] == []
-    assert report["asm_couplings"]
 
 
 # --------------------------------------------------------------------------- recovery
@@ -297,7 +258,6 @@ def test_catalogue_rotor_ply_point_cells_are_absent() -> None:
     assert PLY_POINT_ABSENT["status"] == "absent"
     assert PLY_POINT_ABSENT["cells"] is None
     assert MESH_SWEEP_ABSENT["status"] == "absent"
-    assert PRODUCTION_INTEGRATOR.endswith("thin_wall_properties")
 
 
 def test_published_sections_come_from_the_catalogue_folder(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]

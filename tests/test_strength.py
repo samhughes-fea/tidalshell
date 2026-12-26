@@ -10,6 +10,7 @@ import pytest
 
 from tidalshell.composite.materials import CLT, LayupLibrary, OrthotropicMaterial, Ply
 from tidalshell.composite.properties import ElementProperties, MaterialCard, ShellProperty
+from tidalshell.core.features import FeatureTable
 from tidalshell.export.bdf import BdfDeck, ExportModel
 from tidalshell.mesh.axes import MaterialAxes, MaterialAxisCalculator
 from tidalshell.mesh.shell import ShellMesh
@@ -25,7 +26,6 @@ from tidalshell.strength import (
     midsurface_strains,
     nodal_displacements,
 )
-from tidalshell.structure import FeatureTable
 
 sys.path.insert(0, str(Path(__file__).parent))
 from test_solver import B, L, T, TipForce, strip_mesh

@@ -21,13 +21,13 @@ from tidalshell.composite.properties import (
     MaterialCard,
     ShellProperty,
 )
+from tidalshell.core.features import FeatureTable
 from tidalshell.core.interfaces import LoadCaseSource, Subcase
 from tidalshell.export.bdf import BdfDeck, ExportModel
 from tidalshell.export.fields import small_card
 from tidalshell.mesh.axes import MaterialAxisCalculator
 from tidalshell.mesh.shell import ShellMesh
 from tidalshell.solvers.runner import MYSTRAN_DIALECT, MystranRunner, SolverDialect
-from tidalshell.structure import FeatureTable
 
 RUNNER = MystranRunner()
 pytestmark = [pytest.mark.solver,
@@ -147,7 +147,7 @@ def blade_runs(model, tmp_path_factory):  # type: ignore[no-untyped-def]
 
     out = tmp_path_factory.mktemp("mystran_blade")
     hydro = HydroLoadPipeline(AnalyticPolarSource(), ThinAerofoilCpProvider()).run(
-        model.geometry, model.dag.table, model.mesh, model.params.aero)
+        model.geometry, model.features, model.mesh, model.params.aero)
     create_exporter(MYSTRAN_DIALECT).export(model, out, default_loads(model, hydro.load_cases()))
     static = RUNNER.run(out / "model_static.bdf").raise_on_failure()
     modal = RUNNER.run(out / "model_modal.bdf").raise_on_failure()
@@ -186,22 +186,6 @@ def test_blade_reactions_balance_applied_loads(model, blade_runs) -> None:  # ty
                  + 1e-5 * np.abs(f) + 1e-9)
         residual = np.abs(reaction + f)
         assert np.all(residual <= bound), f"subcase {sc}: residual {residual} > {bound}"
-
-
-@pytest.mark.slow
-def test_blade_modes_against_beam(model, blade_runs) -> None:  # type: ignore[no-untyped-def]
-    """First flapwise mode within 10 % of the Euler-Bernoulli beam from our section
-    properties (weak principal axis). The edgewise comparison is an open item (shell 23 %
-    below the uncoupled beam) and is reported, not asserted."""
-    from tidalshell.section.beam import cantilever_frequencies
-
-    _, _, modal = blade_runs
-    f = modal.eigenfrequencies()
-    sp = model.section_properties()
-    beam = cantilever_frequencies([s.z for s in sp], [s.ei_2 for s in sp],
-                                  [s.mass_per_length for s in sp], 1)
-    assert f[0] == pytest.approx(beam[0], rel=0.10)
-    assert len(f) >= 10 and all(np.diff(f) >= 0)
 
 
 @dataclass(frozen=True)

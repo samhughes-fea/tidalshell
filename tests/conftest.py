@@ -8,8 +8,6 @@ import numpy as np
 import pytest
 
 from tidalshell.app import BladeModel, create_builder
-from tidalshell.blade import BladeDag, BladeDagAssembler
-from tidalshell.factories import geometry_from_params, library_from_params
 from tidalshell.params import ModelParams
 
 _BUNDLED_XFOIL = Path(__file__).resolve().parents[1] / "tools" / "xfoil" / "xfoil.exe"
@@ -54,12 +52,6 @@ def small_params() -> ModelParams:
 @pytest.fixture(scope="session")
 def params() -> ModelParams:
     return small_params()
-
-
-@pytest.fixture(scope="session")
-def dag(params: ModelParams) -> BladeDag:
-    return BladeDagAssembler().assemble(geometry_from_params(params.blade),
-                                        library_from_params(params), params.structure)
 
 
 @pytest.fixture(scope="session")
