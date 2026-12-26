@@ -292,8 +292,15 @@ the reference for both.
 
 **Initial twist, curvature and taper** enter ASM only as local rates at the station, in
 B, from the kernel's beam-axis frame and geometric derivatives, handed in by 1d-fem or
-tidalshell. ASM never derives a rate from two cuts. The frame's turning along the span
-stays 1d-fem's.
+tidalshell. ASM never derives a rate from two cuts, with the one exception below. The
+frame's turning along the span stays 1d-fem's.
+
+**Section distortion** is the one exception to "no second station" (owner, 2026-12-26).
+Where a section changes shape along the beam, its GBT distortional modes change with it,
+and geometric rates alone do not give the modes' own rates. ASM may therefore compare the
+section with the same section at neighbouring stations, for this purpose only
+(`gbt_neighbours` and `gbt_step`, contract 3.21, ASM #398). 1d-fem chooses the stations and
+the step and hands the sections over; ASM still holds no span coordinate, element or solve.
 
 ### Beam: 1d-fem
 
@@ -538,6 +545,7 @@ made in the owner and released, then the consumer drops its copy.
 | ASM `ply_failure.PlyStrength` | Its own strength type, converted to LCM's for every call | laminate-constitutive-model (`StrengthProperties3D`, `PuckParameters`) | Done (LCM #73 `MaterialStrength`, 0.7.0; ASM #131, #137, 0.18.0): per-material Tsai-Wu and Puck settings live in LCM (owner, 2026-12-09); `PlyStrength` is a deprecated alias, removal now set for 0.22.0; Puck's `R_TT` from LCM (ASM #177); 1d-fem moved (#166) |
 | ASM `solid/from_geometry.py` (`section_mesh_from_cut`) | Places plies in metres on a kernel cut: skin stacked inward from the outer mould line, caps stacked inside the skin, web feet moved to the cap's far face, trailing-edge fill | implicit-geometry-kernel (kernel BG-106 and gap G35, the solid mesh of decision 0049; G30 for ply placement) | The kernel meshes the section's solid material (owner, 2026-12-15, superseding the owner's 2026-12-05 line that ASM meshes the kernel's regions into its own elements). The kernel builds and releases the solid mesh; ASM adds an adapter from it to `SectionMesh`, deprecates `section_mesh_from_cut` and removes it one minor release later; 1d-fem's blade solid sections switch with it. ASM keeps `from_thin_walled`, `rectangle` and mapped patches as verification builders for idealised sections. State: the kernel's mesh is released (0.9.15), the adapter is on ASM main (#364, #367) and the deprecation is in review (ASM #375); 1d-fem has not switched (1d-fem #263) |
 | ASM `thin_walled/taper.py` (`section_taper_from_geometry`) | Cuts the blade at two stations a distance apart and differences them for the taper rates | implicit-geometry-kernel (geometric derivatives along the span) | The kernel's section jet carries its rates (`SectionJet.rates()`, #302, kernel 0.9.12; gap G33, implicit-geometry-kernel #244); ASM reads the jet (ASM #243), and 1d-fem's blade job feeds the taper from `rates()` (1d-fem #247). `section_taper_from_geometry` still cuts twice for any other caller; deprecating it is still to do. Rates already enter ASM in B: `SolidSection(node_rates=)` (ASM #165); `section_taper` of two given sections stays as a check |
+| ASM `thin_walled/matched_walls.py` (`matched_sections`) | Pairs the points and walls of neighbouring blade cuts (by web, corner, layer edge and arc) so that the section distortion can compare them | implicit-geometry-kernel (which material point of one cut is which of the next is geometry along the span) | The kernel gives neighbouring cuts of a blade on the same walls; 1d-fem's blade job uses them; ASM deprecates `matched_sections`. Waits on the kernel (implicit-geometry-kernel #548) |
 | ASM `thin_walled/from_geometry.py` (`laminate_lookup`) | Falls back from a wall's label to its region, then its kind, to find a laminate | plybook (binding layer keys to laminates) | Done (ASM #163): exact labels, or a callable binder such as plybook's; the region and kind fallback is deprecated, removal now set for 0.22.0 |
 | ASM docs, "engine frame E" | Names ASM's internal frame E, the letter of the kernel's laminate frame E | the kernel's frame names | Done (ASM #163): the manual calls it engine frame A |
 | ASM, ply angles | Wall axes (x, s, n) with n = x cross s; the map from plybook's angle about e1 of the kernel's E to ASM's `theta` and stacking direction is not written down | implicit-geometry-kernel (E), plybook (angles) | Done (ASM #165): `axes.ply_angle_from_laminate_frame`, tested against the kernel's `reference_frames` on a blade mesh |
@@ -593,7 +601,8 @@ When work needs a capability on the other side of a line, the line does not bend
    before it starts, and the pull request that moves a line, or adds or changes a
    hand-off, updates this document and `repos.toml` in the same round.
 4. **Stations stay stations.** The section model takes everything as values at one
-   station; nothing gives it a span coordinate or a neighbouring station.
+   station; nothing gives it a span coordinate or a neighbouring station, except the
+   neighbouring sections of a GBT section that changes shape (owner, 2026-12-26).
 
 ### Resolving an overlap
 
