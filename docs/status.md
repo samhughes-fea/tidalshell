@@ -105,6 +105,9 @@ from the same geometry and laminates, so their results can be compared one to on
   section distortion may compare neighbouring stations (owner)
   ([boundaries](boundaries.md#hand-offs-between-the-tools)).
 
+* plybook sets the layer thickness of a windIO blade (2026-12-26, #81): a layer whose material
+  gives a ply thickness has whole plies on meshes and walls; the others keep the file's.
+
 ## In progress
 
 * Thin-walled sections that deform in their own plane by default, with the section model's
@@ -128,7 +131,7 @@ from the same geometry and laminates, so their results can be compared one to on
   published layers. The parametric layups
   are plybook stacks with its drop schedule, and laminate theory and the failure criteria
   are laminate-constitutive-model's. The parametric sections are the kernel's aerofoils
-  (`geometry/outer_shape.py`). Left: whole plies on windIO layers.
+  (`geometry/outer_shape.py`), and plybook sets the thickness of windIO layers.
 
 ## To do (in order)
 
