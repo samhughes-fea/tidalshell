@@ -15,8 +15,8 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from ..composite.laminates import material_card
 from ..composite.properties import ShellProperty
-from ..composite.solver_cards import material_card
 from ..core.interfaces import LoadCaseSource
 from ..loads.cards import (
     CentrifugalLoad,

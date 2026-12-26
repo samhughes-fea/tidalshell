@@ -29,12 +29,14 @@ from typing import Any
 
 import matplotlib.pyplot as plt
 import numpy as np
+from laminate_constitutive_model import integrate_abd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from figure_style import GRID, INK, INK2, SERIES, save
 
-from tidalshell.composite.materials import CLT, OrthotropicMaterial, Ply
+from tidalshell.composite.laminates import laminate_of, reduced_stiffness
+from tidalshell.composite.materials import OrthotropicMaterial, Ply
 from tidalshell.factories import library_from_params
 from tidalshell.params import ModelParams
 from tidalshell.strength import (
@@ -111,7 +113,7 @@ def stack_results(lib: Any, plies: tuple[Ply, ...]) -> list[dict[str, Any]]:
         for frac in (0.0, 0.5, 1.0):
             zeta = zeta0 - frac * p.thickness
             e12 = rotate_strain((EPS0 + zeta * KAPPA)[None], p.angle)
-            s12 = e12 @ mat.q_matrix().T
+            s12 = e12 @ reduced_stiffness(mat).T
             row = {"ply": k, "angle": p.angle, "zeta": zeta, "stress_mpa": (s12[0] / 1e6).tolist(),
                    "fi": {}, "mode": {}}
             for c in CRITERIA:
@@ -125,8 +127,7 @@ def stack_results(lib: Any, plies: tuple[Ply, ...]) -> list[dict[str, Any]]:
 
 def fig_stack(lib: Any, out: Path) -> tuple[str, dict[str, Any]]:
     plies = tuple(Ply("ud_glass", PLY_T, a) for a in ANGLES)
-    lam = CLT(lib).laminate(plies)
-    abd = np.block([[lam.a, lam.b], [lam.b, lam.d]])
+    abd = integrate_abd(laminate_of(plies, lib.materials))
     nm = abd @ np.concatenate([EPS0, KAPPA])
     rows = stack_results(lib, plies)
     z = np.array([r["zeta"] for r in rows]) * 1e3
@@ -172,7 +173,7 @@ def fig_stack(lib: Any, out: Path) -> tuple[str, dict[str, Any]]:
     fig.suptitle(
         f"[0/45/-45/90]s ud_glass, {len(plies) * PLY_T * 1e3:g} mm: eps0 = "
         f"({', '.join(f'{v * 1e3:g}' for v in EPS0)}) 1e-3, kappa_x = {KAPPA[0]:g} 1/m; "
-        f"from the CLT ABD: Nx = {nm[0] / 1e3:.0f} kN/m, Nxy = {nm[2] / 1e3:.0f} kN/m, "
+        f"from the ABD: Nx = {nm[0] / 1e3:.0f} kN/m, Nxy = {nm[2] / 1e3:.0f} kN/m, "
         f"Mx = {nm[3]:.0f} N m/m", x=0.01, ha="left", fontsize=10, fontweight="semibold")
     worst = {c.name: max(r["fi"][c.name] for r in rows) for c in CRITERIA}
     info = {"eps0": EPS0.tolist(), "kappa": KAPPA.tolist(), "angles": list(ANGLES),

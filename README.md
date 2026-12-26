@@ -100,7 +100,7 @@ imported as `tidalshell`:
 | `core` | value types, spanwise laws, the feature table, interfaces |
 | `mesh` | shell mesh value, material axes, element quality |
 | `geometry` | kernel adapter, production mesh, Gmsh comparison remesh |
-| `composite` | materials, layups and CLT, shell properties |
+| `composite` | the deck's materials and plies, layups on plybook's stacks, laminates through laminate-constitutive-model, shell properties |
 | `loads`, `aero`, `openfast` | load cards, tidal and wind design load cases, envelopes; BEM/XFOIL; OpenFAST |
 | `export`, `solvers`, `strength` | Nastran/CalculiX decks and sidecar; solver runners; ply stress recovery and failure criteria |
 | `blade`, `reference`, `io` | blade parameters and aerofoils; windIO materials and polars; data readers |
@@ -150,10 +150,6 @@ cases.
 | MYSTRAN and CalculiX closed sections (tube, two-cell box) | beam theory within 1.5 %; solvers agree within 0.3 % in frequency |
 | Mesh conformity to the kernel | every node within 0.1 mm of its surface(s); junctions checked against an independent oracle |
 | Ply stress recovery (`tidalshell.strength`), [0/45/−45/90]s strip | every ply (bottom/mid/top) within 2 % of CLT; MYSTRAN's own F06 ply stresses within 1 % |
-
-`src/io/dtu.py` loads tabular planform and layup CSVs. Validation figures predating the
-stage-A geometry (wall reference surface, ply footprints, node projection) are being
-regenerated.
 
 ## Known open issues
 

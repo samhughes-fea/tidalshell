@@ -25,6 +25,7 @@ _SIBLING_ROOTS = frozenset({
     "laminate_constitutive_model",
     "anisotropic_section_model",
     "implicit_geometry_kernel",
+    "plybook",
     "bem",
     "rotor_dynamics",
 })
@@ -159,9 +160,10 @@ def test_pyproject_suite_extra_matches_manifest() -> None:
     assert f"rotor-dynamics.git@{locked['rotor-dynamics']}" in text
     assert f"shell-fem.git@{locked['shell-fem']}" in text
     assert f"1d-fem.git@{locked['1d-fem']}" in text
-    # 1d-fem and shell-fem declare these two by version range and neither is on PyPI, so the
-    # extra names their commits, each once: pip refuses two different URLs for one package.
-    deps = tomllib.loads(text)["project"]["optional-dependencies"]["suite"]
-    for name in ("laminate-constitutive-model", "anisotropic-section-model"):
+    # Other tools declare these by version range and none is on PyPI, so this package names
+    # their commits, each once: pip refuses two different URLs for one package.
+    project = tomllib.loads(text)["project"]
+    deps = [*project["dependencies"], *project["optional-dependencies"]["suite"]]
+    for name in ("laminate-constitutive-model", "anisotropic-section-model", "plybook"):
         urls = [dep for dep in deps if dep.startswith(f"{name} ")]
         assert len(urls) == 1 and urls[0].endswith(f"{name}.git@{locked[name]}"), urls

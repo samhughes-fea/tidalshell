@@ -68,11 +68,13 @@ def test_the_shell_solver_takes_an_isotropic_ply_in_plane_stress(nu: float) -> N
     from laminate_constitutive_model.laminate_kinematics import integrate_abd
     from laminate_constitutive_model.laminate_mechanics import Laminate, Ply
 
-    from tidalshell.composite.solver_cards import material_card
+    from tidalshell.composite.laminates import material_card
 
-    material = IsotropicMaterial("paint", 3e9, nu, PAINT_RHO)
+    e = 3e9
+    material = IsotropicMaterial("paint", e, nu, PAINT_RHO)
+    plane = np.array([[1.0, nu, 0.0], [nu, 1.0, 0.0], [0.0, 0.0, (1 - nu) / 2]]) * e / (1 - nu**2)
     abd = integrate_abd(Laminate([Ply(material_card(material), 0.002, 30.0)]))
-    assert abd[:3, :3] == pytest.approx(material.q_matrix() * 0.002, rel=1e-9, abs=1.0)
+    assert abd[:3, :3] == pytest.approx(plane * 0.002, rel=1e-9, abs=1.0)
 
 
 def test_the_shell_model_of_such_a_blade_is_built(catalogue: Path) -> None:

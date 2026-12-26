@@ -31,7 +31,7 @@ from typing import Any
 import numpy as np
 
 from ..blade.airfoil import BladeGeometry as PlanformGeometry
-from ..composite.materials import LayupLibrary
+from ..composite.layups import LayupLibrary
 from ..core.errors import ParameterError
 from ..core.laws import ZLaw
 from ..core.types import FloatArray
@@ -66,8 +66,6 @@ def planform_stations(g: PlanformGeometry, extra: Sequence[float] = (),
                 g.prebend_x, g.prebend_y):
         zs.extend(_knots(law))
     zs.extend((g.root_cylinder_end, g.transition_end))
-    if g.station_shapes is not None:
-        zs.extend(g.station_shapes.z)
     zs.extend(float(z) for z in extra)
     span = float(g.span)
     tol = 1e-9 * max(1.0, span)
@@ -381,8 +379,7 @@ def kernel_blade_from_windio(w: Any, *,
     and the skin gauge is every layer that covers the whole loop
     (``skin_id="whole_loop"``). tidalshell adds the file's layers as the kernel's layer
     extents (``blade.blade_layers``, :class:`~tidalshell.geometry.layers.BladeLayers`),
-    which give each element of its shell mesh its plies. A blade that another format's
-    adapter built has no windIO file and is refused.
+    which give each element of its shell mesh its plies.
     """
     from implicit_geometry_kernel.blade import (
         blade_from_windio,
@@ -391,16 +388,8 @@ def kernel_blade_from_windio(w: Any, *,
         read_windio_outer_shape,
     )
 
-    from ..io.windio import read_windio
-
     kernel_version()
-    if not hasattr(w, "layers"):
-        w = read_windio(w)
-    if getattr(w, "source", None) is None:
-        raise ParameterError(
-            "kernel_blade_from_windio: the blade has no windIO file; convert the format "
-            "to windIO in the blade database and read that file")
-    doc = read_windio_document(w.source)
+    doc = read_windio_document(getattr(w, "source", w))
     shape = read_windio_outer_shape(doc)
     structure = doc["components"]["blade"].get("structure") or {}
     blade = blade_from_windio(doc, cap_id=CAP_ID, skin_id="whole_loop", span_interp="linear",

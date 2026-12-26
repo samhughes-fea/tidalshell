@@ -7,9 +7,11 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from laminate_constitutive_model import integrate_abd
 from test_ccx import UD, B, L, T, strip  # tests/ is on the path (pytest rootdir)
 
-from tidalshell.composite.materials import CLT, IsotropicMaterial, LayupLibrary, Ply
+from tidalshell.composite.laminates import laminate_of
+from tidalshell.composite.materials import IsotropicMaterial, Ply
 from tidalshell.composite.properties import ElementProperties, MaterialCard, ShellProperty
 from tidalshell.core.features import FeatureTable
 from tidalshell.export.abaqus import AbaqusDeckWriter
@@ -28,8 +30,8 @@ def _strip_case(composite: bool) -> tuple[object, ElementProperties, object, Ccx
     if composite:
         mat: object = UD
         plies = tuple(Ply("ud", T / 4, a) for a in (0.0, 90.0, 90.0, 0.0))
-        lam = CLT(LayupLibrary({"ud": UD}, {})).laminate(list(plies))
-        ei = B / np.linalg.inv(lam.d)[0, 0]
+        abd = integrate_abd(laminate_of(plies, {"ud": UD}))
+        ei = B / np.linalg.inv(abd[3:, 3:])[0, 0]
     else:
         mat = IsotropicMaterial("al", 70e9, 0.0, 2700.0)
         plies = (Ply("al", T, 0.0),)

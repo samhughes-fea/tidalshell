@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 from .blade import blade_features
 from .blade.airfoil import BladeGeometry
-from .composite.materials import LayupLibrary
+from .composite.layups import LayupLibrary
 from .composite.properties import ElementProperties, density_as_nsm
 from .core.features import FeatureTable
 from .core.interfaces import LoadCaseSource, ShellGeometry

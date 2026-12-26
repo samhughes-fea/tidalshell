@@ -255,8 +255,9 @@ def _kernel_shell(path: Path, element_edge: float, hub_radius: float,
         PcompAssignment,
     )
 
-    from ..composite.materials import LayupLibrary, OrthotropicMaterial
-    from ..composite.solver_cards import material_card
+    from ..composite.laminates import material_card
+    from ..composite.layups import LayupLibrary
+    from ..composite.materials import OrthotropicMaterial
     from ..design_loop import distributed_forces
     from ..geometry.blade import kernel_blade_from_windio
     from ..geometry.kernel import KernelShellGeometry

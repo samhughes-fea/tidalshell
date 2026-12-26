@@ -7,11 +7,19 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from laminate_constitutive_model import integrate_abd
 
-from tidalshell.composite.materials import CLT, LayupLibrary, OrthotropicMaterial, Ply
+from tidalshell.composite.laminates import laminate_of, reduced_stiffness
+from tidalshell.composite.layups import LayupLibrary
+from tidalshell.composite.materials import (
+    NonStructuralMaterial,
+    OrthotropicMaterial,
+    Ply,
+)
 from tidalshell.composite.properties import ElementProperties, MaterialCard, ShellProperty
 from tidalshell.core.features import FeatureTable
 from tidalshell.export.bdf import BdfDeck, ExportModel
+from tidalshell.geometry.production import _structural
 from tidalshell.mesh.axes import MaterialAxes, MaterialAxisCalculator
 from tidalshell.mesh.shell import ShellMesh
 from tidalshell.solvers.runner import MYSTRAN_DIALECT, MystranRunner
@@ -163,7 +171,7 @@ def _qbar(angle: float) -> np.ndarray:
     """Q-bar from the stress transformation (independent of the recovery's strain path)."""
     t = _stress_transform(angle)
     r = np.diag([1.0, 1.0, 2.0])
-    return np.linalg.inv(t) @ UD.q_matrix() @ r @ t @ np.linalg.inv(r)
+    return np.linalg.inv(t) @ reduced_stiffness(UD) @ r @ t @ np.linalg.inv(r)
 
 
 @pytest.fixture(scope="module")
@@ -191,8 +199,8 @@ def test_strip_ply_stresses_match_clt(strip_run) -> None:  # type: ignore[no-unt
     stresses (bottom, mid, top) match CLT for the free narrow strip (Nx = 0, My = Mxy = 0,
     Mx = P (L - z) / B) within 2 % of the largest ply stress."""
     mesh, axes, plies, _ = strip_run
-    lam = CLT(LayupLibrary({"ud": UD}, {})).laminate(LAYUP)
-    abd_inv = np.linalg.inv(np.block([[lam.a, lam.b], [lam.b, lam.d]]))
+    abd = integrate_abd(laminate_of(LAYUP, {"ud": UD}))
+    abd_inv = np.linalg.inv(abd)
     cen = mesh.centroids()
     inner = np.nonzero((cen[:, 2] > 0.35) & (cen[:, 2] < 0.65)
                        & (np.abs(cen[:, 0] - 0.5 * B) < 0.3 * B))[0]
@@ -281,7 +289,7 @@ def test_ply_level_biax_and_mode_classes() -> None:
     plies = PlyResults(np.arange(n), np.zeros(n, int), np.zeros(n, int), np.zeros(n),
                        np.zeros(n, int), ("biax",), strain, np.zeros((n, 3)))
     fr = ev.evaluate(plies)
-    q = UD.q_matrix()
+    q = reduced_stiffness(UD)
     sub = np.array([2e-3, -2e-3, 0.0]) @ q.T  # +45 ply under pure shear strain 4e-3
     # the -45 ply sees the mirror strain: fibre compression of the same magnitude, so the
     # governing sub-ply is the one rated against the lower of Xt and Xc
@@ -293,3 +301,10 @@ def test_ply_level_biax_and_mode_classes() -> None:
     # axial strain: the +-45 plies see equal fibre and transverse strain, IFF governs
     assert fr.indices[IFF][1] > fr.indices[FF][1]
     assert set(fr.modes[FF]) == {"max_stress.fibre", "hashin.fibre_compression"}
+
+
+def test_non_structural_ply_adds_mass_not_stiffness() -> None:
+    db = OrthotropicMaterial("db", 10e9, 10e9, 0.3, 8e9, 1800.0)
+    lib = LayupLibrary({"db": db, "gel": NonStructuralMaterial("gel", 1600.0)}, {})
+    plies, nsm = _structural(lib, (Ply("db", 2e-3), Ply("gel", 1e-3)))
+    assert plies == (Ply("db", 2e-3),) and nsm == pytest.approx(1.6)

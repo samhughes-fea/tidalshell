@@ -6,11 +6,11 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from laminate_constitutive_model import integrate_abd
 
+from tidalshell.composite.laminates import laminate_of
 from tidalshell.composite.materials import (
-    CLT,
     IsotropicMaterial,
-    LayupLibrary,
     OrthotropicMaterial,
     Ply,
 )
@@ -116,8 +116,8 @@ def test_composite_orientation(tmp_path: Path, angle: float) -> None:
     fibres at ``angle`` from the span axis (CLT, free-twist narrow strip)."""
     q = 100.0
     delta = run_udl(tmp_path, strip(across=True), UD, angle, q)
-    lam = CLT(LayupLibrary({"m": UD}, {})).laminate([Ply("m", T, angle)])
-    expected = q * B * L**4 / (8 * B / np.linalg.inv(lam.d)[0, 0])
+    abd = integrate_abd(laminate_of([Ply("m", T, angle)], {"m": UD}))
+    expected = q * B * L**4 / (8 * B / np.linalg.inv(abd[3:, 3:])[0, 0])
     assert abs(delta) == pytest.approx(expected, rel=0.02)
 
 
@@ -219,8 +219,8 @@ def test_composite_layers_match_clt(tmp_path: Path) -> None:
     assert [float(line.split(",")[0]) for line in layers] == pytest.approx([t, 2 * t, t])
     disp = RUNNER.run(deck).raise_on_failure().displacements()[0]
     delta = float(np.mean([disp[i + 1][1] for i in tip]))
-    lam = CLT(LayupLibrary({"ud": UD}, {})).laminate(list(plies))
-    expected = q * B * L**4 / (8 * B / np.linalg.inv(lam.d)[0, 0])
+    abd = integrate_abd(laminate_of(plies, {"ud": UD}))
+    expected = q * B * L**4 / (8 * B / np.linalg.inv(abd[3:, 3:])[0, 0])
     assert abs(delta) == pytest.approx(expected, rel=0.02)
 
 
@@ -250,8 +250,8 @@ def test_linear_buckling_matches_euler(tmp_path: Path, composite: bool) -> None:
     if composite:
         mat: object = UD
         plies = tuple(Ply("ud", T / 4, a) for a in (0.0, 90.0, 90.0, 0.0))
-        lam = CLT(LayupLibrary({"ud": UD}, {})).laminate(list(plies))
-        ei = B / np.linalg.inv(lam.d)[0, 0]
+        abd = integrate_abd(laminate_of(plies, {"ud": UD}))
+        ei = B / np.linalg.inv(abd[3:, 3:])[0, 0]
     else:
         mat = IsotropicMaterial("al", 70e9, 0.0, 2700.0)
         plies = (Ply("al", T, 0.0),)
