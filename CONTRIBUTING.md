@@ -24,8 +24,11 @@ python -m build                 # sdist and wheel
 python -m twine check --strict dist/*
 ```
 
-A pull request runs the fast lane (tests not marked slow, Python 3.11 and 3.12);
-label it `full-ci` for every test.
+A pull request runs the fast lane (tests not marked slow, Python 3.11);
+label it `full-ci` for every test on 3.11 and 3.12, as a kernel pin should be. The slow
+tests are in `tests/slow_tests.txt` and marked in the files. To run the suite in parallel as
+CI does, set `OPENBLAS_NUM_THREADS=1` and use `pytest -n auto --dist loadgroup`, which keeps
+the tests that share a blade mesh on one worker.
 
 ## The shared files
 
