@@ -96,6 +96,9 @@ from the same geometry and laminates, so their results can be compared one to on
   hand-off states corrected, missing overlaps listed, and one exception recorded:
   section distortion may compare neighbouring stations (owner)
   ([boundaries](boundaries.md#hand-offs-between-the-tools)).
+* CalculiX decks in plane stress (2026-12-26): walls no longer stiffen where the thickness
+  or normal changes between elements, in tidalshell's own whole-blade deck and,
+  through shell-fem after its #193, in the beam-against-shell study's.
 
 ## In progress
 

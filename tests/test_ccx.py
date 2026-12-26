@@ -121,6 +121,52 @@ def test_composite_orientation(tmp_path: Path, angle: float) -> None:
     assert abs(delta) == pytest.approx(expected, rel=0.02)
 
 
+def run_stacks(tmp: Path, mesh: ShellMesh, material: object, stacks: list[tuple[Ply, ...]],
+               q: float = 100.0) -> float:
+    """Mean tip deflection under a uniform pressure, one property per element."""
+    tmp.mkdir(parents=True, exist_ok=True)
+    axes = MaterialAxisCalculator(None, FeatureTable()).compute(mesh)  # type: ignore[arg-type]
+    n = mesh.n_elements
+    props = ElementProperties(
+        np.arange(1, n + 1, dtype=np.int32), axes.theta_deg,
+        np.array([sum(p.thickness for p in s) for s in stacks]), np.zeros(n),
+        tuple(ShellProperty(e + 1, f"s{e + 1}", s) for e, s in enumerate(stacks)),
+        (MaterialCard(1, material),))  # type: ignore[arg-type]
+    tip = [int(i) for i in np.nonzero(np.isclose(mesh.xyz[:, 2], L))[0]]
+    lc = CcxLoadCase("udl", element_pressure=(np.arange(n), np.full(n, q)))
+    deck = CcxDeckWriter().write(tmp / "stacks.inp", mesh, props, axes, [lc], modal=False,
+                                 print_nodes=tip)
+    disp = RUNNER.run(deck).raise_on_failure().displacements()[0]
+    return abs(float(np.mean([disp[i + 1][1] for i in tip])))
+
+
+@pytest.mark.parametrize("material", [UD, IsotropicMaterial("iso", 70e9, 0.3, 2700.0)],
+                         ids=["orthotropic", "isotropic"])
+def test_a_tiny_thickness_step_does_not_stiffen_the_wall(tmp_path: Path,
+                                                         material: OrthotropicMaterial) -> None:
+    """CalculiX joins neighbours of different thickness with a rigid node. With the material in
+    plane stress that costs nothing: steps of 0.01 % leave the deflection where it was. (With
+    nu13 = nu12 and nu23 = 0.4 it fell by 3 % for the ply and 9 % for the isotropic wall.)"""
+    m = strip(across=True)
+    even = run_stacks(tmp_path / "even", m, material, [(Ply(material.name, T),)] * m.n_elements)
+    steps = [(Ply(material.name, T * (1.0 + 1e-4 * ((e + e // 2) % 2))),)
+             for e in range(m.n_elements)]
+    assert run_stacks(tmp_path / "steps", m, material, steps) == pytest.approx(even, rel=5e-4)
+
+
+def test_unequal_layer_counts_run(tmp_path: Path) -> None:
+    """One element in forty with 60 layers, the others with 2: CalculiX used to stop with
+    "increase nk_". The layers are all one material at practically one angle, so the strip
+    deflects as a single-layer one."""
+    def stack(k: int) -> tuple[Ply, ...]:
+        return tuple(Ply("ud", T / k, 1e-6 * (i % 2)) for i in range(k))
+
+    m = strip()
+    one = run_stacks(tmp_path / "one", m, UD, [(Ply("ud", T),)] * m.n_elements)
+    mixed = [stack(60 if e == 0 else 2) for e in range(m.n_elements)]
+    assert run_stacks(tmp_path / "mixed", m, UD, mixed) == pytest.approx(one, rel=1e-4)
+
+
 def test_load_translation_matches_nastran_sets() -> None:
     from tidalshell.loads.cards import (
         CentrifugalLoad,
