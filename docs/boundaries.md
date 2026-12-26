@@ -334,6 +334,15 @@ shell's skin elements, the residual traction that keeps the totals equal to BEM,
 PLOAD4 cards are tidalshell's, because they need the mesh and the solver deck (owner
 2026-12-03).
 
+bem also owns the loads a blade takes from the water around it, because they follow from
+the outer shape and the fluid with no mesh (owner, 2026-12-26). Per station, and with
+fluid density, depth and vapour pressure as inputs, these are the added mass of the
+section (heave and pitch), the buoyancy per length and the cavitation margin. The kernel
+gives the geometry they need (`chord_point`, `oml_area`); 1d-fem and shell-fem put the
+coefficients they are handed on their elements and solve; tidalshell keeps the site
+(currents, waves, depth) and the blade's position in it. This names the owner; the
+formulas have not moved yet (see [the water loads](#known-overlaps-in-the-water-loads)).
+
 rotor-dynamics assembles a rotor from blade modal models, hub, shaft and load series. It
 never computes blade modes or sections: centrifugal stiffening and the blade eigenproblem
 stay in the tool that produced the modes (1d-fem, later shell-fem).
@@ -436,6 +445,8 @@ Some subjects touch three or four tools. Each part of them has one owner:
 | A ply drop | plybook: the drop schedule and its rules. Kernel: where it lies, and the drop station that reports it at its exact span position with the ply's key (topology events carry no ply keys). Section model: the section on each side and its end effects at one station |
 | Twist, curvature and taper | Kernel: one measured twist and the frame's Darboux rates (decision 0035), taper rates at fixed `t`, analytic, in B. Section model: the twisted, curved or tapered section at one station. 1d-fem: the turning of the frame between stations |
 | Thermal and hygral loads | laminate-constitutive-model: each ply's free strain for a given state. Section model: the section forces and residual ply stresses for a field on the section. 1d-fem: the field along the span and the beam loads. shell-fem: the reference. The field itself is an input |
+| A wall junction (a web on a cap, a corner, a closure) | One rule for every junction (owner, 2026-12-25): the geometry stays on the mid-surfaces, and each wall's stiffness and mass count only the material really there. Kernel: where walls meet, and the overlaps and offsets that follow from the layer intervals. Section model: the rule itself for beam sections (`junctions="faces"`, ASM #388; an option, not yet the default) and the joint's flexibility. shell-fem: the same rule on its own elements, checked against solids; it does not take the section model's numbers. plybook: the laminates only. 1d-fem: passes the choice through |
+| Water loads | bem: added mass, buoyancy and cavitation margin per station. Kernel: chord points and displaced area. 1d-fem and shell-fem: the matrices and load vectors from the coefficients handed to them. tidalshell: density, depth, currents, waves and the blade's position |
 | Strength | laminate-constitutive-model: the criteria and exposures at a point. Section model: ply stresses and exposures at one station. 1d-fem: the envelope along the span. tidalshell: design load cases and their factors |
 | Layup derivatives | plybook: the design variables and what each one moves. Kernel: geometric derivatives `dX/dp` of the blade field (decision 0045). laminate-constitutive-model: derivatives of ply stiffness and free strain. Section model: derivatives of section quantities. 1d-fem: the chain through the span solve |
 
@@ -573,6 +584,18 @@ first; "now" means the owner already has it.
 | 1d-fem `pre_processing/element_library/section_curvature.py` (`with_curvature`, `with_pretwist`) | A Winkler curvature and a pretwist correction of a section, used when a section is not solved again by the section model | anisotropic-section-model (the section on a curved, twisted beam) | Curved elements call the provider's `with_curvature` through `onedfem.sections.element_curvature` (1d-fem #239) and `section_curvature.with_curvature` is deprecated (removal in 1d-fem 0.9.0); the local integral stays only as the fallback for a provider older than contract 3.7, then goes; a test checks that no function in `src/` integrates over a section | now: `with_curvature` is in ASM's contract (ASM #241) and 1d-fem requires contract 3.21, so every provider that declares its contract has it; only the fallback's removal is left | in progress |
 | 1d-fem `RegionLaminates` (`region_laminate.txt`) on kernel blades | Decides a region's laminate from a label, region and kind rule | plybook (binding layer keys to laminates) | plybook ships a binding in the shape 1d-fem's blade jobs accept; kernel blades use it as the main path; the region rule stays, documented, for hand-written jobs | a plybook release with that binding | open |
 
+## Known overlaps in the water loads
+
+bem has owned these since 2026-12-26; nothing has moved yet. Each row follows
+[Resolving an overlap](#resolving-an-overlap), starting with the capability in bem.
+
+| Where | What it does today | Stays there | Goes to bem |
+|---|---|---|---|
+| 1d-fem `element_library/added_mass.py` | Strip-heave added mass and rotary added inertia of a flat plate, on beam elements | the element matrices, from coefficients per element | the coefficients from chord and density |
+| shell-fem `element_library/added_mass.py` | The same flat-plate formula, on shell elements | the element matrices, from a coefficient | the coefficient from chord and density |
+| 1d-fem `element_library/hydrostatic.py` | Weight and buoyancy of a beam as a static prestress | the prestress, from a load per length and its centre | the buoyancy per length from displaced area and density |
+| tidalshell `src/aero/pressure_map.py` | Cavitation margin from bem's chordwise Cp | mapping pressures onto the mesh | the margin per station |
+
 ## Adapter work still to do
 
 Each item brings the suite into line with G-0024 (one adapter per program, owned by the
@@ -638,7 +661,7 @@ Ask in order and stop at the first yes:
    geometry, its laminates and local rates? anisotropic-section-model.
 5. Is it along the span of a beam? 1d-fem.
 6. Does it need the full 3D shell or solid model? shell-fem.
-7. Is it aerodynamics of one blade from its outer shape? bem.
+7. Is it a fluid load on one blade, in air or water, from its outer shape? bem.
 8. Does it couple several blades through a hub and shaft? rotor-dynamics.
 9. Is it an input or a published result, not computed by the suite? A private
    database (blades, measured materials or design standards).

@@ -199,6 +199,7 @@ owns = [
   "section terms for geometric nonlinearity and stability: second-order (Wagner), GBT geometric and Brazier terms",
   "thermal and hygral section forces and residual ply stresses for a field given on the section",
   "section stress recovery, ply stresses, failure exposures and layup derivatives of section quantities",
+  "the wall-junction rule of beam sections: each wall counts only the material really there",
   "section elements on the kernel's solid mesh or on a given mesh, and verification builders for idealised sections (rectangles, mapped patches, thin-walled wall sets)",
   "BeamDyn and windIO export of section tables",
   "the versioned section contract (SECTION_API) read by 1d-fem",
@@ -248,17 +249,19 @@ imports = ["anisotropic-section-model", "laminate-constitutive-model", "implicit
 role = "tool"
 private = false
 package = "bem"
-summary = "Steady blade-element momentum for one blade."
+summary = "Steady blade-element momentum and fluid loads for one blade, in air or water."
 owns = [
   "steady BEM: Prandtl and Buhl corrections, the Ning guaranteed-convergence fallback",
   "operating states: parked rotors, sheared and yawed inflow, propeller-brake",
   "rotor totals: thrust, torque, power, Cp, Ct",
   "section polars: the XFOIL driver as a polar provider, Viterna extrapolation, spanwise interpolation",
   "aerodynamic load cases: distributed lift, drag and pitch moment in the blade frame, and chordwise Cp(x/c) per station at the solved angle of attack",
+  "water loads per station from the outer shape: added mass, buoyancy and cavitation margin (owner 2026-12-26; the formulas still sit in 1d-fem, shell-fem and tidalshell)",
 ]
 never = [
   "geometry (chord, twist and aerofoil coordinates arrive as inputs; no kernel import)",
   "meshes, structural stiffness or rotor assembly",
+  "element matrices of the added mass or buoyancy (1d-fem, shell-fem), or the site: currents, waves, depth (tidalshell)",
   "mapping Cp onto a shell mesh or writing solver load cards (tidalshell)",
 ]
 imports = []
