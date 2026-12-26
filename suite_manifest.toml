@@ -10,7 +10,8 @@ shell-fem = "c4e1050562b6305f57edac037b9d0d0bc8d35d7a"
 # distortion of a section that changes shape, #398, #406, #413; neither is in a release yet); shell-fem main after #193 (CalculiX decks in
 # plane stress; built against the v0.9.17 kernel and LCM v0.12.0)
 "1d-fem" = "6540f0a13a795245783d4ad896870057d592e821"
-laminate-constitutive-model = "9cf6f74d60e862bbe5724032aa08b9421a6cad55"
+# main after #141 (the exposure of each failure mode); v0.12.0 before it
+laminate-constitutive-model = "d234c1436c2634352ab38d38f6cf650463ec9447"
 anisotropic-section-model = "071d2e1cd1e2501991ede3192b6f50a7f105fdb3"
 # Submodule pin: kernel main after v0.9.17 (decision 0052 shell sizing; #491, #493, #496, #501, #503, #505: BG-129 to
 # BG-142, windIO layer extents, anchor widths, web ends and the partition mesher; #514 to #534: BG-143 to BG-151); the v0.9.15 release (#413 trailing-edge shapes, #418 trailing_edge="medial" as the

@@ -120,9 +120,9 @@ from the same geometry and laminates, so their results can be compared one to on
   section integrals are gone (#81). The sector-layup converter
   moved to the blade database, and `io/windio.py` reads only materials, polars and the
   published layers. The parametric layups
-  are plybook stacks with its drop schedule, and laminate theory is
-  laminate-constitutive-model's. Left: whole plies on windIO layers, failure criteria, the
-  parametric aerofoil.
+  are plybook stacks with its drop schedule, and laminate theory and the failure criteria
+  are laminate-constitutive-model's. Left: whole plies on windIO layers, the parametric
+  aerofoil.
 
 ## To do (in order)
 
