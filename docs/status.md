@@ -87,6 +87,11 @@ from the same geometry and laminates, so their results can be compared one to on
   shape (2026-12-26, #72): GBT elements with 1d-fem's `taper="shape"`, in the static and
   modal runs. It is the study's option; the production beam is unchanged.
 
+* One command compares beams with a shell of any whole windIO blade (2026-12-26, #74), with the
+  junction rule and section distortion each on or off and the raw results kept outside the
+  repository ([benchmark](../benchmarks/beam_vs_shell/README.md#whole-blade)). Both options
+  together wait on anisotropic-section-model.
+
 ## In progress
 
 * Thin-walled sections that deform in their own plane by default, with the section model's

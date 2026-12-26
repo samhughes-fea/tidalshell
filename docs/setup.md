@@ -83,7 +83,7 @@ station per element.
 The design loop calls them for one blade and one load case and does not
 recompute blade modes.
 
-The optional `suite` extra pins `shell-fem`, `onedfem` and `plybook` (main after #37, the ply book of a windIO blade's layers) (shell-fem main after #109, 1d-fem main after #278) to the commits
+The optional `suite` extra pins `shell-fem`, `onedfem` and `plybook` (main after #37, the ply book of a windIO blade's layers) (shell-fem main after #109, 1d-fem main after #283) to the commits
 in `suite_manifest.toml`. It also pins `laminate-constitutive-model` (v0.12.0) and
 `anisotropic-section-model` (main after #413: the section that deforms in its own plane and distorts where the blade changes shape;
 sections in the kernel's blade frame B), because 1d-fem and shell-fem declare them by

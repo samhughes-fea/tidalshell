@@ -5,6 +5,9 @@
 # slow test's shared fixtures move to the next test that uses them. Add a test here when
 # it takes that long; the table of slowest tests in the CI log shows the candidates.
 tests/test_beam_vs_shell_sections.py::test_thin_walled_and_2d_sections_of_a_synthetic_station
+tests/test_beam_vs_shell_whole_blade.py::test_beams_follow_the_shell
+tests/test_beam_vs_shell_whole_blade.py::test_the_shell_carries_the_line_loads_about_the_reference_axis
+tests/test_beam_vs_shell_whole_blade.py::test_the_shell_is_stored_as_arrays_and_as_a_mesh_file
 tests/test_geometry_adapter.py::test_kernel_shell_mesh_through_the_composition_root
 tests/test_geometry_adapter.py::test_mid_span_laminate_station_samples_each_bay_at_its_middle
 tests/test_kernel_blade.py::test_partial_span_web

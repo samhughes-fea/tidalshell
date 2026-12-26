@@ -1,0 +1,210 @@
+"""benchmarks/beam_vs_shell/whole_blade: beams against a shell of a whole windIO blade, on a
+synthetic one (the box-spar blade of test_windio_kernel_reader.py, tapered, with thicker walls).
+
+With that blade's 2.8 mm skin the nose and the tail turn against the box under a torque, so the
+section has no one twist to compare with a beam's; 8 mm walls keep their shape."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+
+from benchmarks.beam_vs_shell.whole_blade import beam, compare, run, shell
+from benchmarks.beam_vs_shell.whole_blade.blade import (
+    CASES,
+    LINE_CASES,
+    LINE_LOAD,
+    Blade,
+    plane_stress_cards,
+    windio_file,
+)
+from tests.test_windio_kernel_reader import _doc
+
+LENGTH = 10.0
+PLAIN, JUNCTIONS, DISTORTION = (beam.BeamOptions(elements=10), beam.BeamOptions(True, elements=10),
+                                beam.BeamOptions(distortion=True, elements=10, walls_around=40))
+
+
+@pytest.fixture(scope="module")
+def blade(tmp_path_factory: pytest.TempPathFactory) -> Blade:
+    doc = _doc()
+    outer = doc["components"]["blade"]["outer_shape"]  # type: ignore[index]
+    outer["chord"]["values"] = [1.5, 0.9]
+    outer["section_offset_y"]["values"] = [0.75, 0.45]
+    for layer in doc["components"]["blade"]["structure"]["layers"]:  # type: ignore[index]
+        if "skin" in layer["name"]:
+            layer["thickness"]["values"] = [0.008, 0.008]
+    path = tmp_path_factory.mktemp("whole_blade") / "synthetic.yaml"
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    return Blade.find(path)
+
+
+@pytest.fixture(scope="module")
+def model(blade: Blade) -> shell.ShellModel:
+    pytest.importorskip("shell_fem")
+    return shell.build(blade, 0.5)
+
+
+@pytest.fixture(scope="module")
+def shell_results(model: shell.ShellModel) -> dict[str, np.ndarray]:
+    return shell.solve(model, 4)
+
+
+def _stored(path: Path, results: dict[str, np.ndarray], **settings: object) -> Path:
+    np.savez(path, settings=np.array(json.dumps({"windio_sha256": "a", **settings})), **results)
+    return path
+
+
+def test_a_blade_is_a_file_or_a_catalogue_key(tmp_path, monkeypatch):
+    path = tmp_path / "some.yaml"
+    path.write_text("{}", encoding="utf-8")
+    assert windio_file(path) == ("some", path.resolve())
+    (tmp_path / "catalogue.yaml").write_text(yaml.safe_dump({"blades": {
+        "one": {"folder": "one", "inputs": [{"format": "other", "file": "x"},
+                                            {"format": "windio", "file": "one.yaml"}]},
+        "none": {"folder": "none", "inputs": []}}}), encoding="utf-8")
+    monkeypatch.setenv("PRIVATE_DATA_DIR", str(tmp_path))
+    assert windio_file("one") == ("one", (tmp_path / "one" / "one.yaml").resolve())
+    with pytest.raises(ValueError, match="no windIO file"):
+        windio_file("none")
+    with pytest.raises(KeyError, match="neither"):
+        windio_file("two")
+
+
+def test_only_cards_that_are_not_admissible_in_3d_are_replaced():
+    good = {"name": "good", "orth": 0, "E": 20e9, "nu": 0.3, "rho": 1900.0}
+    paint = {"name": "paint", "orth": 0, "E": 3e9, "nu": 0.5, "rho": 1200.0}
+    cards = plane_stress_cards((good, paint))
+    assert set(cards) == {"paint"}
+    elastic = cards["paint"].elastic
+    assert (elastic.E1, elastic.v12, elastic.v13, elastic.v23) == (3e9, 0.5, 0.0, 0.0)
+    assert float(elastic.G12) == pytest.approx(1e9)
+    with pytest.raises(ValueError):
+        plane_stress_cards(({**paint, "nu": 1.5},))
+
+
+def test_results_are_refused_inside_the_repository():
+    with pytest.raises(ValueError, match="outside"):
+        run.main(["any.yaml", "--out", str(Path(run.__file__).parent / "out")])
+
+
+def test_a_stored_result_is_reused_until_a_setting_changes(tmp_path):
+    calls = []
+
+    def solve(path: Path) -> dict[str, np.ndarray]:
+        calls.append(path)
+        return {"mass": np.array(1.0)}
+
+    first = run.stored(tmp_path, "beam", {"elements": 40}, solve)
+    assert run.stored(tmp_path, "beam", {"elements": 40}, solve) == first and len(calls) == 1
+    assert compare.load(first)["settings"] == {"elements": 40}
+    assert run.stored(tmp_path, "beam", {"elements": 20}, solve) != first and len(calls) == 2
+    run.stored(tmp_path, "beam", {"elements": 40}, solve, fresh=True)
+    assert len(calls) == 3
+    changed = {"packages": {"1d-fem": "abc" + run.CHANGED}}
+    run.stored(tmp_path, "beam", changed, solve)
+    run.stored(tmp_path, "beam", changed, solve)
+    assert len(calls) == 5
+    assert sorted(tmp_path.glob("*.partial.npz")) == []
+
+
+def test_every_combination_is_run_and_a_refused_beam_is_named(tmp_path, monkeypatch, capsys):
+    """A beam that a package refuses does not lose the others."""
+    path = tmp_path / "any.yaml"
+    path.write_text("{}", encoding="utf-8")
+    z = np.linspace(0.0, 1.0, 5)
+    motion = np.outer(z, np.ones(6))
+    results = {"z": z, "mass": np.array(2.0), "frequencies_hz": np.array([1.0]),
+               **{f"motion_{c}": motion for c in (*CASES, "mode_01")}}
+
+    def beam_solve(blade: Blade, options: beam.BeamOptions, modes: int) -> dict[str, np.ndarray]:
+        if options.junctions and options.distortion:
+            raise NotImplementedError("no such section")
+        return {**results, "mass": np.array(4.0)}
+
+    monkeypatch.setattr(run, "revisions", lambda packages: dict.fromkeys(packages, "abc"))
+    monkeypatch.setattr(run.shell, "build", lambda blade, size: None)
+    monkeypatch.setattr(run.shell, "solve", lambda model, modes: results)
+    monkeypatch.setattr(run.shell, "write_vtu", lambda model, results, path: None)
+    monkeypatch.setattr(run.beam, "solve", beam_solve)
+    out = tmp_path / "out"
+    command = [str(path), "--out", str(out), "--distortion", "both"]
+    assert run.main(command) == 0
+    assert run.main([*command, "--junctions", "both"]) == 1
+    text = capsys.readouterr().out
+    assert "beam junctions+distortion: not solved, no such section" in text
+    assert "shell 2, plain 4, junctions 4, distortion 4" in text
+    assert len(list((out / "any").glob("beam_*.npz"))) == 3
+    assert len(list((out / "any").glob("shell_*.npz"))) == 1
+
+
+def test_modes_are_paired_by_shape_and_other_blades_are_refused(tmp_path):
+    z = np.linspace(0.0, 1.0, 21)
+
+    def modes(*order: int) -> dict[str, np.ndarray]:
+        out = {"z": z, "mass": np.array(1.0), "frequencies_hz": 1.0 + np.array(order, dtype=float)}
+        for k, axis in enumerate(order):
+            out[f"motion_mode_{k + 1:02d}"] = np.zeros((z.size, 6))
+            out[f"motion_mode_{k + 1:02d}"][:, axis] = z**2
+        return out | {f"motion_{c}": np.outer(z, np.ones(6)) for c in CASES}
+
+    pairs = compare.mode_pairs(modes(0, 1), modes(1, 0, 2))
+    assert [(i, j) for i, j, _ in pairs] == [(0, 1), (1, 0)]
+    assert [m for *_, m in pairs] == pytest.approx([1.0, 1.0])
+    a = _stored(tmp_path / "a.npz", modes(0, 1))
+    b = _stored(tmp_path / "b.npz", modes(1, 0), junctions=True, distortion=False)
+    assert "junctions" in compare.report(a, [b])
+    c = _stored(tmp_path / "c.npz", modes(1, 0), windio_sha256="other")
+    with pytest.raises(ValueError, match="another blade file"):
+        compare.report(a, [c])
+
+
+def test_a_section_moving_as_a_rigid_body_gives_its_motion_back():
+    r = np.array([[1.0, 0.2], [-0.5, 0.4], [-0.8, -0.3], [0.6, -0.5]])
+    ring = shell.Ring(0.0, np.arange(4), np.full(4, 0.25), r, np.zeros((4, 2)))
+    t, w = np.array([1.0, 2.0, 3.0]), np.array([0.1, 0.2, 0.3])  # kernel x, y, z
+    u = t + np.cross(w, np.column_stack([r, np.zeros(4)]))
+    # B is (y, x, z), a reflection: rotations change sign
+    np.testing.assert_allclose(shell.section_motion(ring, u), [2, 1, 3, -0.2, -0.1, -0.3])
+
+
+def test_the_shell_carries_the_line_loads_about_the_reference_axis(model):
+    nodes, total = np.asarray(model.shell.nodes), LINE_LOAD * LENGTH / 2
+    for name, component in LINE_CASES.items():
+        load, moment = np.zeros(2), 0.0
+        for ring, share in zip(model.rings, shell.station_shares(
+                np.array([r.z for r in model.rings]), name, LENGTH), strict=True):
+            f = shell.section_loads(ring, share)
+            load += f.sum(axis=0)
+            moment += float(np.sum(ring.r[:, 0] * f[:, 1] - ring.r[:, 1] * f[:, 0]))
+        expected = {0: (0.0, total, 0.0), 1: (total, 0.0, 0.0), 5: (0.0, 0.0, -total)}[component]
+        np.testing.assert_allclose((*load, moment), expected, atol=1e-8 * total)
+    assert model.rings[-1].z == pytest.approx(nodes[:, 2].max())
+
+
+def test_the_shell_is_stored_as_arrays_and_as_a_mesh_file(model, shell_results, tmp_path):
+    from implicit_geometry_kernel.mesh import read_vtu_arrays
+
+    path = tmp_path / "shell.vtu"
+    shell.write_vtu(model, shell_results, path)
+    fields = read_vtu_arrays(path)
+    for name in (*CASES, "mode_04"):
+        got = np.asarray(fields[name]).reshape(-1, 3)
+        np.testing.assert_allclose(got, np.nan_to_num(shell_results[f"u_{name}"]))
+
+
+@pytest.mark.parametrize("options", [PLAIN, JUNCTIONS, DISTORTION], ids=lambda o: o.label)
+def test_beams_follow_the_shell(blade, shell_results, options):
+    """Mass, deflection and the first modes of each beam: one geometry, layup and loading."""
+    pytest.importorskip("onedfem")
+    got = beam.solve(blade, options, 4)
+    ratio = {"mass": float(got["mass"] / shell_results["mass"])}
+    for case in CASES:
+        ratio[case] = float(compare.deflection_ratios(shell_results, got, case, (0.95,))[0])
+    for i, j, _ in compare.mode_pairs(shell_results, got)[:2]:
+        ratio[f"mode {i + 1}"] = got["frequencies_hz"][j] / shell_results["frequencies_hz"][i]
+    assert all(abs(r - 1.0) < 0.025 for r in ratio.values()), ratio

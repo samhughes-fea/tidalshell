@@ -23,7 +23,7 @@ windio = ["pyyaml>=6"]  # reference blades in windIO format (tidalshell.io.windi
 # Full reference-rotor suite. Benchmark-only installs omit this extra.
 suite = [
     "shell-fem @ git+https://github.com/samhughes-fea/shell-fem.git@e10a76ff977ed32d0a19ae54aeb99e49550d0285",
-    "onedfem @ git+https://github.com/samhughes-fea/1d-fem.git@469d85537b801f383f6cec2ee5586cef6fa9bf22",
+    "onedfem @ git+https://github.com/samhughes-fea/1d-fem.git@6540f0a13a795245783d4ad896870057d592e821",
     # 1d-fem and shell-fem declare these two by version range, and neither is on PyPI, so the
     # suite names their commits. suite_manifest.toml locks the same ones and
     # tests/test_suite_contracts.py checks the installed ones.
