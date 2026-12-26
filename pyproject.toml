@@ -22,7 +22,7 @@ validation = ["pyNastran>=1.4", "matplotlib>=3.7", "pypdf>=4"]  # pypdf: tables 
 windio = ["pyyaml>=6"]  # reference blades in windIO format (tidalshell.io.windio)
 # Full reference-rotor suite. Benchmark-only installs omit this extra.
 suite = [
-    "shell-fem @ git+https://github.com/samhughes-fea/shell-fem.git@e10a76ff977ed32d0a19ae54aeb99e49550d0285",
+    "shell-fem @ git+https://github.com/samhughes-fea/shell-fem.git@c4e1050562b6305f57edac037b9d0d0bc8d35d7a",
     "onedfem @ git+https://github.com/samhughes-fea/1d-fem.git@6540f0a13a795245783d4ad896870057d592e821",
     # 1d-fem and shell-fem declare these two by version range, and neither is on PyPI, so the
     # suite names their commits. suite_manifest.toml locks the same ones and

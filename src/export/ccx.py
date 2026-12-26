@@ -8,8 +8,12 @@ Every element gets its own ``*SHELL SECTION`` and one ``*ORIENTATION`` per layer
 are merged into one layer (:func:`merge_layers`); a single-layer stack is written as a plain
 orthotropic section, which CalculiX expands without per-layer nodes.
 
-Material mapping (MAT8 -> engineering constants) assumes transverse isotropy where the
-shell data are silent: E3 = E2, nu13 = nu12, nu23 = 0.4, G13 = G1Z, G23 = G2Z.
+Materials are written in plane stress, the shell-theory assumption: engineering constants with
+nu13 = nu23 = 0, E3 = E2 (E for an isotropic material), G13 = G1Z, G23 = G2Z. CalculiX expands a
+shell into bricks and joins neighbours whose thickness or normal differ with a rigid
+node, which stops the wall from thinning there. With real through-thickness Poisson's ratios
+that adds stiffness that no shell has: with thickness steps of 0.01 % at every element, a plate
+strip bends 9 % less at nu = 0.3. Abaqus's shells never read E3, nu13 and nu23.
 RBE3 ties become ``*COUPLING`` + ``*DISTRIBUTING``; RBE2 rigid ties become Abaqus
 ``*MPC`` ``BEAM`` links (CalculiX rejects rigid links on shell nodes, see below). Load cases
 become separate linear ``*STATIC`` steps (loads replaced with ``OP=NEW``) followed by a
@@ -28,6 +32,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from itertools import cycle
 from pathlib import Path
 from typing import TypeVar
 
@@ -47,8 +52,6 @@ from ..loads.cards import (
 from ..mesh.axes import MaterialAxes
 from ..mesh.shell import ShellMesh
 from .bdf import check_constraints
-
-NU23 = 0.4
 
 Vec3 = tuple[float, float, float]
 _T = TypeVar("_T")
@@ -163,17 +166,51 @@ def _ply_axes(axes: MaterialAxes, e: int, angle_deg: float) -> tuple[FloatArray,
 
 
 def _material_lines(name: str, mat: object) -> list[str]:
+    """Engineering constants in plane stress: nu13 = nu23 = 0 (see the module docstring)."""
     if isinstance(mat, OrthotropicMaterial):
-        g1z = mat.g1z if mat.g1z is not None else mat.g12
-        g2z = mat.g2z if mat.g2z is not None else 0.5 * mat.g12
-        consts = [mat.e1, mat.e2, mat.e2, mat.nu12, mat.nu12, NU23, mat.g12, g1z, g2z]
-        return [f"*MATERIAL,NAME={name}", "*ELASTIC,TYPE=ENGINEERING CONSTANTS",
-                ",".join(f"{v:.9g}" for v in consts[:8]), f"{consts[8]:.9g},0.",
-                "*DENSITY", f"{mat.rho:.9g}"]
-    if isinstance(mat, IsotropicMaterial):
-        return [f"*MATERIAL,NAME={name}", "*ELASTIC", f"{mat.e:.9g},{mat.nu:.9g}",
-                "*DENSITY", f"{mat.rho:.9g}"]
-    raise TypeError(f"unsupported material {type(mat).__name__}")
+        e1, e2, nu12, g12 = mat.e1, mat.e2, mat.nu12, mat.g12
+        g13 = mat.g1z if mat.g1z is not None else g12
+        g23 = mat.g2z if mat.g2z is not None else 0.5 * g12
+    elif isinstance(mat, IsotropicMaterial):
+        e1 = e2 = mat.e
+        nu12 = mat.nu
+        g12 = g13 = g23 = mat.g
+    else:
+        raise TypeError(f"unsupported material {type(mat).__name__}")
+    consts = [e1, e2, e2, nu12, 0.0, 0.0, g12, g13]
+    return [f"*MATERIAL,NAME={name}", "*ELASTIC,TYPE=ENGINEERING CONSTANTS",
+            ",".join(f"{v:.9g}" for v in consts), f"{g23:.9g},0.",
+            "*DENSITY", f"{mat.rho:.9g}"]
+
+
+def _repeated_cards(cards: Sequence[list[str]], conn: AnyArray, thickness: FloatArray,
+                    normal: FloatArray) -> list[str]:
+    """Section cards to write a second time, so that CalculiX reserves room for its own nodes.
+
+    At a node, CalculiX expands each group of elements with one thickness and one normal into 3
+    nodes, plus 3 per layer of the model's thickest stack if the group is composite, and adds up
+    to 2 for the equations of the rigid node. It reserves 64 nodes per element and 20 per layer
+    of each section card (``gen3dnor.f``, ``allocation.f``). Where most elements have fewer
+    layers than the thickest stack that can be too little, and it stops with "increase nk_".
+    Repeating a card sets the same section again: only the room changes.
+    """
+    counts = np.array([len(card) - 1 for card in cards])
+    per_element = conn.shape[1]
+    # normals within 0.1 degrees count as one here, within 0.5 degrees in CalculiX: never too few
+    keys = np.column_stack([conn.ravel(), np.repeat(counts > 1, per_element),
+                            np.repeat(np.round(thickness, 9), per_element),
+                            np.repeat(np.round(normal, 3), per_element, axis=0)])
+    groups = np.unique(keys, axis=0)
+    need = (6 * len(groups) + 3 * int(counts.max()) * int(groups[:, 1].sum())
+            + 2 * np.unique(conn).size)
+    short = int(need - 64 * len(cards) - 20 * counts.sum())
+    out: list[str] = []
+    for card, n in cycle(list(zip(cards, counts, strict=True))):
+        if short <= 0:
+            break
+        out += card
+        short -= 20 * int(n)
+    return out
 
 
 class CcxDeckWriter:
@@ -262,6 +299,7 @@ class CcxDeckWriter:
                              "supported; use MYSTRAN or Abaqus")
         if self.dialect == "abaqus":
             out += self._abaqus_sections(mesh, props, axes, layers, name_of, offset)
+        cards: list[list[str]] = []  # one *SHELL SECTION per element
         for e in range(mesh.n_elements if self.dialect == "calculix" else 0):
             stack = layers[int(props.element_pid[e])]
             off = offset[int(props.element_pid[e])]
@@ -279,12 +317,18 @@ class CcxDeckWriter:
                     # (found by tests/test_abaqus.py: a [0/90/90/0] strip buckled at 0.46 x)
                     out.append("3,0.")
             if len(stack) == 1:
-                out += [f"*SHELL SECTION,ELSET=E{e + 1},MATERIAL={name_of[stack[0].material]},"
-                        f"ORIENTATION={onames[0]},OFFSET={off:.9g}", f"{stack[0].thickness:.9g}"]
+                cards.append([
+                    f"*SHELL SECTION,ELSET=E{e + 1},MATERIAL={name_of[stack[0].material]},"
+                    f"ORIENTATION={onames[0]},OFFSET={off:.9g}", f"{stack[0].thickness:.9g}"])
             else:
-                out.append(f"*SHELL SECTION,ELSET=E{e + 1},COMPOSITE,OFFSET={off:.9g}")
-                out += [f"{ply.thickness:.9g},,{name_of[ply.material]},{o}"
-                        for ply, o in zip(stack, onames, strict=True)]
+                cards.append([f"*SHELL SECTION,ELSET=E{e + 1},COMPOSITE,OFFSET={off:.9g}",
+                              *(f"{ply.thickness:.9g},,{name_of[ply.material]},{o}"
+                                for ply, o in zip(stack, onames, strict=True))])
+        if cards:
+            out += [line for card in cards for line in card]
+            thickness = np.array([sum(p.thickness for p in layers[int(pid)])
+                                  for pid in props.element_pid])
+            out += _repeated_cards(cards, conn, thickness, axes.normal)
         for i, t in enumerate(mesh.ties):
             out += [f"*NSET,NSET=TIEI{i + 1}", *_chunks(np.asarray(t.independent) + 1),
                     f"*SURFACE,NAME=TIES{i + 1},TYPE=NODE", f"TIEI{i + 1}",

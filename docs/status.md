@@ -95,6 +95,10 @@ from the same geometry and laminates, so their results can be compared one to on
 * The coupled 6x6 sections of a windIO blade carry each wall segment's own layers, and its
   materials need to be admissible in plane stress only (2026-12-26, #66, #67).
 
+* CalculiX decks in plane stress (2026-12-26): walls no longer stiffen where the thickness
+  or normal changes between elements, in tidalshell's own whole-blade deck and,
+  through shell-fem after its #193, in the beam-against-shell study's.
+
 ## In progress
 
 * Thin-walled sections that deform in their own plane by default, with the section model's
