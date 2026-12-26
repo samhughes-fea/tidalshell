@@ -19,7 +19,6 @@ from benchmarks.beam_vs_shell.whole_blade.blade import (
     LINE_CASES,
     LINE_LOAD,
     Blade,
-    plane_stress_cards,
     windio_file,
 )
 from tests.test_windio_kernel_reader import _doc
@@ -73,18 +72,6 @@ def test_a_blade_is_a_file_or_a_catalogue_key(tmp_path, monkeypatch):
         windio_file("none")
     with pytest.raises(KeyError, match="neither"):
         windio_file("two")
-
-
-def test_only_cards_that_are_not_admissible_in_3d_are_replaced():
-    good = {"name": "good", "orth": 0, "E": 20e9, "nu": 0.3, "rho": 1900.0}
-    paint = {"name": "paint", "orth": 0, "E": 3e9, "nu": 0.5, "rho": 1200.0}
-    cards = plane_stress_cards((good, paint))
-    assert set(cards) == {"paint"}
-    elastic = cards["paint"].elastic
-    assert (elastic.E1, elastic.v12, elastic.v13, elastic.v23) == (3e9, 0.5, 0.0, 0.0)
-    assert float(elastic.G12) == pytest.approx(1e9)
-    with pytest.raises(ValueError):
-        plane_stress_cards(({**paint, "nu": 1.5},))
 
 
 def test_results_are_refused_inside_the_repository():

@@ -92,6 +92,9 @@ from the same geometry and laminates, so their results can be compared one to on
   repository ([benchmark](../benchmarks/beam_vs_shell/README.md#whole-blade)). Both options
   together wait on anisotropic-section-model.
 
+* The coupled 6x6 sections of a windIO blade carry each wall segment's own layers, and its
+  materials need to be admissible in plane stress only (2026-12-26, #66, #67).
+
 ## In progress
 
 * Thin-walled sections that deform in their own plane by default, with the section model's
