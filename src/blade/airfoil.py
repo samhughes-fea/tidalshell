@@ -114,37 +114,6 @@ def _smoothstep(x: FloatArray) -> FloatArray:
 
 
 @dataclass(frozen=True)
-class StationShapes:
-    """Unit-chord sections given at span stations (e.g. a NuMAD model's), interpolated
-    linearly in z between neighbouring stations, as a lofted shell between station curves.
-    Each shape is sampled on the family's chord-fraction grid (upper TE -> LE -> lower TE),
-    so neighbouring shapes interpolate point by point."""
-
-    z: tuple[float, ...]
-    shapes: tuple[tuple[tuple[float, float], ...], ...]
-
-    def __post_init__(self) -> None:
-        if len(self.z) != len(self.shapes) or len(self.z) < 1:
-            raise ValueError("one shape per station")
-        if any(b <= a for a, b in zip(self.z, self.z[1:], strict=False)):
-            raise ValueError("station z must increase")
-        if len({len(s) for s in self.shapes}) != 1:
-            raise ValueError("every shape needs the same number of points")
-
-    def at(self, z: float) -> FloatArray:
-        zs = np.asarray(self.z)
-        if z <= zs[0]:
-            return np.asarray(self.shapes[0], dtype=np.float64)
-        if z >= zs[-1]:
-            return np.asarray(self.shapes[-1], dtype=np.float64)
-        k = int(np.searchsorted(zs, z) - 1)
-        w = (z - zs[k]) / (zs[k + 1] - zs[k])
-        a = np.asarray(self.shapes[k], dtype=np.float64)
-        b = np.asarray(self.shapes[k + 1], dtype=np.float64)
-        return (1.0 - w) * a + w * b
-
-
-@dataclass(frozen=True)
 class BladeGeometry:
     """Parametric planform and section shapes (the outer mould line)."""
 
@@ -160,9 +129,6 @@ class BladeGeometry:
     transition_end: float = 2.0
     prebend_x: ZLaw = field(default_factory=lambda: ConstantLaw(0.0))
     prebend_y: ZLaw = field(default_factory=lambda: ConstantLaw(0.0))
-    #: sections given per station (instead of the family scaled to the thickness law), e.g.
-    #: a NuMAD model's; ``thickness_ratio`` should then follow the shapes (polar selection)
-    station_shapes: StationShapes | None = None
 
     # ------------------------------------------------------------------ frames
     def twist_rad(self) -> ZLaw:
@@ -183,8 +149,6 @@ class BladeGeometry:
     # ------------------------------------------------------------------ polygons
     def unit_section(self, z: float) -> FloatArray:
         """Unit-chord airfoil (no circle blend) at z, LE at (0,0) — for XFOIL."""
-        if self.station_shapes is not None:
-            return self.station_shapes.at(z)
         tc = self.thickness_ratio.scalar(z)
         return self.family.unit_coordinates(tc, self.te_thickness.scalar(z))
 
