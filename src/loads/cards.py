@@ -20,9 +20,9 @@ import numpy as np
 
 from ..composite.laminates import axial_stiffness, laminate_of
 from ..composite.properties import ElementProperties
+from ..core.fields import small_card
 from ..core.interfaces import LoadCaseSource, Subcase
 from ..core.types import AnyArray, FloatArray
-from ..export.fields import small_card
 from ..mesh.shell import ShellMesh
 
 

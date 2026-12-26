@@ -246,7 +246,7 @@ def _kernel_shell(path: Path, element_edge: float, hub_radius: float,
 
     FSDT and condensed zigzag share this mesh construction and six nodal DOF.
     """
-    from laminate_constitutive_model.laminate_mechanics import Ply as ShellPly
+    from laminate_constitutive_model import Ply as ShellPly
     from shell_fem import (
         DOF,
         BladeBuilder,

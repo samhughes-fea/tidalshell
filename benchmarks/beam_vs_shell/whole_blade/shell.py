@@ -152,7 +152,8 @@ class ShellModel:
 
 def build(blade: Blade, element_size: float) -> ShellModel:
     """The shell model of ``blade`` with the load cases of ``CASES``, ready to solve."""
-    from shell_fem import BladeBuilder, BoundaryConditions, FSDTModel, LoadCase
+    from laminate_constitutive_model import FSDTModel
+    from shell_fem import BladeBuilder, BoundaryConditions, LoadCase
 
     shell = blade.layers.shell_mesh(blade.geometry, element_size)
     exclude = ("tip_closure",) if "tip_closure" in shell.surface else ()

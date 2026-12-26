@@ -210,12 +210,12 @@ class SectionRecord:
     def shell_laminates(self, model: StationModel) -> dict[str, Any]:
         """shell-fem laminates per wall kind, inside first (the bottom face of an
         outward-normal shell)."""
+        from laminate_constitutive_model import Laminate, Ply
         from laminate_constitutive_model.laminate_materials import MaterialCard
         from laminate_constitutive_model.laminate_materials_3d import (
             ElasticProperties3D,
             StrengthProperties3D,
         )
-        from shell_fem import Laminate, Ply
 
         big = 1e12  # strengths are not used
         cards = {

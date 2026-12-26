@@ -11,3 +11,41 @@ remesher. One blade and one load case share
 moved from shell-fem). The plan that brings the blade decks, the section codes and
 OpenFAST onto it is ``docs/solver_adapters.md``.
 """
+
+from .contract import SolverRegistry, SolverStatus
+from .runner import (
+    MYSTRAN_DIALECT,
+    NASTRAN_DIALECT,
+    AbaqusResult,
+    AbaqusRunner,
+    CcxResult,
+    CcxRunner,
+    MystranRunner,
+    NastranRunner,
+    SolverDialect,
+    SolverError,
+    SolverResult,
+    SolverRunner,
+)
+from .shellfem import ShellFemCase, ShellFemRun, ShellFemRunner, kinematics_model
+
+__all__ = [
+    "MYSTRAN_DIALECT",
+    "NASTRAN_DIALECT",
+    "AbaqusResult",
+    "AbaqusRunner",
+    "CcxResult",
+    "CcxRunner",
+    "MystranRunner",
+    "NastranRunner",
+    "ShellFemCase",
+    "ShellFemRun",
+    "ShellFemRunner",
+    "SolverDialect",
+    "SolverError",
+    "SolverRegistry",
+    "SolverResult",
+    "SolverRunner",
+    "SolverStatus",
+    "kinematics_model",
+]

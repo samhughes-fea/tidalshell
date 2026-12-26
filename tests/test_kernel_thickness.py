@@ -16,8 +16,8 @@ import yaml
 from tidalshell.composite.layups import LayupLibrary
 from tidalshell.core.features import FeatureTable
 from tidalshell.core.types import FeatureClass
+from tidalshell.export import format_float
 from tidalshell.export.bdf import ExportModel, PropertyCards
-from tidalshell.export.fields import format_float
 from tidalshell.geometry import KernelShellGeometry, kernel_blade_from_windio
 from tidalshell.geometry.production import mesh_from_kernel, properties_from_kernel
 from tidalshell.params import StructureParams

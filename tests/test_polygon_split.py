@@ -7,10 +7,10 @@ import pytest
 
 from tidalshell.composite.materials import IsotropicMaterial, Ply
 from tidalshell.composite.properties import ElementProperties, MaterialCard, ShellProperty
+from tidalshell.export import format_float
 from tidalshell.export.abaqus import AbaqusDeckWriter
 from tidalshell.export.bdf import ExportModel, PropertyCards, ShellElementCards
 from tidalshell.export.ccx import CcxDeckWriter
-from tidalshell.export.fields import format_float
 from tidalshell.export.polygons import cell_centre, split_polygons
 from tidalshell.mesh.axes import MaterialAxes
 from tidalshell.mesh.shell import ShellMesh

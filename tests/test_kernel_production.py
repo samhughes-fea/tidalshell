@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 
 from tidalshell.app import CcxExporter, create_builder
+from tidalshell.export import format_float
 from tidalshell.export.abaqus import AbaqusDeckWriter
 from tidalshell.export.bdf import ExportModel, PropertyCards, ShellElementCards
-from tidalshell.export.fields import format_float
 from tidalshell.loads.cards import NodalForceLoad
 from tidalshell.mesh.shell import RIB_BRANCH
 from tidalshell.params import ModelParams

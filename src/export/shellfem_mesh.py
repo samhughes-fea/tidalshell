@@ -36,7 +36,8 @@ def fea_mesh(mesh: ShellMesh, props: ElementProperties, axes: MaterialAxes) -> A
     if mesh.ties:
         raise ValueError("CalculiX decks take no RBE3 ties")
     shell_fem_backends()
-    from shell_fem import FEAMesh, FSDTModel
+    from laminate_constitutive_model import FSDTModel
+    from shell_fem import FEAMesh
 
     out = FEAMesh()
     for i, xyz in enumerate(mesh.xyz):
@@ -53,7 +54,7 @@ def fea_mesh(mesh: ShellMesh, props: ElementProperties, axes: MaterialAxes) -> A
 
 def _laminate(prop: ShellProperty, materials: dict[str, Any]) -> Any:
     """The property's stack. Its non-structural mass is spread over the plies' densities."""
-    from laminate_constitutive_model.laminate_mechanics import Laminate, Ply
+    from laminate_constitutive_model import Laminate, Ply
 
     cards = {name: material_card(materials[name]) for name in {p.material for p in prop.plies}}
     if prop.nsm:
