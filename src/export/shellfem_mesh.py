@@ -2,7 +2,8 @@
 
 Works on any :class:`~tidalshell.mesh.shell.ShellMesh`: the kernel's production mesh or the
 Gmsh comparison remesh. Node and element ids are the deck's (1-based). Materials are the cards
-the production solver uses (:mod:`tidalshell.solvers.shellfem`), so every solver sees one model.
+the production solver uses (:mod:`tidalshell.composite.solver_cards`), so every solver sees one
+model.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from typing import Any
 import numpy as np
 
 from ..composite.properties import ElementProperties, ShellProperty
+from ..composite.solver_cards import material_card
 from ..mesh.axes import MaterialAxes
 from ..mesh.shell import ShellMesh
 from ..solvers.runner import SolverError
@@ -53,9 +55,7 @@ def _laminate(prop: ShellProperty, materials: dict[str, Any]) -> Any:
     """The property's stack. Its non-structural mass is spread over the plies' densities."""
     from laminate_constitutive_model.laminate_mechanics import Laminate, Ply
 
-    from ..solvers.shellfem import _material_card
-
-    cards = {name: _material_card(materials[name]) for name in {p.material for p in prop.plies}}
+    cards = {name: material_card(materials[name]) for name in {p.material for p in prop.plies}}
     if prop.nsm:
         mass = sum(cards[p.material].density * p.thickness for p in prop.plies)
         share = 1.0 + prop.nsm / mass
