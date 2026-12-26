@@ -7,12 +7,15 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from tidalshell.app import create_builder
+from tidalshell.app import CcxExporter, create_builder
+from tidalshell.export.abaqus import AbaqusDeckWriter
 from tidalshell.export.bdf import ExportModel, PropertyCards, ShellElementCards
-from tidalshell.export.ccx import CcxDeckWriter
 from tidalshell.export.fields import format_float
+from tidalshell.loads.cards import NodalForceLoad
 from tidalshell.mesh.shell import RIB_BRANCH
 from tidalshell.params import ModelParams
+from tidalshell.solvers.runner import CcxRunner
+from tidalshell.solvers.shellfem import ShellFemRunner
 
 
 @pytest.fixture(scope="module")
@@ -86,11 +89,29 @@ def test_the_deck_writes_z0_and_the_triangles(model, tmp_path) -> None:  # type:
         assert format_float(z0) in cards
         written = True
     assert written
-    path = CcxDeckWriter(dialect="abaqus").write(
+    path = AbaqusDeckWriter().write(
         tmp_path / "blade.inp", model.mesh, model.properties, model.axes, [], modal=False)
     text = path.read_text(encoding="utf-8")
     assert "*ELEMENT,TYPE=S3R,ELSET=EALL" in text
     assert "*ELEMENT,TYPE=S4R,ELSET=EALL" in text
-    with pytest.raises(ValueError, match="triangles are not supported"):
-        CcxDeckWriter(dialect="calculix").write(
-            tmp_path / "ccx.inp", model.mesh, model.properties, model.axes, [], modal=False)
+
+
+@pytest.mark.slow
+@pytest.mark.solver
+@pytest.mark.skipif(not CcxRunner().available, reason="CalculiX not available")
+def test_calculix_bends_the_production_blade_as_shell_fem_does(model, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """The kernel mesh as it is, triangles and offset caps included (about a minute)."""
+    pytest.importorskip("shell_fem")
+    mesh = model.mesh
+    tip = np.nonzero(np.isclose(mesh.xyz[:, 2], model.geometry.span))[0]
+    tip = tip[tip < len(model.kernel_shell.nodes)]  # not the nodes the deck adds in a split cell
+    forces = np.zeros((tip.size, 3))
+    forces[:, 1] = 1000.0 / tip.size
+    loads = [NodalForceLoad(tip, forces, 201, "TIP", 5)]
+    native = ShellFemRunner().solve(model, loads).cases[0].translation((tip + 1).tolist())
+    deck = CcxExporter().export(model, tmp_path, loads, modal=False, print_nodes=tip.tolist())
+    result = CcxRunner(threads=1).run(deck).raise_on_failure()
+    calculix = np.mean(list(result.displacements()[0].values()), axis=0)
+    assert calculix[1] == pytest.approx(native[1], rel=0.02)
+    mass = float((model.properties.element_areal_mass * mesh.areas()).sum())
+    assert result.total_mass() == pytest.approx(mass, rel=0.01)

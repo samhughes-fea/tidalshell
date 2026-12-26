@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import time
+import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -88,14 +89,15 @@ class BladeModel:
     kernel_parent: AnyArray | None = None
     #: kernel blade the mesh was cut from. Its stations carry chord, twist and aerofoil.
     kernel_blade: object | None = None
-    _midside: FloatArray | None = field(default=None, init=False, repr=False)
 
     def midside_nodes(self) -> FloatArray:
-        """Chord mid-points of the unique edges, in :func:`unique_edges` order."""
-        if self._midside is None:
-            uniq, _ = unique_edges(self.mesh)
-            self._midside = 0.5 * (self.mesh.xyz[uniq[:, 0]] + self.mesh.xyz[uniq[:, 1]])
-        return self._midside
+        """Deprecated: nothing reads it. Chord mid-points of the unique edges, in
+        :func:`unique_edges` order."""
+        warnings.warn("BladeModel.midside_nodes is deprecated: use mesh.edges.unique_edges",
+                      DeprecationWarning, stacklevel=2)
+        uniq, _ = unique_edges(self.mesh)
+        mid: FloatArray = 0.5 * (self.mesh.xyz[uniq[:, 0]] + self.mesh.xyz[uniq[:, 1]])
+        return mid
 
     @property
     def blade(self) -> BladeGeometry:
@@ -294,8 +296,13 @@ class CcxExporter:
     the Nastran export (:func:`ccx_load_cases` translates the sources)."""
 
     writer: CcxDeckWriter = field(default_factory=CcxDeckWriter)
-    #: mid-side nodes on the exact geometry (curved element edges); False: straight edges
-    curved: bool = True
+    #: deprecated and without effect: mid-side nodes are on the chords either way
+    curved: bool | None = None
+
+    def __post_init__(self) -> None:
+        if self.curved is not None:
+            warnings.warn("CcxExporter(curved=...) is deprecated: it has no effect",
+                          DeprecationWarning, stacklevel=3)
 
     def export(self, model: BladeModel, out_dir: str | Path,
                loads: Sequence[LoadCaseSource] | None = None, modal: bool = True,
@@ -305,12 +312,8 @@ class CcxExporter:
         out.mkdir(parents=True, exist_ok=True)
         cases = ccx_load_cases(default_loads(model) if loads is None else loads,
                                model.hub_center)
-        # triangles have no mid-side node; the writer refuses them for CalculiX and
-        # writes linear shells for Abaqus
-        curved = self.curved and not model.mesh.is_tri.any()
         return self.writer.write(out / "model.inp", model.mesh, model.properties, model.axes,
-                                 cases, modal, print_nodes, modal_print_nodes,
-                                 model.midside_nodes() if curved else None)
+                                 cases, modal, print_nodes, modal_print_nodes)
 
 
 def create_builder(cache_dir: str | Path | None = None, workers: int = 1,

@@ -7,8 +7,10 @@ stiffer than the thick tube: rotation ratio R_m / R_o = 0.933 (the OML conventio
 over-count, shared with NuMAD/ANSYS models and PreComp's contour lengths). Ignoring the
 offset gives 0.81, a reversed offset 0.77. The mid-surface model (nodes at R_m, no offset)
 is the control: the thick tube within 1 %.
-Checked for both Nastran paths (PSHELL with element ZOFFS, PCOMP with Z0) and Abaqus;
-CalculiX refuses offset shells (its expansion gives 0.875, matching neither)."""
+Checked for both Nastran paths (PSHELL with element ZOFFS, PCOMP with Z0) and Abaqus.
+CalculiX gives 0.875: its bricks overlap where neighbouring facets meet at an angle, which adds
+about t / 2R again (shell-fem's CalculiXDeckWriter). That is 7 % on this tube and small on a
+blade, whose offsets are its spar caps."""
 
 from __future__ import annotations
 
@@ -20,11 +22,12 @@ import pytest
 
 from tidalshell.composite.materials import IsotropicMaterial, Ply
 from tidalshell.composite.properties import ElementProperties, MaterialCard, ShellProperty
+from tidalshell.export.abaqus import AbaqusDeckWriter
 from tidalshell.export.bdf import BdfDeck, ExportModel
 from tidalshell.export.ccx import CcxDeckWriter, ccx_load_cases
 from tidalshell.loads.cards import NodalForceLoad
 from tidalshell.mesh.axes import MaterialAxisCalculator
-from tidalshell.solvers.runner import MYSTRAN_DIALECT, AbaqusRunner, MystranRunner
+from tidalshell.solvers.runner import MYSTRAN_DIALECT, AbaqusRunner, CcxRunner, MystranRunner
 from tidalshell.structure import FeatureTable
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -73,17 +76,23 @@ def test_mystran_offset_tube(tmp_path: Path, composite: bool) -> None:
     assert rot == pytest.approx(_theory(z), rel=0.02)
 
 
-def test_calculix_refuses_offset_shells(tmp_path: Path) -> None:
+@pytest.mark.skipif(not CcxRunner().available, reason="CalculiX not available")
+def test_calculix_offset_tube_is_too_stiff_by_half_t_over_r(tmp_path: Path) -> None:
     mesh, props, axes, load = _model(True)
-    with pytest.raises(ValueError, match="offset shells"):
-        CcxDeckWriter().write(tmp_path / "t.inp", mesh, props, axes,  # type: ignore[arg-type]
-                              ccx_load_cases([load], (0.0, 0.0, 0.0)), modal=False)
+    nodes = range(mesh.n_nodes)  # type: ignore[attr-defined]
+    deck = CcxDeckWriter().write(tmp_path / "t.inp", mesh, props, axes,  # type: ignore[arg-type]
+                                 ccx_load_cases([load], (0.0, 0.0, 0.0)), modal=False,
+                                 print_nodes=nodes)
+    u = CcxRunner(threads=1).run(deck).raise_on_failure().displacements()[0]
+    z = float(mesh.stations[-3])  # type: ignore[attr-defined]
+    rot = bench.tip_rotation(mesh.xyz, np.array([u[i + 1] for i in nodes]), z)[0]  # type: ignore[attr-defined]
+    assert rot == pytest.approx(_theory(z) * (RO - TH / 2) / RO, rel=0.01)
 
 
 @pytest.mark.skipif(not AbaqusRunner().available, reason="Abaqus not available")
 def test_abaqus_offset_tube(tmp_path: Path) -> None:
     mesh, props, axes, load = _model(True)
-    inp = CcxDeckWriter(dialect="abaqus").write(
+    inp = AbaqusDeckWriter().write(
         tmp_path / "t.inp", mesh, props, axes,  # type: ignore[arg-type]
         ccx_load_cases([load], (0.0, 0.0, 0.0)), modal=False)
     labels, frames = AbaqusRunner(cpus=1, memory="2gb").run(inp, timeout=1800

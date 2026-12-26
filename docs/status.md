@@ -93,8 +93,10 @@ from the same geometry and laminates, so their results can be compared one to on
   together wait on anisotropic-section-model.
 
 * CalculiX decks in plane stress (2026-12-26): walls no longer stiffen where the thickness
-  or normal changes between elements, in tidalshell's own whole-blade deck and,
-  through shell-fem after its #193, in the beam-against-shell study's.
+  or normal changes between elements, in the whole-blade deck and
+  in the beam-against-shell study's (shell-fem #193).
+* One CalculiX writer (2026-12-26): the whole-blade deck is shell-fem's, so CalculiX takes the
+  blade's triangles and offset walls, and the default blade runs in it for the first time.
 
 ## In progress
 
