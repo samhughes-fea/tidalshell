@@ -78,7 +78,7 @@ make the partition mesher, which tidalshell uses, honour partial-span webs and o
 station per element.
 
 `bem`, `rotor-dynamics`, `laminate-constitutive-model` (v0.13.0) and `plybook`
-(main after #71) are dependencies of this package, pinned to the commits in `suite_manifest.toml`.
+(v0.3.0) are dependencies of this package, pinned to the commits in `suite_manifest.toml`.
 `pip install -e .` fetches them. plybook gives the layups and laminate-constitutive-model
 the laminate theory and failure criteria of every blade.
 The design loop calls them for one blade and one load case and does not
