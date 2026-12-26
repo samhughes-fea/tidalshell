@@ -16,11 +16,10 @@ from tidalshell.composite.materials import (
     OrthotropicMaterial,
     Ply,
 )
-from tidalshell.composite.properties import PropertyAssigner
 from tidalshell.core.errors import ParameterError
+from tidalshell.geometry.production import _structural
 from tidalshell.io.sector_layup import arc_of, read_sector_layup
 from tidalshell.reference.arc import Loop
-from tidalshell.structure import FeatureTable
 
 
 def _naca00(t: float, n: int = 81) -> tuple[list[float], list[float]]:
@@ -111,8 +110,7 @@ def test_non_structural_ply_adds_mass_not_stiffness() -> None:
     assert coated.areal_mass == pytest.approx(bare.areal_mass + 1.6)
     assert coated.thickness == pytest.approx(3e-3)
     assert np.abs(coated.b).max() > 0.0  # the structural ply is now off the mid-plane
-    plies, nsm = PropertyAssigner(lib, FeatureTable())._structural(
-        (Ply("db", 2e-3), Ply("gel", 1e-3)))
+    plies, nsm = _structural(lib, (Ply("db", 2e-3), Ply("gel", 1e-3)))
     assert plies == (Ply("db", 2e-3),) and nsm == pytest.approx(1.6)
 
 

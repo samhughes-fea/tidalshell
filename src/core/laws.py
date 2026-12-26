@@ -1,8 +1,7 @@
 """Spanwise laws: vectorised functions of the spanwise coordinate z.
 
-Every implicit leaf takes its dimensions as laws so that one DAG describes the whole blade
-("fields as functions of z"). Laws are small picklable objects, never lambdas, so DAGs can
-be shipped to worker processes and hashed for caching.
+Laws are small picklable objects, never lambdas, so parameters can be shipped to worker
+processes and hashed.
 """
 
 from __future__ import annotations
@@ -96,31 +95,3 @@ class ScaledLaw(ZLaw):
 
     def _eval(self, z: FloatArray) -> FloatArray:
         return self.factor * self.law(z) + self.shift
-
-
-class ProductLaw(ZLaw):
-    """Product of two laws."""
-
-    def __init__(self, a: ZLaw, b: ZLaw) -> None:
-        self.a = a
-        self.b = b
-
-    def _eval(self, z: FloatArray) -> FloatArray:
-        return self.a(z) * self.b(z)
-
-
-class ChordOffsetLaw(ZLaw):
-    """Section-local x of a chord fraction measured from the pitch axis: ``(f - pa) * c``."""
-
-    def __init__(self, fraction: ZLaw, pitch_axis: ZLaw, chord: ZLaw) -> None:
-        self.fraction = fraction
-        self.pitch_axis = pitch_axis
-        self.chord = chord
-
-    def _eval(self, z: FloatArray) -> FloatArray:
-        return (self.fraction(z) - self.pitch_axis(z)) * self.chord(z)
-
-
-def as_law(value: float | ZLaw) -> ZLaw:
-    """Promote a scalar to a :class:`ConstantLaw`."""
-    return value if isinstance(value, ZLaw) else ConstantLaw(float(value))

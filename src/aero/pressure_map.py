@@ -29,11 +29,11 @@ import numpy as np
 from bem import CpCurve, CpProvider, XfoilAnalysis, XfoilCpProvider
 
 from ..blade.airfoil import BladeGeometry
+from ..core.features import FeatureTable
 from ..core.types import AnyArray, FeatureClass, FloatArray
 from ..loads.cards import rotor_to_blade
 from ..mesh.shell import ShellMesh
 from ..params import AeroParams
-from ..structure import FeatureTable
 from .rotor import RotorBem
 
 

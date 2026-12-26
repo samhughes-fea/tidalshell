@@ -1,66 +1,18 @@
 """Abstract interfaces (ISP: small, role-specific; DIP: orchestrators depend on these only).
 
-Concrete implementations live in ``kernel``, ``extract``, ``mesh``, ``export`` and ``aero``.
+Concrete implementations live in ``geometry``, ``mesh``, ``export``, ``loads`` and ``aero``.
 """
 
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol, runtime_checkable
+from typing import Protocol
 
 import numpy as np
 
-from .geometry import Bounds2D, Polyline
-from .types import FieldSample, FloatArray, IntArray
-
-#: A 2-D scalar field: (N, 2) points -> (N,) values.
-ScalarField2D = Callable[[FloatArray], FloatArray]
-#: A 3-D scalar field: (N, 3) points -> (N,) values.
-ScalarField3D = Callable[[FloatArray], FloatArray]
-
-
-# --------------------------------------------------------------------------- geometry
-@runtime_checkable
-class Evaluable3D(Protocol):
-    """Anything evaluable on 3-D points."""
-
-    def evaluate(self, points: FloatArray) -> FieldSample: ...
-
-
-@runtime_checkable
-class Evaluable2D(Protocol):
-    """Anything evaluable on a constant-z section plane."""
-
-    def evaluate_plane(self, xy: FloatArray, z: float) -> FieldSample: ...
-
-
-# --------------------------------------------------------------------------- extraction
-class CurveExtractor(ABC):
-    """Extracts zero-level-set curves of a 2-D field."""
-
-    @abstractmethod
-    def extract(self, field: ScalarField2D, bounds: Bounds2D, resolution: float) -> list[Polyline]:
-        """Return all zero-level-set polylines inside ``bounds`` (inside region on the left)."""
-
-
-@dataclass(frozen=True, slots=True)
-class SurfaceMesh:
-    """A quad surface mesh (vertices and 4-node faces)."""
-
-    vertices: FloatArray
-    quads: IntArray
-
-
-class SurfaceExtractor(ABC):
-    """Extracts zero-level-set surfaces of a 3-D field."""
-
-    @abstractmethod
-    def extract(
-        self, field: ScalarField3D, lower: FloatArray, upper: FloatArray, resolution: float
-    ) -> SurfaceMesh:
-        """Return a quad mesh of the zero level set inside the box ``[lower, upper]``."""
+from .types import FloatArray, IntArray
 
 
 # --------------------------------------------------------------------------- external geometry

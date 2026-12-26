@@ -1,11 +1,8 @@
 """Section 6x6 comparison and ply-point recovery from anisotropic-section-model.
 
-tidalshell records the sibling commit and, until this module, never called it.
-The production integrator stays ``src/section/props.py``. This path builds a
-6x6 from ``ThinWalledSectionAnalysis``, compares named terms with
-``thin_wall_properties`` and with published matrices in the private blade
-catalogue (``PRIVATE_DATA_DIR``), and
-recovers ply stress at wall points from 1d-fem section forces through
+This path builds a 6x6 from ``ThinWalledSectionAnalysis``, compares named
+terms with published matrices in the private blade catalogue
+(``PRIVATE_DATA_DIR``), and recovers ply stress at wall points from 1d-fem section forces through
 ``SaintVenantRecovery``.
 
 The kernel is not imported. Ply angles stay on the wall laminate, not on
@@ -24,9 +21,6 @@ import numpy as np
 
 from ..io.private_data import blade_folder, private_data_root
 from .result_levels import Locator
-
-#: Production stiffness integrator. This module does not replace it.
-PRODUCTION_INTEGRATOR = "tidalshell.section.props.thin_wall_properties"
 
 # 1d-fem tertiary CSV / archive row: SF = N,Vy,Vz; SM = T,My,Mz.
 ONEDFEM_FORCES: tuple[str, ...] = ("N", "Vy", "Vz", "T", "My", "Mz")
@@ -147,20 +141,8 @@ def named_from_section(analysis: Any) -> dict[str, float]:
     return {name: float(k[i, i]) for name, i in _B_NAMED_INDEX.items()}
 
 
-def named_from_props(props: Any) -> dict[str, float | None]:
-    """Named terms props.py stores. Shear stiffness is not one of them."""
-    return {
-        "EA": float(props.ea),
-        "EI_flap": float(props.ei_flap),
-        "EI_edge": float(props.ei_edge),
-        "GJ": float(props.gj),
-        "GA_edge": None,
-        "GA_flap": None,
-    }
-
-
 def analyse_thin_walled(section: Any, laminates: Mapping[int, Any], *, hoop: str = "deformable"):
-    """Build a ``ThinWalledSectionAnalysis``. Does not touch ``props.py``."""
+    """Build a ``ThinWalledSectionAnalysis``."""
     from anisotropic_section_model.thin_walled import ThinWalledSectionAnalysis
 
     return ThinWalledSectionAnalysis(section, dict(laminates), hoop=hoop)
@@ -173,7 +155,7 @@ def asm_stiffness(section: Any, laminates: Mapping[int, Any], *,
 
 
 def coupling_terms(stiffness: np.ndarray, *, floor: float = 1e-12) -> list[dict[str, Any]]:
-    """Off-diagonal entries that props.py cannot store."""
+    """Off-diagonal entries of the 6x6."""
     k = np.asarray(stiffness, dtype=float)
     out: list[dict[str, Any]] = []
     for i in range(6):
@@ -216,24 +198,6 @@ def compare_named(
             "relative": abs(float(a) - float(b)) / denom,
         }
     return {"left": left_name, "right": right_name, "terms": terms}
-
-
-def compare_asm_to_props(
-        stiffness: np.ndarray, props: Any, *, couplings: Sequence[dict[str, Any]] | None = None,
-) -> dict[str, Any]:
-    """ASM 6x6 against ``thin_wall_properties``. Production integrator is unchanged."""
-    k = np.asarray(stiffness, dtype=float)
-    found = list(couplings) if couplings is not None else coupling_terms(k)
-    return {
-        "production_integrator": PRODUCTION_INTEGRATOR,
-        "asm_order": list(ASM_FORCES),
-        "named": compare_named(
-            named_from_asm(k), named_from_props(props),
-            left_name="anisotropic-section-model", right_name="tidalshell.section.props",
-        ),
-        "asm_couplings": found,
-        "props_couplings": [],
-    }
 
 
 def compare_asm_to_published(

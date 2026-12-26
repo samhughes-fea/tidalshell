@@ -26,12 +26,12 @@ from ..composite.materials import (
     Ply,
 )
 from ..composite.properties import ElementProperties, MaterialCard, ShellProperty
+from ..core.features import FeatureTable
 from ..core.interfaces import PartitionedShellMesh
 from ..core.types import FeatureClass, FloatArray, IntArray
 from ..export.polygons import split_polygons
 from ..mesh.shell import RIB_BRANCH, ShellMesh
 from ..params import StructureParams
-from ..structure import FeatureTable
 from .stacks import layup_name
 
 _WEB = re.compile(r"shear_web_(\d+)$")

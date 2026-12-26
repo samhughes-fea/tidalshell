@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -11,9 +11,9 @@ import numpy as np
 
 from .. import __version__
 from ..composite.properties import ElementProperties
+from ..core.features import FeatureTable
 from ..core.types import AnyArray
 from ..mesh.shell import ShellMesh
-from ..structure import FeatureTable
 
 
 def _ids(idx: AnyArray) -> list[int]:
@@ -24,26 +24,10 @@ class SidecarWriter:
     """Writes ``model.json`` next to the deck."""
 
     def write(self, path: str | Path, mesh: ShellMesh, props: ElementProperties,
-              table: FeatureTable, topology: Any,
-              networks: Sequence[Any], node_mass: AnyArray,
+              table: FeatureTable, node_mass: AnyArray,
               extra: Mapping[str, Any] | None = None) -> Path:
         areas = mesh.areas()
         normals = mesh.normals()
-        stations = []
-        zones: list[dict[str, Any]] = []
-        if topology is not None:
-            for k, nw in enumerate(networks):
-                stations.append({
-                    "index": k, "z": float(nw.z), "perimeter": nw.perimeter,
-                    "zone": topology.zone_index(k),
-                    "key_points": [{"kind": kp.kind, "s": kp.s,
-                                    "xy": [float(kp.xy[0]), float(kp.xy[1])]}
-                                   for kp in nw.keys],
-                })
-            zones = [{"first_station": zn.first, "last_station": zn.last,
-                      "z": [float(networks[zn.first].z), float(networks[zn.last].z)],
-                      "branch_counts": {b.name: b.n for b in zn.template.branches}}
-                     for zn in topology.zones]
         features = {}
         for spec in table:
             sel = np.nonzero(mesh.feature == spec.id)[0]
@@ -53,11 +37,9 @@ class SidecarWriter:
             "format": "tidalshell-sidecar/1",
             "version": __version__,
             "counts": {"nodes": mesh.n_nodes, "elements": mesh.n_elements,
-                       "triangles": int(mesh.is_tri.sum()), "stations": len(networks),
-                       "zones": zones},
+                       "triangles": int(mesh.is_tri.sum())},
             "root_node_ids": _ids(mesh.root_nodes),
             "skin_element_ids": _ids(mesh.tags.get("skin_elements", np.zeros(0, int))),
-            "stations": stations,
             "features": features,
             "tags": {k: _ids(v) for k, v in mesh.tags.items()},
             "ties": [{"dependent": t.dependent + 1, "independent": _ids(np.asarray(t.independent))}
