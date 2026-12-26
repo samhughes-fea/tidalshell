@@ -15,8 +15,9 @@ import numpy as np
 
 from .blade import CASES, RESPONSE
 
-#: Span fractions the deflections are compared at.
-SPANS = (0.1, 0.2, 0.3, 0.5, 0.95)
+#: Span fractions the deflections are compared at. Nearer the root a blade hardly deflects, and the
+#: distortion of its own section moves the fitted rigid motion as much as the deflection does.
+SPANS = (0.2, 0.3, 0.5, 0.95)
 #: Two modes with a lower assurance criterion than this are not taken for the same mode.
 SAME_MODE = 0.5
 

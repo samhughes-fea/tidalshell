@@ -20,6 +20,9 @@ exists is reused, so another option costs one more beam and no new shell; a new 
 setting or package makes a new file and leaves the old one. A package run from a checkout with
 uncommitted changes is marked ``+changes``, and its results are always solved again.
 
+A beam that a package refuses (both options together, while anisotropic-section-model has no such
+section) is named with the reason; the rest are solved and compared, and the command exits with 1.
+
 ``compare.py`` prints the comparison from the stored files alone.
 """
 
@@ -92,8 +95,9 @@ def stored(folder: Path, stem: str, settings: Mapping[str, Any],
 
 def run_blade(blade: Blade, out: Path, options: Sequence[beam.BeamOptions],
               element_size: float = 1.0, modes: int = 10, fresh: bool = False
-              ) -> tuple[Path, list[Path]]:
-    """Solve what ``out`` lacks for ``blade``; the shell's file and one file per beam."""
+              ) -> tuple[Path, list[Path], list[str]]:
+    """Solve what ``out`` lacks for ``blade``: the shell's file, one file per beam, and the labels
+    of the beams that a package refused."""
     folder = output_dir(out / blade.name)
     common = {"method": METHOD, "blade": blade.name, "windio_sha256": blade.digest,
               "modes": modes}
@@ -107,10 +111,16 @@ def run_blade(blade: Blade, out: Path, options: Sequence[beam.BeamOptions],
     made = stored(folder, "shell", {**common, "model": "shell", "element_size": element_size,
                                     "packages": revisions(SHELL_PACKAGES)}, solve_shell, fresh)
     packages = revisions(BEAM_PACKAGES)
-    beams = [stored(folder, f"beam_{o.label}", {**common, "model": "beam", **o.record(),
-                                                "packages": packages},
-                    lambda _path, o=o: beam.solve(blade, o, modes), fresh) for o in options]
-    return made, beams
+    beams, refused = [], []
+    for o in options:
+        settings = {**common, "model": "beam", **o.record(), "packages": packages}
+        try:
+            beams.append(stored(folder, f"beam_{o.label}", settings,
+                                lambda _path, o=o: beam.solve(blade, o, modes), fresh))
+        except NotImplementedError as error:
+            print(f"  beam {o.label}: not solved, {error}", flush=True)
+            refused.append(o.label)
+    return made, beams, refused
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -132,11 +142,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     options = [beam.BeamOptions(j, d, args.elements)
                for d in SWITCH[args.distortion] for j in SWITCH[args.junctions]]
     blades = [Blade.find(name) for name in args.blade]
+    failed = False
     for blade in blades:
         print(blade.name, flush=True)
-        made, beams = run_blade(blade, out, options, args.element_size, args.modes, args.fresh)
+        made, beams, refused = run_blade(blade, out, options, args.element_size, args.modes,
+                                         args.fresh)
         print(report(made, beams), flush=True)
-    return 0
+        failed |= bool(refused)
+    return int(failed)
 
 
 if __name__ == "__main__":

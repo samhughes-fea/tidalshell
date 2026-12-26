@@ -12,7 +12,10 @@ materials. Every study writes to `--out`, which must be outside the repository: 
 numbers, figures and reports of a real blade are kept in a private workspace, never here.
 The tests run the code on a synthetic blade (`tests/beam_vs_shell_record.py`).
 
-Every study takes `--record RECORD.json --core CORE --cap CAP --out DIR` and runs from the
+The whole-blade study is the exception to the section record: it reads a **windIO file** (or a
+key of the private blade catalogue) and keeps every layer of it.
+
+Every other study takes `--record RECORD.json --core CORE --cap CAP --out DIR` and runs from the
 repository root as a module.
 
 | Study | What | Run |
@@ -20,6 +23,7 @@ repository root as a module.
 | [sections](sections/) | 1d-fem thin-walled and 2D sections of record stations against prismatic shell-fem segments | `python -m benchmarks.beam_vs_shell.sections.make_shell_reference ... --stations I J K`, then `python -m benchmarks.beam_vs_shell.sections.run ... --stations I J K` |
 | [blade](blade/) | a 1d-fem beam of a record segment against shell-fem and CalculiX shells of the same loft: static, modal, NLGEOM | `python -m benchmarks.beam_vs_shell.blade.make_shell_reference ... --root I --tip J`, then `python -m benchmarks.beam_vs_shell.blade.run ... --root I --tip J` |
 | [blade](blade/) | a strip of a station's sandwich skin in CalculiX: composite `S8R` shell against bricks and sandwich theory | `python -m benchmarks.beam_vs_shell.blade.sandwich_strip_check ... --station J` |
+| [whole blade](whole_blade/) | beams of a whole windIO blade against a shell of the same layers: mass, static, modal, with the junction rule and section distortion each on or off | `python -m benchmarks.beam_vs_shell.whole_blade.run BLADE [BLADE ...] --out DIR --junctions both --distortion both` |
 
 ## The idealisation
 
@@ -72,3 +76,51 @@ CalculiX: the composite `S8R` shell the shell reference writes cannot let the fa
 over the core, so it misses the core's transverse shear that bricks and sandwich theory
 carry. It tells how much of a beam-against-shell difference in the torsion modes belongs to
 the shell.
+
+## Whole blade
+
+```
+python -m benchmarks.beam_vs_shell.whole_blade.run BLADE [BLADE ...] --out DIR \
+    [--junctions {off,on,both}] [--distortion {off,on,both}]
+```
+
+`BLADE` is a windIO file or a key of the blade catalogue (`PRIVATE_DATA_DIR`). The kernel lofts
+it and places its layers, and plybook names their materials and angles, so both models have
+the file's layup: the shell takes each element's layers (a layer's edge inside an element
+counts as a share), the beam's thin-walled sections take each wall segment's.
+
+- **Models.** shell-fem first-order shear shell, clamped at the root, tip open. 1d-fem beam of
+  40 equal Timoshenko elements, one section each.
+- **`--junctions`.** Walls end at the faces of the walls they meet, so overlapping material counts
+  once (anisotropic-section-model's `junctions="faces"`). The shell still runs its webs to the
+  skin's mid-surface, so it is no referee for this option.
+- **`--distortion`.** GBT elements with eight distortional modes whose sections change shape along
+  them (1d-fem's `taper="shape"`).
+- **Loads.** Self weight at 1 g flapwise and edgewise; line loads that grow from zero at the root
+  to 1 kN/m at the tip, flapwise and edgewise through the reference axis; a line torque that
+  grows to 1 kN·m/m, applied to the shell as a shear flow round the outer wall. Ten free
+  vibration modes.
+- **Comparison.** Deflection is the section's rigid motion at the reference axis (for the shell, a
+  least-squares fit to the section's nodes). It is compared from 20 % of the span outwards:
+  nearer the root the blade hardly moves, and the section's own distortion is as large as its
+  deflection. Modes are paired by shape.
+- **Materials.** A card that is not admissible in 3D (a coating with Poisson's ratio 0.5) keeps
+  its plane-stress constants, which is all that these models read (#66).
+
+Twist needs care. Thin noses and tails turn against the box under a torque, so such a section
+has no one twist: on the synthetic blade of the tests, going from 2.8 mm to 8 mm skins takes the
+beam's tip twist from 15 % above the shell's to within 1 % of it.
+
+`DIR/<blade>/` gets one file per model with the raw results: displacements at every node, each
+station's motion, frequencies, mass and the beams' 6 x 6 matrices, as `.npz`, and the shell also
+as `.vtu` for ParaView. The settings and the commit of every package are stored in the file, and
+their digest is in its name, so a result that exists is reused. The comparison is printed at the
+end and can be printed again from the files alone:
+
+```
+python -m benchmarks.beam_vs_shell.whole_blade.compare SHELL.npz BEAM.npz [BEAM.npz ...]
+```
+
+A shell and one beam take about five minutes on one core for a 60 m blade. Section distortion with
+the junction rule waits for anisotropic-section-model: that beam is reported as not solved, the
+others are compared, and the command exits with 1.
