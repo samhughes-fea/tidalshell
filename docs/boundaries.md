@@ -221,8 +221,8 @@ into laminate-constitutive-model laminates, as the laminate maps and callbacks s
 anisotropic-section-model and 1d-fem already accept. It never places a band on a section
 (kernel), computes a stiffness (laminate-constitutive-model) or writes a solver card
 (tidalshell). Every layer thickness the kernel places comes from plybook, as whole plies
-(plybook decision 0005, owner 2026-12-12); tidalshell's windIO blades do not use that
-path yet (see the known overlaps). plybook never reads a database: the orchestrator loads a blade's layer
+(plybook decision 0005, owner 2026-12-12); tidalshell's windIO blades take it from
+`whole_ply_extents`, and a layer whose material gives no ply thickness keeps the file's. plybook never reads a database: the orchestrator loads a blade's layer
 table from the blade catalogue and material cards from that catalogue (design plies) or
 the materials data (fitted cards), and populates plybook with that data or data derived
 from it. Which ply book and which material source a run uses is tidalshell's run
@@ -532,8 +532,7 @@ does not, the gap is filed in the tool first. Progress is kept in
 |---|---|
 | `src/geometry/stacks.py` (one plybook stack per wall kind on the parametric blade, `install_stacks`) | implicit-geometry-kernel (where each ply lies), once the parametric blade's plies are layer extents like a windIO blade's |
 | `src/mesh/shell.py` tags and `src/geometry/production.py` (`_side`, `_feature_id`) | implicit-geometry-kernel (element surface, partition, bay, side, root and tip node sets) |
-| `src/geometry/layers.py` (a windIO layer's thickness goes from the file straight to the kernel) | plybook (`whole_ply_extents`, plybook #55, on plybook main) |
-| `src/strength/recovery.py` (own ply strain and stress recovery from a shell solution) | shell-fem (recovery on its model), laminate-constitutive-model (ply stress from strain) |
+| `src/strength/recovery.py` (mid-surface strains from a shell solution; ply rotation and stiffness are already laminate-constitutive-model's) | shell-fem (recovery on its model) |
 | `src/strength/factors.py` (GL2010 material factors in code) | the design standards database's partial safety factor tables, read at run time |
 
 ## Known overlaps at anisotropic-section-model's boundaries

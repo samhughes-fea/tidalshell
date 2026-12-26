@@ -21,7 +21,7 @@ dependencies = ["numpy>=1.26", "scipy>=1.11", "pyyaml>=6", "gmsh==4.15.2",
                 "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model.git@d234c1436c2634352ab38d38f6cf650463ec9447",
                 # ply groups, drops and the ply book (composite/layups.py, geometry/layers.py);
                 # main after #37, no release with ply_table yet
-                "plybook @ git+https://github.com/samhughes-fea/plybook.git@52fff49b98a75b56454270c1539f683329b9fd34"]
+                "plybook @ git+https://github.com/samhughes-fea/plybook.git@6f71489415bda28db7da74a7c133c01d77cff818"]
 
 [project.optional-dependencies]
 validation = ["pyNastran>=1.4", "matplotlib>=3.7", "pypdf>=4"]  # pypdf: tables from report PDFs
