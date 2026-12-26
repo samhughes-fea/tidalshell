@@ -333,9 +333,9 @@ class _LineLoad:
 
     def __init__(self, z: np.ndarray, force_x: np.ndarray, force_y: np.ndarray,
                  moment: np.ndarray) -> None:
-        self.z_m = z
-        self.force_x_n_per_m = force_x
-        self.force_y_n_per_m = force_y
+        self.r_m = z
+        self.force_Y_n_per_m = force_x
+        self.force_X_n_per_m = force_y
         self.pitch_moment_nm_per_m = moment
 
 

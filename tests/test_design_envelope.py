@@ -125,8 +125,8 @@ def test_section_forces_are_the_loop_load_case_and_the_site_stays_a_placeholder(
     load = blade_load_case(model, _point(), _polar)
     direct = aerodynamic_load_case(outer_shape(model), _point(), _polar)
     assert isinstance(load, AerodynamicLoadCase)
-    assert load.force_y_n_per_m == pytest.approx(direct.force_y_n_per_m)
-    assert load.force_x_n_per_m == pytest.approx(direct.force_x_n_per_m)
+    assert load.force_X_n_per_m == pytest.approx(direct.force_X_n_per_m)
+    assert load.force_Y_n_per_m == pytest.approx(direct.force_Y_n_per_m)
     builder = DesignLoadBuilder(pipeline, Site())
     rated = tidal_cases()["rated"]
     top = builder.build(model, rated, section_load=load)  # type: ignore[arg-type]

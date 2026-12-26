@@ -26,7 +26,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
-from bem import CpCurve, CpProvider, XfoilAnalysis, XfoilCpProvider
+from bem import CpCurve, CpProvider, XfoilAnalysis, XfoilCpProvider, cavitation_margin
 
 from ..blade.planform import BladePlanform
 from ..core.features import FeatureTable
@@ -193,11 +193,12 @@ class PressureMapper:
         # cavitation: blade at top dead centre (shallowest)
         rr = g.radius(aero_z)
         depth = np.maximum(self.aero.hub_depth - rr, 0.0)
-        p_static = self.aero.p_atm + self.aero.rho * self.aero.gravity * depth
-        w_st = np.interp(rr, rq, bem.w)
-        sigma = (p_static - self.aero.p_vapour) / (0.5 * self.aero.rho * w_st**2)
         cpmin = np.array([c.cp_min for c in curves])
-        return PressureMapResult(sk.astype(np.int64) + 1, p, scale, sigma + cpmin, cpmin,
+        margin = np.asarray(cavitation_margin(
+            cpmin, np.interp(rr, rq, bem.w), depth, density_kg_m3=self.aero.rho,
+            vapour_pressure_pa=self.aero.p_vapour, surface_pressure_pa=self.aero.p_atm,
+            gravity_m_s2=self.aero.gravity), dtype=float)
+        return PressureMapResult(sk.astype(np.int64) + 1, p, scale, margin, cpmin,
                                  nodes, forces, band_traction,
                                  np.asarray(crossing, dtype=np.int64))
 

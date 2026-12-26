@@ -48,9 +48,9 @@ def record_loss_variants(
 
 def summarise_load(load: Any) -> dict[str, Any]:
     """Rotor thrust, power and root moments from a solved load case."""
-    z = np.asarray(load.z_m, dtype=np.float64)
-    fx = np.asarray(load.force_x_n_per_m, dtype=np.float64)
-    fy = np.asarray(load.force_y_n_per_m, dtype=np.float64)
+    z = np.asarray(load.r_m, dtype=np.float64)
+    fx = np.asarray(load.force_Y_n_per_m, dtype=np.float64)
+    fy = np.asarray(load.force_X_n_per_m, dtype=np.float64)
     n_blades = int(load.operating_point.n_blades)
     omega = float(load.operating_point.rotor_speed_rad_s)
     trapz = np.trapezoid if hasattr(np, "trapezoid") else np.trapz

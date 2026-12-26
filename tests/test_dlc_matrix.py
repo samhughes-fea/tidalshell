@@ -47,7 +47,7 @@ def _polar(name: str, alpha: float) -> tuple[float, float, float]:
 def test_kernel_twist_follows_the_blade_sense() -> None:
     down = kernel_outer_shape(_Blade("nose_down"), 3.0)
     up = kernel_outer_shape(_Blade("nose_up"), 3.0)
-    assert down.z_m == (3.0, 33.0, 93.0)
+    assert down.r_m == (3.0, 33.0, 93.0)
     assert down.chord_m == (4.0, 3.0, 1.2)
     assert down.twist_deg == (12.0, 4.0, 0.0)
     assert down.aerofoil == ("root", "mid", "tip")

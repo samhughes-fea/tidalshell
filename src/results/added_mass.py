@@ -4,18 +4,18 @@ tidalshell only orchestrates here. The geometry is the kernel's: each beam
 element's section at its middle gives the chord, the mid-chord point and the
 chord direction (the kernel's ``blade.chord_point``, through ``geometry.blade``), in the blade
 frame B (``X`` flapwise towards the suction side, ``Y`` edgewise towards the
-trailing edge). The added mass and where it acts are 1d-fem's: the Newman /
-Theodorsen flat plate ``rho pi (c/2)**2`` per length on the heave of the
-mid-chord point, normal to the chord, so a plate off the beam axis couples
-heave and torsion, plus the plate's rotary added inertia ``rho pi (c/2)**4 / 8``
-about its mid-chord on the section's pitch (1d-fem's ``rotary_inertia``). This
-is a potential-flow model, not a measured frequency in water. The fluid
-density is the run's density, with its source.
+trailing edge). The coefficients are bem's: the flat plate's added mass
+``rho pi (c/2)**2`` per length and its pitch added inertia ``rho pi (c/2)**4 / 8``
+about the mid-chord. The matrices are 1d-fem's, which puts them on the heave of
+the mid-chord point, normal to the chord, so a plate off the beam axis couples
+heave and torsion, and on the section's pitch. This is a potential-flow model,
+not a measured frequency in water. The fluid density is the run's density, with
+its source.
 
 Buoyancy (``Buoyancy``) is the other half of the blade in water. The kernel's
 ``oml_area`` gives each element's displaced area and its centroid in B (a
-sealed blade); 1d-fem's ``hydrostatic`` prestress puts the section's weight and
-the buoyancy ``rho g A`` on the beam in the gravity field of the parked blade,
+sealed blade), bem the buoyancy ``rho g A`` per length; 1d-fem's ``hydrostatic``
+prestress puts it and the section's weight on the beam in the gravity field of the parked blade,
 and solves the modes about that static state. Neither changes the mass.
 
 The beam runs along the span through the origin of the kernel's section plane
@@ -30,6 +30,14 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+
+from ..loads.water import (
+    ADDED_INERTIA_FORMULA,
+    ADDED_MASS_FORMULA,
+    buoyancy_per_length,
+    plate_added_inertia_per_length,
+    plate_added_mass_per_length,
+)
 
 #: 1d-fem's label of the plate model this module feeds.
 STRIP_HEAVE = "strip_heave"
@@ -50,7 +58,7 @@ class StripHeavePlates:
     midchord: np.ndarray
     chord_direction: np.ndarray
     density_source: str = ""
-    #: The plate's pitch added inertia about its mid-chord (1d-fem ``rotary_inertia``).
+    #: The plate's pitch added inertia about its mid-chord is included.
     rotary_inertia: bool = True
 
     def __post_init__(self) -> None:
@@ -65,33 +73,34 @@ class StripHeavePlates:
     def n_elements(self) -> int:
         return int(np.asarray(self.z).shape[0])
 
+    def mass_per_length(self) -> np.ndarray:
+        """bem's plate added mass of each element (kg/m)."""
+        return np.asarray(plate_added_mass_per_length(self.rho_fluid, self.chord), dtype=float)
+
+    def inertia_per_length(self) -> np.ndarray:
+        """bem's plate pitch added inertia of each element (kg m**2/m); zero when it is left out."""
+        if not self.rotary_inertia:
+            return np.zeros(self.n_elements)
+        return np.asarray(plate_added_inertia_per_length(self.rho_fluid, self.chord), dtype=float)
+
     def settings(self) -> dict[str, Any]:
         """1d-fem's ``added_mass`` settings, per element."""
         return {
             "model": STRIP_HEAVE,
-            "rho_fluid": float(self.rho_fluid),
-            "chord": np.asarray(self.chord, dtype=float),
+            "mass_per_length": self.mass_per_length(),
+            "inertia_per_length": self.inertia_per_length(),
             "midchord": np.asarray(self.midchord, dtype=float),
             "chord_direction": np.asarray(self.chord_direction, dtype=float),
-            "rotary_inertia": bool(self.rotary_inertia),
         }
 
     def record(self) -> dict[str, Any]:
         """What the run stores: the model, its density and the added-mass axis in B."""
-        from onedfem.pre_processing.element_library.added_mass import (
-            STRIP_HEAVE_FORMULA,
-            STRIP_PITCH_FORMULA,
-            strip_heave_added_mass_per_length,
-            strip_pitch_added_inertia_per_length,
-        )
-
-        pitch = ([float(strip_pitch_added_inertia_per_length(self.rho_fluid, c))
-                  for c in self.chord] if self.rotary_inertia else None)
+        pitch = self.inertia_per_length().tolist() if self.rotary_inertia else None
         return {
             "model": STRIP_HEAVE,
-            "formula": STRIP_HEAVE_FORMULA,
+            "formula": ADDED_MASS_FORMULA,
             "rotary_inertia": bool(self.rotary_inertia),
-            "rotary_formula": STRIP_PITCH_FORMULA if self.rotary_inertia else None,
+            "rotary_formula": ADDED_INERTIA_FORMULA if self.rotary_inertia else None,
             "rotary_added_inertia_kg_m2_per_m": pitch,
             "rho_fluid_kg_m3": float(self.rho_fluid),
             "density_source": self.density_source,
@@ -100,8 +109,7 @@ class StripHeavePlates:
             "z_m": [float(v) for v in self.z],
             "chord_m": [float(v) for v in self.chord],
             "added_mass_axis_m": np.asarray(self.midchord, dtype=float).round(9).tolist(),
-            "added_mass_per_length_kg_m": [
-                float(strip_heave_added_mass_per_length(self.rho_fluid, c)) for c in self.chord],
+            "added_mass_per_length_kg_m": self.mass_per_length().tolist(),
             "note": "labelled potential-flow model; not a measured frequency in water",
         }
 
@@ -179,19 +187,22 @@ class Buoyancy:
         g = np.asarray(self.gravity_b, dtype=float)
         return float(g[2]), float(g[1]), float(g[0])
 
+    def buoyancy_per_length(self) -> np.ndarray:
+        """bem's buoyancy of each element (N/m), against gravity."""
+        g = float(np.linalg.norm(self.gravity_b))
+        return np.asarray(buoyancy_per_length(self.rho_fluid, self.area, g), dtype=float)
+
     def settings(self) -> dict[str, Any]:
         """1d-fem's ``hydrostatic`` settings, per element."""
         return {
             "gravity": self.gravity_beam(),
             "weight": bool(self.weight),
-            "rho_fluid": float(self.rho_fluid),
-            "area": np.asarray(self.area, dtype=float),
+            "buoyancy_per_length": self.buoyancy_per_length(),
             "centre": np.asarray(self.centre, dtype=float),
         }
 
     def record(self) -> dict[str, Any]:
         """What the run stores: the loads, their density and the buoyancy axis in B."""
-        g = float(np.linalg.norm(self.gravity_b))
         return {
             "model": "weight and buoyancy prestress (1d-fem hydrostatic)",
             "formula": "buoyancy per length = rho_fluid * g * A_oml, at the OML centroid",
@@ -205,7 +216,7 @@ class Buoyancy:
             "z_m": [float(v) for v in self.z],
             "area_m2": [float(v) for v in self.area],
             "buoyancy_axis_m": np.asarray(self.centre, dtype=float).round(9).tolist(),
-            "buoyancy_per_length_n_m": [float(self.rho_fluid * g * a) for a in self.area],
+            "buoyancy_per_length_n_m": self.buoyancy_per_length().tolist(),
             "note": "dead loads at the undeformed section; they change the stiffness, not the mass",
         }
 
