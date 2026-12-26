@@ -67,8 +67,9 @@ A change to either is made in its home and copied here.
 ### How a run flows through the tools
 
 tidalshell feeds the tools and compares what comes back; every number in between comes
-from a tool. This is the laminate tool chain the suite is moving to: plybook's laminates
-do not yet reach shell-fem, the section model or the solver decks (see
+from a tool. This is the laminate tool chain the suite is moving to. A windIO blade's
+plies and angles come from plybook in tidalshell's decks (#63) and in the whole-blade
+benchmark (#75); a parametric blade still uses tidalshell's own stacks (see
 [status](status.md)).
 
 ![tidalshell feeds the tools and compares; every number in between comes from a tool](figures/toolchain.svg)
@@ -87,21 +88,21 @@ consumer's stop-gap is listed under the known overlaps below.
 
 | Hand-off | From | To | What crosses, and in what form | State |
 |---|---|---|---|---|
-| Solid mesh | implicit-geometry-kernel | anisotropic-section-model (1d-fem through it), shell-fem | the section-plane mesh of a section (quadrilaterals, linear and quadratic, triangles only where a region degenerates) and the layered blade solid (hexahedra, wedges where a region degenerates), conforming, no ties; per element its region, partition, sub-partition, layer key and stack position and the wall and fibre reference frames; per node its parameters (run, `a`, `n`, station), layer-thickness velocities and span rates. No material or ply angle (kernel decision 0049, BG-106) | planned (implicit-geometry-kernel #357) |
+| Solid mesh | implicit-geometry-kernel | anisotropic-section-model (1d-fem through it), shell-fem | the section-plane mesh of a section (quadrilaterals, linear and quadratic, triangles only where a region degenerates) and the layered blade solid (hexahedra, wedges where a region degenerates), conforming, no ties; per element its region, partition, sub-partition, layer key and stack position and the wall and fibre reference frames; per node its parameters (run, `a`, `n`, station), layer-thickness velocities and span rates. No material or ply angle (kernel decision 0049, BG-106) | section-plane mesh `mesh.section_solid_mesh` released (kernel 0.9.15) and read by the section model (`SectionMesh.from_kernel`, ASM #364, on ASM main); 1d-fem's blade solid sections still use ASM's own mesher (1d-fem #263). Layered blade solid `mesh.layered_solid_mesh` released (kernel 0.9.15); more topology events to do (implicit-geometry-kernel #357) and shell-fem does not read it yet |
 | Ply extents | plybook | implicit-geometry-kernel | layer keys, span and arc windows, thickness, stack position and drop schedule of every ply | built |
-| Angle rule | plybook | implicit-geometry-kernel | a rule type on the kernel's `LayerExtent`: a constant, a law of span, fixed to a reference direction on the surface, or a geodesic tow. The kernel evaluates the direction and has no default angle | the kernel's side built on kernel main: `BladeField.reference_frame` and `fibre_direction(run, t, z, angle)` with the angle required (#305, decision 0046, Proposed); the rule type on `LayerExtent` planned (plybook P9, after the kernel's W7 angle fields) |
-| Layer report | implicit-geometry-kernel | plybook | each layer as an interval `[n0, n1]` through the wall, keyed by plybook's layer key, inside first (kernel decision 0036): per shell element (`mesh.layer_intervals`), per wall segment (the section jet's `layer_assignment`, `CutLayerAssignment.intervals`; `cut_layer_assignment` was deprecated in kernel 0.9.13 and removed in 0.9.14) and per point along a wall (`blade.point_layers`); with the fibre direction evaluated from the angle rule | keys, thicknesses and intervals per element, segment and point built on kernel main (#287, #291; next kernel release); the fibre direction at a point for a given angle built (`BladeField.fibre_direction`, #305); evaluated from plybook's angle rule after W7 and P9 |
-| Drop stations | implicit-geometry-kernel | plybook, anisotropic-section-model, 1d-fem | the exact span positions where a plybook layer extent starts or ends (`drop_stations`), with the layer keys that drop there (`drop_stations(..., keys=True)` gives each as a `DropStation`) | built (keys on kernel main, #297; next kernel release) |
-| Topology events | implicit-geometry-kernel | anisotropic-section-model, plybook | the runs, faces and branches of the shell graph as a step function of span; each event (a web, cap, bay, rib, stringer or tip closure appearing or going) at its span position (kernel decision 0039). Events carry no ply keys: ply drops are the drop stations | built (positions on kernel main, `blade.topology_events`, #297; next kernel release); the blade field brackets each event and never interpolates across one (#302) |
-| Laminate | plybook | shell-fem, anisotropic-section-model, 1d-fem | a laminate-constitutive-model `Laminate`, through the laminate map or callback each tool already accepts; none of them imports plybook | callbacks built in shell-fem and ASM, not yet used in tidalshell's runs; 1d-fem blade jobs still use their own region rule |
+| Angle rule | plybook | implicit-geometry-kernel | a rule type on the kernel's `LayerExtent(fibre=)`: fixed to a reference direction on the surface (`AlongDirection`) or a geodesic tow (`GeodesicFrom`). The kernel evaluates it and reports one angle per layer of every element (`ShellMesh.layer_angles`, kernel decision 0051); it has no default angle. A constant angle or a law of span stays in the book (`PlyDefinition.angle`) and is bound there | built: kernel 0.9.16 (#289), plybook main (`PlyDefinition(fibre=)`, #62; `PlyBook.laminate(..., angles=)`, #61; next plybook release), shell-fem main (#162). Angles per segment of a section cut are still to do in the kernel |
+| Layer report | implicit-geometry-kernel | plybook | each layer as an interval `[n0, n1]` through the wall, keyed by plybook's layer key, inside first (kernel decision 0036): per shell element (`mesh.layer_intervals`), per wall segment (the section jet's `layer_assignment`, `CutLayerAssignment.intervals`; `cut_layer_assignment` was deprecated in kernel 0.9.13 and removed in 0.9.14) and per point along a wall (`blade.point_layers`); with the fibre direction evaluated from the angle rule | built (kernel 0.9.12): keys, thicknesses and intervals per element, segment and point (#287, #291), the fibre direction at a point for a given angle (`BladeField.fibre_direction`, #305); the angle per element from plybook's rule (`layer_angles`, kernel 0.9.16) |
+| Drop stations | implicit-geometry-kernel | plybook, anisotropic-section-model, 1d-fem | the exact span positions where a plybook layer extent starts or ends (`drop_stations`), with the layer keys that drop there (`drop_stations(..., keys=True)` gives each as a `DropStation`) | built (keys since kernel 0.9.12, #297) |
+| Topology events | implicit-geometry-kernel | anisotropic-section-model, plybook | the runs, faces and branches of the shell graph as a step function of span; each event (a web, cap, bay, rib, stringer or tip closure appearing or going) at its span position (kernel decision 0039). Events carry no ply keys: ply drops are the drop stations | built (positions in `blade.topology_events`, #297, kernel 0.9.12); the blade field brackets each event and never interpolates across one (#302) |
+| Laminate | plybook | shell-fem, anisotropic-section-model, 1d-fem | a laminate-constitutive-model `Laminate`, through the laminate map or callback each tool already accepts; none of them imports plybook | callbacks built in shell-fem, ASM and 1d-fem's blade jobs (`laminate_for`), and used by tidalshell's whole-blade benchmark (#75); not yet in its other runs. 1d-fem jobs without the callback use their own region rule |
 | Material, free strain | laminate-constitutive-model | plybook, anisotropic-section-model, shell-fem, 1d-fem | ply stiffness (orthotropic today, general anisotropic planned), its rotation, expansion coefficients and free strains, strength criteria | built; eigenstrains and through-thickness temperature and moisture profiles built (`PlyProfile`, `ThroughThicknessProfile`, laminate-constitutive-model 0.10.0, integrated over the section by ASM #249); general anisotropic material planned |
-| Section jet | implicit-geometry-kernel | anisotropic-section-model | the section as a probe of the one blade field, `probe(s, plane)` with the plane normal to the axis or of constant `z` (kernel decision 0041), read by duck typing through its versioned protocol: placement (axis point, frame `d1, d2, d3` in B with the measured twist, Darboux vector `k` per metre of arc, `ds/dz`), wall mid-lines `xi(a)` with the arc coordinate `a` in metres (decision 0037), tangents, curvature and junctions, each point's layer intervals with their keys, the regions that tile the whole section and carry layer keys, never laminates (decision 0042), rates (`v_n` of each wall point and partition end velocities in the moving frame, rates of the layer intervals), topology context and provenance | built on kernel main (next kernel release, jet protocol 0.5): the field and `probe(field, s, plane)` on the `"z"` and `"normal"` planes with runs, cells, layer assignment and point layers, topology context, `rates()` (total, normal, tangential and shape rates per metre of axis arc) and point records with the through-thickness metric (#300, #302, plan CR7 to CR10b). ASM reads it with `ThinWalledSection.from_section_jet` (ASM #243). Regions that tile the whole section: SG-044 fixed (kernel #306), SG-045 open (decision 0042) |
+| Section jet | implicit-geometry-kernel | anisotropic-section-model | the section as a probe of the one blade field, `probe(s, plane)` with the plane normal to the axis or of constant `z` (kernel decision 0041), read by duck typing through its versioned protocol: placement (axis point, frame `d1, d2, d3` in B with the measured twist, Darboux vector `k` per metre of arc, `ds/dz`), wall mid-lines `xi(a)` with the arc coordinate `a` in metres (decision 0037), tangents, curvature and junctions, each point's layer intervals with their keys, the regions that tile the whole section and carry layer keys, never laminates (decision 0042), rates (`v_n` of each wall point and partition end velocities in the moving frame, rates of the layer intervals), topology context and provenance | built (kernel 0.9.12, jet protocol 0.5): the field and `probe(field, s, plane)` on the `"z"` and `"normal"` planes with runs, cells, layer assignment and point layers, topology context, `rates()` (total, normal, tangential and shape rates per metre of axis arc) and point records with the through-thickness metric (#300, #302, plan CR7 to CR10b). ASM reads it with `ThinWalledSection.from_section_jet` (ASM #243). Regions that tile the whole section (decision 0042): SG-044 (kernel #306) and SG-045 (kernel #286) fixed |
 | Reference axis | implicit-geometry-kernel | 1d-fem | station positions in `s` (decision 0044), the pitch-axis line, its frame and Darboux rates (prebend, presweep, measured pretwist; decision 0035), and at a section the section jet's placement (frame, `k`, `ds/dz`) | built; 1d-fem's blade job reads the section jet: stations equal in `s`, pretwist and initial curvature from the jet's Darboux vector, sections on the field on either plane (1d-fem #245) and the taper from the jet's rates, each wall's normal rate with junctions from both walls' normals, no two-jet difference (1d-fem #247) |
 | Section | anisotropic-section-model | 1d-fem | the versioned `SECTION_API` contract: D, M, centres, mode basis, load offsets, thermal and hygral section forces, stress and strength influence, layup derivatives | built, grows by contract minors |
 | Station inputs | 1d-fem | anisotropic-section-model | numbers at one station: twist, curvature and taper rates, a temperature and moisture field over the section | built |
 | Design variables | plybook | 1d-fem | named ply-group parameters (count, start and end, drop spacing, angle) and the layup parameters each one moves (thickness or angle of a layer key) | planned |
-| Design derivatives | implicit-geometry-kernel | 1d-fem, anisotropic-section-model, tidalshell | `dX/dp` of the blade field for a named blade parameter (`BladeField.derivative`): points of runs, mesh nodes and a section jet's points and thin-wall integrals, with the topology frozen; a step that changes the topology is refused (decision 0045, Proposed) | built on kernel main (#305); no consumer reads it yet |
-| Shell mesh | implicit-geometry-kernel | shell-fem | linear and quadratic shell meshes with their curvature, each node's parameters (host and arc position, `node_host` and `node_arc`; decision 0038), and sections of the mesh, `probe(mesh, s, plane)`, which return the same section jet with each crossed element's id, weights and point record (decision 0041) | built: node parameters (#296), `mesh.probe(mesh, z)` or any plane, exactly the station's nodes at a station, and `mesh.node_records()` with the through-thickness metric (#302); shell-fem reads blade sections with the mesh probe and places stacks on `mesh.layer_intervals` (shell-fem #119). Kernel main; reaches shell-fem's runs with the next kernel release and pin |
+| Design derivatives | implicit-geometry-kernel | 1d-fem, anisotropic-section-model, tidalshell | `dX/dp` of the blade field for a named blade parameter (`BladeField.derivative`): points of runs, mesh nodes and a section jet's points and thin-wall integrals, with the topology frozen; a step that changes the topology is refused (decision 0045) | built (kernel 0.9.12, #305); no consumer reads it yet |
+| Shell mesh | implicit-geometry-kernel | shell-fem | linear and quadratic shell meshes with their curvature, each node's parameters (host and arc position, `node_host` and `node_arc`; decision 0038), and sections of the mesh, `probe(mesh, s, plane)`, which return the same section jet with each crossed element's id, weights and point record (decision 0041) | built: node parameters (#296), `mesh.probe(mesh, z)` or any plane, exactly the station's nodes at a station, and `mesh.node_records()` with the through-thickness metric (#302); shell-fem reads blade sections with the mesh probe and places stacks on `mesh.layer_intervals` (shell-fem #119). Released in kernel 0.9.12, which shell-fem's pin has passed |
 | Reference results | shell-fem | anisotropic-section-model, 1d-fem (in their tests and examples) | verification cases to compare with; never an input to another tool's `src/` | built, more planned |
 
 ## The hard boundaries
@@ -176,8 +177,8 @@ The fix is generic and never names the consumer that found the gap.
     axis's arc length `s`; `z` is an input format. On a bent axis, E's `e1` is the axis
     tangent `d3` projected onto the element (not `+Z`), and ribs and the tip closure
     are placed at `s` with an explicit plane rule.
-- Two further kernel decisions, proposed 2026-12-12 and implemented on the owner's
-  acceptance of the plan (the owner settles them):
+- Three further kernel decisions (0045 and 0046 accepted on 2026-12-15, 0051 decided by
+  the owner on 2026-12-18):
   - **Design derivatives** (0045): `dX/dp` of any geometric output for a named blade
     parameter is the field's own, `BladeField.derivative`, with the topology frozen; no
     consumer rebuilds and differences blades.
@@ -185,6 +186,9 @@ The fix is generic and never names the consumer that found the gap.
     projected onto the surface (`BladeField.reference_frame`, the same `e1` as E), not a
     parallel transport; `fibre_direction` takes the angle as a required argument, so
     the kernel still holds no default angle.
+  - **Fibre rules** (0051): a rule plybook hands over with an extent (a fixed direction,
+    a geodesic tow) is evaluated by the kernel into one angle per layer and element. A
+    layer with no rule reports none, and the kernel never chooses an angle.
 - The kernel holds no materials, ply definitions or angle rules, stiffness, loads, solvers or solver decks. Data a
   consumer applies to geometry, such as a spar cap's offset from the skin mid-surface, is
   produced by the kernel as geometry and applied downstream (PCOMP `Z0` in tidalshell).
@@ -211,12 +215,14 @@ The ply book of a blade: which plies exist, their material cards, thicknesses an
 angles (about e1 of the kernel's E), their stacking order, and the design rules for where
 they start and stop (drop schedules, stagger, ramp ratio, plies per step). plybook turns
 ply groups and drop rules into named ply extents for the kernel to place, builds plies
-from the material and fibre-orientation half of a windIO layer table it is handed (the
-kernel places the arc and thickness half under the same layer names), and turns the layer keys the kernel reports
+from the material, fibre orientation and thickness of a windIO layer table it is handed
+(the kernel places the arc bands under the same layer names), and turns the layer keys the kernel reports
 into laminate-constitutive-model laminates, as the laminate maps and callbacks shell-fem,
 anisotropic-section-model and 1d-fem already accept. It never places a band on a section
 (kernel), computes a stiffness (laminate-constitutive-model) or writes a solver card
-(tidalshell). plybook never reads a database: the orchestrator loads a blade's layer
+(tidalshell). Every layer thickness the kernel places comes from plybook, as whole plies
+(plybook decision 0005, owner 2026-12-12); tidalshell's windIO blades do not use that
+path yet (see the known overlaps). plybook never reads a database: the orchestrator loads a blade's layer
 table from the blade catalogue and material cards from that catalogue (design plies) or
 the materials data (fitted cards), and populates plybook with that data or data derived
 from it. Which ply book and which material source a run uses is tidalshell's run
@@ -275,7 +281,7 @@ this table is the line with each neighbour, and where they disagree this table w
 | plybook | The laminate of each wall or element, as the laminates map keyed by the kernel's layer, wall or element keys; ply angles about e1 of the kernel's E | nothing (layup derivatives, per ply angle and thickness, go to 1d-fem and tidalshell) | builds, chooses or edits a layup, applies a drop or stagger rule, or guesses a wall's laminate from its name; it does not import plybook |
 | shell-fem | nothing in `src/` (shell-fem in tests and examples only, as a reference) | nothing (shell-fem never imports ASM) | builds a shell or solid model of the blade surface, or takes shell-extracted beam properties as an input to 1d-fem. ASM's wall elements, straight or curved, lie along the section contour in the section plane; they are not shell elements |
 | 1d-fem | the local rates and section loads of one station, passed in as numbers: twist and curvature rates, taper rates, a temperature and moisture field over the section | the section under the versioned `SECTION_API` contract: D, M, centres, constants, second-order (Wagner), GBT geometric and Brazier terms, thermal and hygral section forces, stress and strength influence, layup derivatives | holds a span coordinate, a neighbouring station, a beam element, shape functions, assembly, a solve, a buckling half-wavelength or signature curve, or a load case. The three reference beams (`TimoshenkoBeam`, `RestrainedTorsionBeam`, `GeneralizedBeam`) are the one exception: frozen, prismatic, for checking a section in tests and examples (ASM decision 0002) |
-| tidalshell | parsed data and run inputs (the tool's `src/` reads no database) | section results; the BECAS adapter `external.becas` and its recorded numbers, which tidalshell imports (G-0024) | runs studies of reference or private blades against other section codes (tidalshell's global V&V) |
+| tidalshell | parsed data and run inputs (the tool's `src/` reads no database) | section results; the adapters to the section codes (`external`: BECAS, PreComp, ANBA4, OpenSG, VABS) and their recorded numbers, which tidalshell imports (G-0024) | runs studies of reference or private blades against other section codes (tidalshell's global V&V) |
 
 **Thermal and hygral loads** split three ways: laminate-constitutive-model gives each ply's
 free strain for a temperature and moisture state; ASM integrates the restrained free
@@ -286,8 +292,15 @@ the reference for both.
 
 **Initial twist, curvature and taper** enter ASM only as local rates at the station, in
 B, from the kernel's beam-axis frame and geometric derivatives, handed in by 1d-fem or
-tidalshell. ASM never derives a rate from two cuts. The frame's turning along the span
-stays 1d-fem's.
+tidalshell. ASM never derives a rate from two cuts, with the one exception below. The
+frame's turning along the span stays 1d-fem's.
+
+**Section distortion** is the one exception to "no second station" (owner, 2026-12-26).
+Where a section changes shape along the beam, its GBT distortional modes change with it,
+and geometric rates alone do not give the modes' own rates. ASM may therefore compare the
+section with the same section at neighbouring stations, for this purpose only
+(`gbt_neighbours` and `gbt_step`, contract 3.21, ASM #398). 1d-fem chooses the stations and
+the step and hands the sections over; ASM still holds no span coordinate, element or solve.
 
 ### Beam: 1d-fem
 
@@ -320,6 +333,15 @@ kernel's aerofoil so the pressures match the meshed shape. Mapping that Cp onto 
 shell's skin elements, the residual traction that keeps the totals equal to BEM, and the
 PLOAD4 cards are tidalshell's, because they need the mesh and the solver deck (owner
 2026-12-03).
+
+bem also owns the loads a blade takes from the water around it, because they follow from
+the outer shape and the fluid with no mesh (owner, 2026-12-26). Per station, and with
+fluid density, depth and vapour pressure as inputs, these are the added mass of the
+section (heave and pitch), the buoyancy per length and the cavitation margin. The kernel
+gives the geometry they need (`chord_point`, `oml_area`); 1d-fem and shell-fem put the
+coefficients they are handed on their elements and solve; tidalshell keeps the site
+(currents, waves, depth) and the blade's position in it. This names the owner; the
+formulas have not moved yet (see [the water loads](#known-overlaps-in-the-water-loads)).
 
 rotor-dynamics assembles a rotor from blade modal models, hub, shaft and load series. It
 never computes blade modes or sections: centrifugal stiffening and the blade eigenproblem
@@ -423,6 +445,8 @@ Some subjects touch three or four tools. Each part of them has one owner:
 | A ply drop | plybook: the drop schedule and its rules. Kernel: where it lies, and the drop station that reports it at its exact span position with the ply's key (topology events carry no ply keys). Section model: the section on each side and its end effects at one station |
 | Twist, curvature and taper | Kernel: one measured twist and the frame's Darboux rates (decision 0035), taper rates at fixed `t`, analytic, in B. Section model: the twisted, curved or tapered section at one station. 1d-fem: the turning of the frame between stations |
 | Thermal and hygral loads | laminate-constitutive-model: each ply's free strain for a given state. Section model: the section forces and residual ply stresses for a field on the section. 1d-fem: the field along the span and the beam loads. shell-fem: the reference. The field itself is an input |
+| A wall junction (a web on a cap, a corner, a closure) | One rule for every junction (owner, 2026-12-25): the geometry stays on the mid-surfaces, and each wall's stiffness and mass count only the material really there. Kernel: where walls meet, and the overlaps and offsets that follow from the layer intervals. Section model: the rule itself for beam sections (`junctions="faces"`, ASM #388; an option, not yet the default) and the joint's flexibility. shell-fem: the same rule on its own elements, checked against solids; it does not take the section model's numbers. plybook: the laminates only. 1d-fem: passes the choice through |
+| Water loads | bem: added mass, buoyancy and cavitation margin per station. Kernel: chord points and displaced area. 1d-fem and shell-fem: the matrices and load vectors from the coefficients handed to them. tidalshell: density, depth, currents, waves and the blade's position |
 | Strength | laminate-constitutive-model: the criteria and exposures at a point. Section model: ply stresses and exposures at one station. 1d-fem: the envelope along the span. tidalshell: design load cases and their factors |
 | Layup derivatives | plybook: the design variables and what each one moves. Kernel: geometric derivatives `dX/dp` of the blade field (decision 0045). laminate-constitutive-model: derivatives of ply stiffness and free strain. Section model: derivatives of section quantities. 1d-fem: the chain through the span solve |
 
@@ -442,7 +466,7 @@ is in these frames. `[frames]` in `repos.toml` is the machine-readable list.
 | B | Blade: origin on the pitch axis, X flapwise towards the suction side, Y edgewise towards the trailing edge, Z from root to tip; right-handed; the section appears twisted | implicit-geometry-kernel |
 | S, S' | Station: B without the twist (chord-aligned); S' has its origin at the centroid | implicit-geometry-kernel |
 | C | Contour of a wall mid-line: e_s along the arc, e_n into the section on the skin, e_Z | implicit-geometry-kernel |
-| E | Laminate: e3 the shell mesh normal (out of the section on the skin, towards the trailing edge on webs, +Z on ribs and the tip), e1 the reference axis tangent `d3` projected onto the surface (+Z on a straight axis; the chordwise fallback on ribs and the tip, flagged), e2 = e3 x e1 (`mesh.shell.frames.reference_frames`, R8.22). Decision 0044: on a bent axis e1 follows `d3`, not `+Z`, so ply angles about e1 move on prebent or swept blades when that lands. The blade field's `reference_frame` gives the same frame off the mesh (decision 0046, Proposed) | implicit-geometry-kernel |
+| E | Laminate: e3 the shell mesh normal (out of the section on the skin, towards the trailing edge on webs, +Z on ribs and the tip), e1 the reference axis tangent `d3` projected onto the surface (+Z on a straight axis; the chordwise fallback on ribs and the tip, flagged), e2 = e3 x e1 (`mesh.shell.frames.reference_frames`, R8.22). Decision 0044: on a bent axis e1 follows `d3`, not `+Z`, so ply angles about e1 moved on prebent or swept blades (kernel 0.9.17, #438). The blade field's `reference_frame` gives the same frame off the mesh (decision 0046) | implicit-geometry-kernel |
 | M | Ply material: E turned by the ply angle about e3, counter-clockwise; 1 is the fibre. The kernel names no ply or fibre (decision 0001) | laminate-constitutive-model |
 | D | Axis section frame (beam axis; decision 0035): d1 along the chord towards the trailing edge, d2 = d3 x d1, d3 the reference-axis tangent; the rotation-minimising frame turned by the measured twist. `blade.reference_axis_frames` gives its rows and its Darboux vector (prebend, presweep, pretwist rates) in it (R1 item 12, R8.27) | implicit-geometry-kernel |
 | xyz | The kernel's Cartesian order: x towards the trailing edge, y towards the suction side, z root to tip. B in swapped order, a reflection of B; cuts and meshes are built in it (R1.11) | implicit-geometry-kernel |
@@ -491,7 +515,7 @@ Each is to be brought into line with the table above (owner, 2026-12-03):
 | anisotropic-section-model | Public results in B since 0.12.0 (section contract 3.0). Its engine frame is now called A (ASM #163); its twist and swapped-order maps stay its own constants in `axes.py`, because it may not import the kernel, and a test checks them against `implicit_geometry_kernel.frames` (ASM #165) |
 | 1d-fem | Blade interface (`interfaces/blade`) takes the section model's swapped order as its blade frame; job axes X = span |
 | bem | Blade frame labelled x towards the trailing edge, y towards the suction side; span coordinate called z although it is the radius r |
-| shell-fem | Blade layer (`load_library/blade_loads.py`, `blade_static_simulation.py`, section cuts) in the kernel's Cartesian order; rib and tip 0-degree axis falls back to the element's first edge instead of the kernel's E |
+| shell-fem | Blade layer (`load_library/blade_loads.py`, `blade_static_simulation.py`, section cuts) in the kernel's Cartesian order. The 0-degree axis of every element, ribs and tip included, is the kernel's E since shell-fem #185 |
 | tidalshell `src/mesh/axes.py` | Own material axes; the rib axis is the twisted chord, not the kernel's E |
 
 ## Known overlaps in tidalshell today
@@ -508,6 +532,7 @@ does not, the gap is filed in the tool first. Progress is kept in
 | `src/blade/airfoil.py` (own parametric aerofoil and planform) | implicit-geometry-kernel |
 | `src/geometry/stacks.py` (one plybook stack per wall kind on the parametric blade, `install_stacks`) | implicit-geometry-kernel (where each ply lies), once the parametric blade's plies are layer extents like a windIO blade's |
 | `src/mesh/shell.py` tags and `src/geometry/production.py` (`_side`, `_feature_id`) | implicit-geometry-kernel (element surface, partition, bay, side, root and tip node sets) |
+| `src/geometry/layers.py` (a windIO layer's thickness goes from the file straight to the kernel) | plybook (`whole_ply_extents`, plybook #55, on plybook main) |
 | `src/strength/recovery.py` (own ply strain and stress recovery from a shell solution) | shell-fem (recovery on its model), laminate-constitutive-model (ply stress from strain) |
 | `src/strength/factors.py` (GL2010 material factors in code) | the design standards database's partial safety factor tables, read at run time |
 
@@ -520,12 +545,13 @@ made in the owner and released, then the consumer drops its copy.
 
 | Where | What it does today | Belongs to | Fix |
 |---|---|---|---|
-| ASM `thin_walled/laminate.py` (`PlyMaterial`, `Ply`, `WallLaminate`) | Its own classical laminate theory: Q, ABD, offsets and the transverse shear stiffness `H` with its own shear correction | laminate-constitutive-model | Done (ASM #129, 0.17.0): the wall law and ply stiffness are LCM's; `WallLaminate` is the wall-axes adapter; `PlyMaterial` and `Ply` are deprecated, removed in 0.20.0 (ASM #169). Mindlin walls take `H` from LCM |
-| ASM `solid/material.py` (`SolidMaterial`, `material_axes`, `bond_matrix`) | Its own 3D orthotropic stiffness and its rotation to the section | laminate-constitutive-model (3D elasticity) | Done (ASM #137, 0.18.0): 3D constants from LCM's `ElasticProperties3D.from_ply_constants`, rotation from LCM's `ply_axes_3d` / `bond_matrix_3d`; `SolidMaterial` stays a thin adapter; `solid.bond_matrix` deprecated, removed in 0.20.0 (ASM #169) |
-| ASM `ply_failure.PlyStrength` | Its own strength type, converted to LCM's for every call | laminate-constitutive-model (`StrengthProperties3D`, `PuckParameters`) | Done (LCM #73 `MaterialStrength`, 0.7.0; ASM #131, #137, 0.18.0): per-material Tsai-Wu and Puck settings live in LCM (owner, 2026-12-09); `PlyStrength` is a deprecated alias, removed in 0.20.0 (ASM #169); Puck's `R_TT` from LCM (ASM #177); 1d-fem moved (#166) |
-| ASM `solid/from_geometry.py` (`section_mesh_from_cut`) | Places plies in metres on a kernel cut: skin stacked inward from the outer mould line, caps stacked inside the skin, web feet moved to the cap's far face, trailing-edge fill | implicit-geometry-kernel (kernel BG-106 and gap G35, the solid mesh of decision 0049; G30 for ply placement) | The kernel meshes the section's solid material (owner, 2026-12-15, superseding the owner's 2026-12-05 line that ASM meshes the kernel's regions into its own elements). The kernel builds and releases the solid mesh; ASM adds an adapter from it to `SectionMesh`, deprecates `section_mesh_from_cut` and removes it one minor release later; 1d-fem's blade solid sections switch with it. ASM keeps `from_thin_walled`, `rectangle` and mapped patches as verification builders for idealised sections. Until then this stays listed in the kernel's gaps table |
-| ASM `thin_walled/taper.py` (`section_taper_from_geometry`) | Cuts the blade at two stations a distance apart and differences them for the taper rates | implicit-geometry-kernel (geometric derivatives along the span) | The kernel's section jet carries its rates on kernel main (`SectionJet.rates()`, #302; gap G33, implicit-geometry-kernel #244); ASM reads the jet (ASM #243); reading the taper from `rates()` with the kernel release, then deprecating the two-cut path, is still to do. Rates already enter ASM in B: `SolidSection(node_rates=)` (ASM #165); `section_taper` of two given sections stays as a check |
-| ASM `thin_walled/from_geometry.py` (`laminate_lookup`) | Falls back from a wall's label to its region, then its kind, to find a laminate | plybook (binding layer keys to laminates) | Done (ASM #163): exact labels, or a callable binder such as plybook's; the region and kind fallback is deprecated, removed in 0.20.0 |
+| ASM `thin_walled/laminate.py` (`PlyMaterial`, `Ply`, `WallLaminate`) | Its own classical laminate theory: Q, ABD, offsets and the transverse shear stiffness `H` with its own shear correction | laminate-constitutive-model | Done (ASM #129, 0.17.0): the wall law and ply stiffness are LCM's; `WallLaminate` is the wall-axes adapter; `PlyMaterial` and `Ply` are deprecated, removal now set for 0.22.0. Mindlin walls take `H` from LCM |
+| ASM `solid/material.py` (`SolidMaterial`, `material_axes`, `bond_matrix`) | Its own 3D orthotropic stiffness and its rotation to the section | laminate-constitutive-model (3D elasticity) | Done (ASM #137, 0.18.0): 3D constants from LCM's `ElasticProperties3D.from_ply_constants`, rotation from LCM's `ply_axes_3d` / `bond_matrix_3d`; `SolidMaterial` stays a thin adapter; `solid.bond_matrix` deprecated, removal now set for 0.22.0 |
+| ASM `ply_failure.PlyStrength` | Its own strength type, converted to LCM's for every call | laminate-constitutive-model (`StrengthProperties3D`, `PuckParameters`) | Done (LCM #73 `MaterialStrength`, 0.7.0; ASM #131, #137, 0.18.0): per-material Tsai-Wu and Puck settings live in LCM (owner, 2026-12-09); `PlyStrength` is a deprecated alias, removal now set for 0.22.0; Puck's `R_TT` from LCM (ASM #177); 1d-fem moved (#166) |
+| ASM `solid/from_geometry.py` (`section_mesh_from_cut`) | Places plies in metres on a kernel cut: skin stacked inward from the outer mould line, caps stacked inside the skin, web feet moved to the cap's far face, trailing-edge fill | implicit-geometry-kernel (kernel BG-106 and gap G35, the solid mesh of decision 0049; G30 for ply placement) | The kernel meshes the section's solid material (owner, 2026-12-15, superseding the owner's 2026-12-05 line that ASM meshes the kernel's regions into its own elements). The kernel builds and releases the solid mesh; ASM adds an adapter from it to `SectionMesh`, deprecates `section_mesh_from_cut` and removes it one minor release later; 1d-fem's blade solid sections switch with it. ASM keeps `from_thin_walled`, `rectangle` and mapped patches as verification builders for idealised sections. State: the kernel's mesh is released (0.9.15), the adapter is on ASM main (#364, #367) and the deprecation is in review (ASM #375); 1d-fem has not switched (1d-fem #263) |
+| ASM `thin_walled/taper.py` (`section_taper_from_geometry`) | Cuts the blade at two stations a distance apart and differences them for the taper rates | implicit-geometry-kernel (geometric derivatives along the span) | The kernel's section jet carries its rates (`SectionJet.rates()`, #302, kernel 0.9.12; gap G33, implicit-geometry-kernel #244); ASM reads the jet (ASM #243), and 1d-fem's blade job feeds the taper from `rates()` (1d-fem #247). `section_taper_from_geometry` still cuts twice for any other caller; deprecating it is still to do. Rates already enter ASM in B: `SolidSection(node_rates=)` (ASM #165); `section_taper` of two given sections stays as a check |
+| ASM `thin_walled/matched_walls.py` (`matched_sections`) | Pairs the points and walls of neighbouring blade cuts (by web, corner, layer edge and arc) so that the section distortion can compare them | implicit-geometry-kernel (which material point of one cut is which of the next is geometry along the span) | The kernel gives neighbouring cuts of a blade on the same walls; 1d-fem's blade job uses them; ASM deprecates `matched_sections`. Waits on the kernel (implicit-geometry-kernel #548) |
+| ASM `thin_walled/from_geometry.py` (`laminate_lookup`) | Falls back from a wall's label to its region, then its kind, to find a laminate | plybook (binding layer keys to laminates) | Done (ASM #163): exact labels, or a callable binder such as plybook's; the region and kind fallback is deprecated, removal now set for 0.22.0 |
 | ASM docs, "engine frame E" | Names ASM's internal frame E, the letter of the kernel's laminate frame E | the kernel's frame names | Done (ASM #163): the manual calls it engine frame A |
 | ASM, ply angles | Wall axes (x, s, n) with n = x cross s; the map from plybook's angle about e1 of the kernel's E to ASM's `theta` and stacking direction is not written down | implicit-geometry-kernel (E), plybook (angles) | Done (ASM #165): `axes.ply_angle_from_laminate_frame`, tested against the kernel's `reference_frames` on a blade mesh |
 | ASM `SCOPE.md` | "Section builders (2D meshes, geometry-kernel cuts)", "benchmarks against external results"; no plybook or tidalshell row in Out of scope | this document | Done (ASM #165) |
@@ -533,12 +559,12 @@ made in the owner and released, then the consumer drops its copy.
 
 ## Known overlaps between the kernel and plybook
 
-By the path in [Resolving an overlap](#resolving-an-overlap); each waits on a kernel
-release first.
+By the path in [Resolving an overlap](#resolving-an-overlap); "now" means the owner already
+has what the fix needs.
 
 | Where | What it does today | Belongs to | Fix | Waits on | State |
 |---|---|---|---|---|---|
-| plybook `PlyBook.laminate(keys, thicknesses, z, offset=)` (0.2.0) | Builds the laminate from the kernel's keys and thicknesses, with an `offset` the caller passes through (shell-fem passes the mesh eccentricity) | implicit-geometry-kernel (the layer intervals `[n0, n1]` and every offset derived from them, decision 0036) | plybook builds the laminate from the kernel's layer intervals and derives its offset from them; the free `offset` argument is deprecated; a check that the derived offset equals the kernel's eccentricity | the kernel's layer intervals (`mesh.layer_intervals`, `CutLayerAssignment.intervals`, `blade.point_layers`; on kernel main, #287 and #291) in a release | open |
+| plybook `PlyBook.laminate(keys, thicknesses, z, offset=)` (0.2.0) | Builds the laminate from the kernel's keys and thicknesses, with an `offset` the caller passes through (shell-fem passes the mesh eccentricity) | implicit-geometry-kernel (the layer intervals `[n0, n1]` and every offset derived from them, decision 0036) | plybook builds the laminate from the kernel's layer intervals and derives its offset from them; the free `offset` argument is deprecated; a check that the derived offset equals the kernel's eccentricity | the kernel's layer intervals (`mesh.layer_intervals`, `CutLayerAssignment.intervals`, `blade.point_layers`, #287 and #291), released in kernel 0.9.12: now | open |
 | implicit-geometry-kernel `blade.stations.PlyDrop` | A geometry-only thickness ramp in a chord-fraction and span window, with its own taper, outside the layer extents | plybook (drop rules: stagger, ramp ratio, plies per step, producing layer extents the kernel places) | the kernel deprecates `PlyDrop` in favour of plybook's drop rules handed in as `LayerExtent`s, then removes it; a consumer that used it moves to a ply book | a kernel deprecation release (filed in the kernel's plan) | open |
 
 ## Known overlaps at 1d-fem's boundaries
@@ -549,8 +575,20 @@ first; "now" means the owner already has it.
 
 | Where | What it does today | Belongs to | Fix | Waits on | State |
 |---|---|---|---|---|---|
-| 1d-fem `pre_processing/element_library/section_curvature.py` (`with_curvature`, `with_pretwist`) | A Winkler curvature and a pretwist correction of a section, used when a section is not solved again by the section model | anisotropic-section-model (the section on a curved, twisted beam) | Curved elements call the provider's `with_curvature` through `onedfem.sections.element_curvature` (1d-fem #239) and `section_curvature.with_curvature` is deprecated (removal in 1d-fem 0.9.0); the local integral stays only as the fallback for a provider older than contract 3.7, then goes; a test checks that no function in `src/` integrates over a section | ASM's `SectionAnalysis.with_curvature`, contract 3.7 (ASM #241, in review), in an ASM release and 1d-fem's pin | in progress |
+| 1d-fem `pre_processing/element_library/section_curvature.py` (`with_curvature`, `with_pretwist`) | A Winkler curvature and a pretwist correction of a section, used when a section is not solved again by the section model | anisotropic-section-model (the section on a curved, twisted beam) | Curved elements call the provider's `with_curvature` through `onedfem.sections.element_curvature` (1d-fem #239) and `section_curvature.with_curvature` is deprecated (removal in 1d-fem 0.9.0); the local integral stays only as the fallback for a provider older than contract 3.7, then goes; a test checks that no function in `src/` integrates over a section | now: `with_curvature` is in ASM's contract (ASM #241) and 1d-fem requires contract 3.21, so every provider that declares its contract has it; only the fallback's removal is left | in progress |
 | 1d-fem `RegionLaminates` (`region_laminate.txt`) on kernel blades | Decides a region's laminate from a label, region and kind rule | plybook (binding layer keys to laminates) | plybook ships a binding in the shape 1d-fem's blade jobs accept; kernel blades use it as the main path; the region rule stays, documented, for hand-written jobs | a plybook release with that binding | open |
+
+## Known overlaps in the water loads
+
+bem has owned these since 2026-12-26; nothing has moved yet. Each row follows
+[Resolving an overlap](#resolving-an-overlap), starting with the capability in bem.
+
+| Where | What it does today | Stays there | Goes to bem |
+|---|---|---|---|
+| 1d-fem `element_library/added_mass.py` | Strip-heave added mass and rotary added inertia of a flat plate, on beam elements | the element matrices, from coefficients per element | the coefficients from chord and density |
+| shell-fem `element_library/added_mass.py` | The same flat-plate formula, on shell elements | the element matrices, from a coefficient | the coefficient from chord and density |
+| 1d-fem `element_library/hydrostatic.py` | Weight and buoyancy of a beam as a static prestress | the prestress, from a load per length and its centre | the buoyancy per length from displaced area and density |
+| tidalshell `src/aero/pressure_map.py` | Cavitation margin from bem's chordwise Cp | mapping pressures onto the mesh | the margin per station |
 
 ## Adapter work still to do
 
@@ -559,7 +597,8 @@ tool whose local checks use it):
 
 | Where | To do |
 |---|---|
-| 1d-fem `validation/iea15mw_sections/make_precomp_reference.py` | builds PreComp inputs itself; import anisotropic-section-model's PreComp adapter once it exists |
+| 1d-fem `validation/iea15mw_sections/make_precomp_reference.py` | builds PreComp inputs itself; import anisotropic-section-model's PreComp adapter (`external.precomp`, ASM #140): now |
+| tidalshell `src/export/bdf.py`, `src/export/abaqus.py` | writers of whole-blade Nastran and Abaqus decks beside shell-fem's; move onto shell-fem's writers ([solver adapters](solver_adapters.md#where-each-adapter-lives)). The CalculiX one has moved (#85) |
 
 What stays in the tools: shell-fem's backends and its CalculiX cross-check examples,
 anisotropic-section-model's BECAS same-mesh benchmark (its own writer, reader and recorded
@@ -579,7 +618,8 @@ When work needs a capability on the other side of a line, the line does not bend
    before it starts, and the pull request that moves a line, or adds or changes a
    hand-off, updates this document and `repos.toml` in the same round.
 4. **Stations stay stations.** The section model takes everything as values at one
-   station; nothing gives it a span coordinate or a neighbouring station.
+   station; nothing gives it a span coordinate or a neighbouring station, except the
+   neighbouring sections of a GBT section that changes shape (owner, 2026-12-26).
 
 ### Resolving an overlap
 
@@ -615,7 +655,7 @@ Ask in order and stop at the first yes:
    geometry, its laminates and local rates? anisotropic-section-model.
 5. Is it along the span of a beam? 1d-fem.
 6. Does it need the full 3D shell or solid model? shell-fem.
-7. Is it aerodynamics of one blade from its outer shape? bem.
+7. Is it a fluid load on one blade, in air or water, from its outer shape? bem.
 8. Does it couple several blades through a hub and shaft? rotor-dynamics.
 9. Is it an input or a published result, not computed by the suite? A private
    database (blades, measured materials or design standards).

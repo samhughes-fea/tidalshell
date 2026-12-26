@@ -14,6 +14,7 @@ from tidalshell.composite.laminates import laminate_of
 from tidalshell.composite.materials import IsotropicMaterial, Ply
 from tidalshell.composite.properties import ElementProperties, MaterialCard, ShellProperty
 from tidalshell.core.features import FeatureTable
+from tidalshell.export.abaqus import AbaqusDeckWriter
 from tidalshell.export.ccx import CcxDeckWriter, CcxLoadCase
 from tidalshell.mesh.axes import MaterialAxisCalculator
 from tidalshell.solvers.runner import AbaqusResult, AbaqusRunner
@@ -47,7 +48,7 @@ def _strip_case(composite: bool) -> tuple[object, ElementProperties, object, Ccx
 
 def test_abaqus_dialect_deck(tmp_path: Path) -> None:
     m, props, axes, lc, _, _ = _strip_case(True)
-    text = CcxDeckWriter(buckling=4, dialect="abaqus").write(
+    text = AbaqusDeckWriter(buckling=4).write(
         tmp_path / "b.inp", m, props, axes, [lc], modal=False).read_text()  # type: ignore[arg-type]
     assert "*BUCKLE\n4,,16,300\n" in text  # number, (no max eigenvalue), vectors, iterations
     assert "*NODE OUTPUT\nU\n" in text and "*NODE FILE" not in text
@@ -55,11 +56,17 @@ def test_abaqus_dialect_deck(tmp_path: Path) -> None:
     lines = text.splitlines()
     starts = [i for i, ln in enumerate(lines) if ln.startswith("*ORIENTATION")]
     assert starts and all(lines[i + 2] == "3,0." for i in starts)
-    ccx = CcxDeckWriter(buckling=4).write(tmp_path / "c.inp", m, props, axes, [lc],  # type: ignore[arg-type]
-                                          modal=False).read_text()
-    assert "*BUCKLE\n4,0.01\n" in ccx and "*NODE FILE" in ccx
     with pytest.raises(ValueError):
         CcxDeckWriter(dialect="nastran")
+
+
+def test_the_abaqus_dialect_of_the_calculix_writer_is_deprecated(tmp_path: Path) -> None:
+    m, props, axes, lc, _, _ = _strip_case(True)
+    with pytest.warns(DeprecationWarning, match="AbaqusDeckWriter"):
+        writer = CcxDeckWriter(dialect="abaqus")
+    old = writer.write(tmp_path / "old.inp", m, props, axes, [lc])  # type: ignore[arg-type]
+    new = AbaqusDeckWriter().write(tmp_path / "new.inp", m, props, axes, [lc])  # type: ignore[arg-type]
+    assert old.read_text() == new.read_text()
 
 
 def test_abaqus_eigenvalue_tables(tmp_path: Path) -> None:
@@ -99,7 +106,7 @@ def test_abaqus_buckling_matches_euler(tmp_path: Path, composite: bool) -> None:
     """Clamped strip under tip compression: P_cr = (2k - 1)^2 pi^2 EI / (4 L^2), EI = b / d11
     for the [0/90/90/0] laminate (CLT, narrow strip): the Abaqus deck's ply orientations."""
     m, props, axes, lc, ei, p = _strip_case(composite)
-    deck = CcxDeckWriter(buckling=2, dialect="abaqus").write(
+    deck = AbaqusDeckWriter(buckling=2).write(
         tmp_path / "buckle.inp", m, props, axes, [lc], modal=False)  # type: ignore[arg-type]
     factors = RUNNER.run(deck, timeout=1800).raise_on_failure().buckling_factors()
     euler = [(2 * k - 1) ** 2 * np.pi**2 * ei / (4 * L**2) / p for k in (1, 2)]
@@ -111,8 +118,8 @@ def test_abaqus_buckling_matches_euler(tmp_path: Path, composite: bool) -> None:
 def test_abaqus_section_angles_match_explicit_ply_axes(tmp_path: Path) -> None:
     """A single 30-degree ply strip under an out-of-plane tip load bends and twists; the twist
     changes sign with the ply angle. The compact Abaqus deck (one orientation per element,
-    ply angles on the layer lines) must give the displacements of the explicit deck (an
-    orientation per ply, fibre axes given as vectors: no angle convention involved)."""
+    ply angles on the layer lines) must give the displacements of the explicit deck (fibre
+    axes given as vectors: no angle convention involved)."""
     m = strip(nz=20, nx=4)
     axes = MaterialAxisCalculator(None, FeatureTable()).compute(m)  # type: ignore[arg-type]
     n = m.n_elements
@@ -123,26 +130,24 @@ def test_abaqus_section_angles_match_explicit_ply_axes(tmp_path: Path) -> None:
     forces = np.zeros((tip.size, 3))
     forces[:, 1] = 1.0 / tip.size
     lc = CcxLoadCase("bend", nodal_forces=(tip, forces))
-    compact = CcxDeckWriter(dialect="abaqus").write(tmp_path / "compact.inp", m, props, axes,
+    compact = AbaqusDeckWriter().write(tmp_path / "compact.inp", m, props, axes,
                                                     [lc], modal=False)
-    # explicit: the CalculiX deck (an orientation per ply) with Abaqus's rotation line
-    lines = CcxDeckWriter().write(tmp_path / "x.inp", m, props, axes, [lc],
-                                  modal=False).read_text().splitlines()
-    out: list[str] = []
-    skip = 0
-    for i, ln in enumerate(lines):
-        if skip:
-            skip -= 1
-            continue
-        if ln.startswith(("*NODE PRINT", "*EL PRINT")):  # CalculiX tables
-            skip = 1
-            continue
-        if ln.startswith("*NODE FILE"):
-            out += ["*OUTPUT,FIELD", "*NODE OUTPUT"]
-            continue
-        out.append(ln)
-        if i > 0 and lines[i - 1].startswith("*ORIENTATION"):
-            out.append("3,0.")
+    # explicit: the fibre axes written as the orientation, and no angle on the layer line
+    c, sn = np.cos(np.pi / 6), np.sin(np.pi / 6)
+    out = compact.read_text().splitlines()
+    row = next(i for i, ln in enumerate(out) if ln.startswith("*DISTRIBUTION,")) + 1
+    turned = 0
+    while not out[row].startswith("*"):
+        label, *numbers = out[row].split(",")
+        a, b = np.array(numbers, float).reshape(2, 3)
+        axis = [*(c * a + sn * b), *(c * b - sn * a)]
+        out[row] = ",".join([label, *(f"{x:.15g}" for x in axis)])
+        turned += 1
+        row += 1
+    assert turned >= n
+    layer = next(i for i, ln in enumerate(out) if ln.startswith("*SHELL SECTION")) + 1
+    assert out[layer].endswith(",30")
+    out[layer] = out[layer].removesuffix("30") + "0"
     explicit = tmp_path / "explicit.inp"
     explicit.write_text("\n".join(out) + "\n")
     shapes = []

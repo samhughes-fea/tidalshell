@@ -215,7 +215,8 @@ def test_composite_layers_match_clt(tmp_path: Path) -> None:
     lc = CcxLoadCase("udl", element_pressure=(np.arange(n), np.full(n, q)))
     deck = CcxDeckWriter().write(tmp_path / "xply.inp", m, props, axes, [lc], modal=False,
                                  print_nodes=tip)
-    assert deck.read_text().count("*SHELL SECTION") == n
+    layers = deck.read_text().split("*SHELL SECTION")[1].split("*BOUNDARY")[0].splitlines()[1:]
+    assert [float(line.split(",")[0]) for line in layers] == pytest.approx([t, 2 * t, t])
     disp = RUNNER.run(deck).raise_on_failure().displacements()[0]
     delta = float(np.mean([disp[i + 1][1] for i in tip]))
     abd = integrate_abd(laminate_of(plies, {"ud": UD}))
@@ -268,3 +269,10 @@ def test_linear_buckling_matches_euler(tmp_path: Path, composite: bool) -> None:
     factors = RUNNER.run(deck).raise_on_failure().buckling_factors()
     euler = [(2 * k - 1) ** 2 * np.pi**2 * ei / (4 * L**2) / p for k in (1, 2)]
     assert factors == pytest.approx(euler, rel=0.02)
+
+
+def test_options_without_effect_warn(tmp_path: Path) -> None:
+    from tidalshell.app import CcxExporter
+
+    with pytest.warns(DeprecationWarning, match="curved"):
+        CcxExporter(curved=False)

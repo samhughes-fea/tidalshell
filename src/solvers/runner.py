@@ -33,7 +33,9 @@ import subprocess
 from abc import ABC, abstractmethod
 from collections import Counter
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
+from typing import Any
 
 from ..core.errors import TidalShellError
 
@@ -290,84 +292,41 @@ class CcxResult:
             raise SolverError(f"{self.deck.name}: CalculiX failed ({detail})")
         return self
 
-    def _dat_lines(self) -> list[str]:
+    @cached_property
+    def _steps(self) -> Any:
+        """The ``.dat`` file read by shell-fem's CalculiX reader, whose writer made the deck."""
         if self.dat is None:
             raise SolverError(f"{self.deck.name}: no .dat output")
-        return self.dat.read_text(errors="replace").splitlines()
+        try:
+            from shell_fem.simulation_runner.backends import CalculiXResultReader
+        except ImportError as exc:
+            raise SolverError("CalculiX results are read by shell-fem, which is not installed "
+                              "(pip install -e .[suite])") from exc
+        return CalculiXResultReader().read_steps(self.dat)
 
     def reaction_totals(self) -> list[tuple[float, float, float]]:
         """Total root reaction force (RF) of every static step, in step order."""
-        totals: list[tuple[float, float, float]] = []
-        lines = self._dat_lines()
-        for i, line in enumerate(lines):
-            if "total force" in line.lower():
-                for nxt in lines[i + 1:i + 4]:
-                    parts = nxt.split()
-                    if len(parts) == 3:
-                        totals.append((float(parts[0]), float(parts[1]), float(parts[2])))
-                        break
-        return totals
+        return [(float(x), float(y), float(z)) for x, y, z in self._steps.reactions]
 
     def total_mass(self) -> float:
-        """Total element mass from ``*EL PRINT ... EMAS`` (TOTALS=ONLY)."""
-        lines = self._dat_lines()
-        for i, line in enumerate(lines):
-            if "total mass" in line.lower():
-                for nxt in lines[i + 1:i + 4]:
-                    parts = nxt.split()
-                    if parts:
-                        return float(parts[0])
-        raise SolverError(f"{self.deck.name}: no total mass in the .dat output")
+        """Total element mass, printed in the first static step."""
+        if self._steps.mass is None:
+            raise SolverError(f"{self.deck.name}: no total mass in the .dat output")
+        return float(self._steps.mass)
 
     def displacements(self) -> list[dict[int, tuple[float, float, float]]]:
         """Printed nodal displacements per printed block (each static step, then each mode
         of a frequency step): {node id: (u1, u2, u3)}."""
-        steps: list[dict[int, tuple[float, float, float]]] = []
-        current: dict[int, tuple[float, float, float]] | None = None
-        for line in self._dat_lines():
-            if "displacements (vx,vy,vz)" in line.lower():
-                current = {}
-                steps.append(current)
-                continue
-            if current is not None:
-                parts = line.split()
-                if len(parts) == 4 and parts[0].isdigit():
-                    current[int(parts[0])] = (float(parts[1]), float(parts[2]), float(parts[3]))
-                elif current and not line.strip():
-                    current = None
-        return steps
+        return [{n: (float(u[0]), float(u[1]), float(u[2])) for n, u in block.items()}
+                for block in self._steps.displacements]
 
     def buckling_factors(self) -> list[float]:
         """Buckling factors of a *BUCKLE step (multiples of the step's loads)."""
-        out: list[float] = []
-        in_table = False
-        for line in self._dat_lines():
-            if "B U C K L I N G   F A C T O R   O U T P U T" in line:
-                in_table, out = True, []
-                continue
-            if in_table:
-                parts = line.split()
-                if len(parts) == 2 and parts[0].isdigit():
-                    out.append(float(parts[1]))
-                elif out and parts and not parts[0].isdigit():
-                    in_table = False
-        return out
+        return list(self._steps.buckling_factors)
 
     def eigenfrequencies(self) -> list[float]:
-        """Frequencies [Hz] from the eigenvalue output table (column CYCLES/TIME)."""
-        freqs: list[float] = []
-        in_table = False
-        for line in self._dat_lines():
-            if "E I G E N V A L U E   O U T P U T" in line:
-                in_table, freqs = True, []
-                continue
-            if in_table:
-                parts = line.split()
-                if len(parts) == 5 and parts[0].isdigit():
-                    freqs.append(float(parts[3]))
-                elif freqs and "P A R T I C I P" in line:
-                    break
-        return freqs
+        """Natural frequencies [Hz]."""
+        return list(self._steps.frequencies)
 
 
 class CcxRunner:

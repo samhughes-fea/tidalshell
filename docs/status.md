@@ -96,8 +96,14 @@ from the same geometry and laminates, so their results can be compared one to on
   materials need to be admissible in plane stress only (2026-12-26, #66, #67).
 
 * CalculiX decks in plane stress (2026-12-26): walls no longer stiffen where the thickness
-  or normal changes between elements, in tidalshell's own whole-blade deck and,
-  through shell-fem after its #193, in the beam-against-shell study's.
+  or normal changes between elements, in the whole-blade deck and
+  in the beam-against-shell study's (shell-fem #193).
+* One CalculiX writer (2026-12-26): the whole-blade deck is shell-fem's, so CalculiX takes the
+  blade's triangles and offset walls, and the default blade runs in it for the first time.
+* The boundary record re-checked against the tools' code and releases (2026-12-26, #44): stale
+  hand-off states corrected, missing overlaps listed, and one exception recorded:
+  section distortion may compare neighbouring stations (owner)
+  ([boundaries](boundaries.md#hand-offs-between-the-tools)).
 
 ## In progress
 
@@ -134,7 +140,8 @@ from the same geometry and laminates, so their results can be compared one to on
 * A boundary moves only by four rules: the owner builds first and the consumer pins it
   and adapts; upstream ships before downstream; the pull request that moves a line
   updates `docs/boundaries.md` and `repos.toml` in the same round; the section model
-  takes values at one station only (owner, 2026-12-11;
+  takes values at one station only, except the neighbouring sections that section
+  distortion compares (owner, 2026-12-11 and 2026-12-26;
   [boundaries](boundaries.md#how-a-boundary-moves)).
 
 * Per-material Tsai-Wu and Puck criterion settings live in laminate-constitutive-model;
