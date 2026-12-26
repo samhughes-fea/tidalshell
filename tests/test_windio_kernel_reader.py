@@ -1,13 +1,11 @@
 """A windIO file's blade is built by the kernel's own reader (``blade_from_windio``).
 
 Caps are the one-sided bands between the outer web feet, whatever their names, and
-the skin gauge is every layer that covers the whole loop. A blade another format's
-adapter built has no file and keeps tidalshell's own loft, with a deprecation.
+the skin gauge is every layer that covers the whole loop. tidalshell's own reader takes
+the materials, polars and layer names, and leaves the geometry to the kernel.
 """
 
 from __future__ import annotations
-
-from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -99,7 +97,28 @@ def test_a_path_reads_the_same_blade(blade_file) -> None:  # type: ignore[no-unt
         assert a[side] == pytest.approx(b[side])
 
 
-def test_a_blade_with_no_file_is_refused(blade_file) -> None:  # type: ignore[no-untyped-def]
-    w = replace(read_windio(blade_file), source=None)
-    with pytest.raises(ParameterError, match="no windIO file"):
-        kernel_blade_from_windio(w)
+def test_materials_layers_and_polars_come_as_the_file_gives_them(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    doc = _doc()
+    doc["materials"].append({"name": "gelcoat", "rho": 1200.0})  # type: ignore[attr-defined]
+    table = {"grid": [-10.0, 0.0, 10.0], "values": [-1.0, 0.0, 1.0]}
+    drag = {"grid": [-10.0, 10.0], "values": [0.03, 0.01]}
+    doc["airfoils"][0]["polars"] = [  # type: ignore[index]
+        {"re_sets": [{"re": 1.0e6, "cl": table, "cd": drag, "cm": drag}]}]
+    path = tmp_path / "blade.yaml"
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    w = read_windio(path)
+    assert w.hub_radius == 1.0 and w.s(5.0) == pytest.approx(0.5)
+    assert [(L.name, L.web) for L in w.layers][-2:] == [("fore_skin", "fore"), ("aft_skin", "aft")]
+    assert w.layers[1].thickness(0.5) == pytest.approx(SKIN)
+    assert w.materials["gelcoat"].non_structural and not w.materials["glass"].non_structural
+    assert w.airfoils[0].polars[0].cd.tolist() == pytest.approx([0.03, 0.02, 0.01])
+
+
+def test_a_version_1_file_is_refused(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    doc = _doc()
+    blade = doc["components"]["blade"]  # type: ignore[index]
+    blade["outer_shape_bem"] = blade.pop("outer_shape")
+    path = tmp_path / "v1.yaml"
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+    with pytest.raises(ParameterError, match="windIO 2"):
+        read_windio(path)

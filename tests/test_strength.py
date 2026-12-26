@@ -8,10 +8,17 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tidalshell.composite.materials import CLT, LayupLibrary, OrthotropicMaterial, Ply
+from tidalshell.composite.materials import (
+    CLT,
+    LayupLibrary,
+    NonStructuralMaterial,
+    OrthotropicMaterial,
+    Ply,
+)
 from tidalshell.composite.properties import ElementProperties, MaterialCard, ShellProperty
 from tidalshell.core.features import FeatureTable
 from tidalshell.export.bdf import BdfDeck, ExportModel
+from tidalshell.geometry.production import _structural
 from tidalshell.mesh.axes import MaterialAxes, MaterialAxisCalculator
 from tidalshell.mesh.shell import ShellMesh
 from tidalshell.solvers.runner import MYSTRAN_DIALECT, MystranRunner
@@ -293,3 +300,15 @@ def test_ply_level_biax_and_mode_classes() -> None:
     # axial strain: the +-45 plies see equal fibre and transverse strain, IFF governs
     assert fr.indices[IFF][1] > fr.indices[FF][1]
     assert set(fr.modes[FF]) == {"max_stress.fibre", "hashin.fibre_compression"}
+
+
+def test_non_structural_ply_adds_mass_not_stiffness() -> None:
+    db = OrthotropicMaterial("db", 10e9, 10e9, 0.3, 8e9, 1800.0)
+    lib = LayupLibrary({"db": db, "gel": NonStructuralMaterial("gel", 1600.0)}, {})
+    bare = CLT(lib).laminate([Ply("db", 2e-3)])
+    coated = CLT(lib).laminate([Ply("gel", 1e-3), Ply("db", 2e-3)])
+    assert coated.a == pytest.approx(bare.a)  # membrane stiffness unchanged
+    assert coated.areal_mass == pytest.approx(bare.areal_mass + 1.6)
+    assert coated.thickness == pytest.approx(3e-3)
+    plies, nsm = _structural(lib, (Ply("db", 2e-3), Ply("gel", 1e-3)))
+    assert plies == (Ply("db", 2e-3),) and nsm == pytest.approx(1.6)

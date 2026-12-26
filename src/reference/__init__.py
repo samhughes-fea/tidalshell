@@ -1,1 +1,1 @@
-"""Reference blades defined by layers between arc anchors (windIO): adapter package."""
+"""Reference blades read from windIO files: material cards and polars."""
