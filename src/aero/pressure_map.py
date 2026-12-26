@@ -28,9 +28,10 @@ from dataclasses import dataclass
 import numpy as np
 from bem import CpCurve, CpProvider, XfoilAnalysis, XfoilCpProvider
 
-from ..blade.airfoil import BladeGeometry
+from ..blade.planform import BladePlanform
 from ..core.features import FeatureTable
 from ..core.types import AnyArray, FeatureClass, FloatArray
+from ..geometry.outer_shape import unit_coordinates
 from ..loads.cards import rotor_to_blade
 from ..mesh.shell import ShellMesh
 from ..params import AeroParams
@@ -46,7 +47,7 @@ class CpSource(ABC):
     """
 
     @abstractmethod
-    def provider(self, geometry: BladeGeometry, aero: AeroParams, z: FloatArray,
+    def provider(self, geometry: BladePlanform, aero: AeroParams, z: FloatArray,
                  labels: Sequence[str]) -> CpProvider: ...
 
 
@@ -56,9 +57,9 @@ class XfoilCpSource(CpSource):
     def __init__(self, analysis: XfoilAnalysis | None = None) -> None:
         self.analysis = analysis or XfoilAnalysis()
 
-    def provider(self, geometry: BladeGeometry, aero: AeroParams, z: FloatArray,
+    def provider(self, geometry: BladePlanform, aero: AeroParams, z: FloatArray,
                  labels: Sequence[str]) -> CpProvider:
-        sections = {name: geometry.unit_section(float(zk))
+        sections = {name: unit_coordinates(geometry, float(zk))
                     for name, zk in zip(labels, z, strict=True)}
         return XfoilCpProvider(sections, aero.ncrit, self.analysis)
 
@@ -69,7 +70,7 @@ class FixedCpSource(CpSource):
     def __init__(self, cp: CpProvider) -> None:
         self.cp = cp
 
-    def provider(self, geometry: BladeGeometry, aero: AeroParams, z: FloatArray,
+    def provider(self, geometry: BladePlanform, aero: AeroParams, z: FloatArray,
                  labels: Sequence[str]) -> CpProvider:
         return self.cp
 
@@ -105,7 +106,7 @@ class PressureMappingError(ValueError):
 
 
 class PressureMapper:
-    def __init__(self, geometry: BladeGeometry, aero: AeroParams, table: FeatureTable) -> None:
+    def __init__(self, geometry: BladePlanform, aero: AeroParams, table: FeatureTable) -> None:
         self.geometry = geometry
         self.aero = aero
         self.table = table

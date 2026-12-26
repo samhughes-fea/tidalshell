@@ -4,21 +4,21 @@ from __future__ import annotations
 
 from plybook import PlyGroup, PlyStack
 
-from .blade.airfoil import AirfoilFamily, BladeGeometry, CSTAirfoil
+from .blade.planform import BladePlanform
 from .composite.layups import Layup, LayupLibrary, book_ply, ply_book
 from .composite.materials import IsotropicMaterial, Material, OrthotropicMaterial
 from .core.errors import ParameterError
 from .params import BladeParams, LayupSpec, MaterialSpec, ModelParams
 
 
-def geometry_from_params(p: BladeParams) -> BladeGeometry:
-    family = AirfoilFamily(CSTAirfoil(tuple(p.cst_upper), tuple(p.cst_lower)),
-                           p.n_airfoil_points)
-    return BladeGeometry(
+def geometry_from_params(p: BladeParams) -> BladePlanform:
+    return BladePlanform(
         span=p.span, hub_radius=p.hub_radius, chord=p.chord.to_law(),
         twist_deg=p.twist_deg.to_law(), thickness_ratio=p.thickness_ratio.to_law(),
         pitch_axis=p.pitch_axis.to_law(), te_thickness=p.te_thickness.to_law(),
-        family=family, root_cylinder_end=p.root_cylinder_end, transition_end=p.transition_end,
+        cst_upper=tuple(p.cst_upper), cst_lower=tuple(p.cst_lower),
+        n_airfoil_points=p.n_airfoil_points, root_cylinder_end=p.root_cylinder_end,
+        transition_end=p.transition_end,
     )
 
 
