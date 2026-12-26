@@ -131,6 +131,16 @@ def test_every_combination_is_run_and_a_refused_beam_is_named(
     assert len(list((out / "any").glob("shell_*.npz"))) == 1
 
 
+def test_a_change_to_tidalshells_own_code_makes_a_new_result(monkeypatch):
+    """The blade reader is not one of the packages whose commits are recorded."""
+    before = run.source_digest()
+    assert run.source_digest() == before
+    read, layers = Path.read_bytes, "layers.py"
+    monkeypatch.setattr(Path, "read_bytes",
+                        lambda p: read(p) + (b"# changed" if p.name == layers else b""))
+    assert run.source_digest() != before
+
+
 def test_modes_are_paired_by_shape_and_other_blades_are_refused(tmp_path):
     z = np.linspace(0.0, 1.0, 21)
 

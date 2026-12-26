@@ -14,8 +14,9 @@ stores the raw results in ``DIR/<blade>/`` and prints the comparison:
   and in each mode, and each mesh station's rigid motion;
 - ``beam_<options>_<id>.npz``: the same for the beam's nodes, with the element 6 x 6 matrices.
 
-``<id>`` is a digest of everything the result depends on: the blade file, the settings and the
-commit of each package that made it (stored in the file, under ``settings``). A result that
+``<id>`` is a digest of everything the result depends on: the blade file, the settings, the commit
+of each package that made it and the source of tidalshell's own part, which is this study and the
+modules that read the blade (stored in the file, under ``settings``). A result that
 exists is reused, so another option costs one more beam and no new shell; a new blade file,
 setting or package makes a new file and leaves the old one. A package run from a checkout with
 uncommitted changes is marked ``+changes``, and its results are always solved again.
@@ -44,8 +45,6 @@ from . import beam, shell
 from .blade import Blade
 from .compare import report
 
-#: Raise when a change to this study alters its results: the loads, the clamp, what is stored.
-METHOD = 1
 SWITCH = {"off": (False,), "on": (True,), "both": (False, True)}
 SHELL_PACKAGES = ("implicit-geometry-kernel", "laminate-constitutive-model", "plybook", "shell-fem")
 BEAM_PACKAGES = ("implicit-geometry-kernel", "laminate-constitutive-model", "plybook",
@@ -66,6 +65,23 @@ def revisions(packages: Sequence[str]) -> dict[str, str]:
         sha = revision_of(path) or "unknown"
         out[name] = sha + (CHANGED if sha == "unknown" or _changed(path) else "")
     return out
+
+
+def source_digest() -> str:
+    """A digest of tidalshell's own code behind a result: the modules that turn a windIO file into a
+    blade with its layers, and this study's models. The packages' code is in ``revisions``."""
+    import tidalshell.geometry
+    import tidalshell.io
+
+    here = Path(__file__).parent
+    files = [here / f"{name}.py" for name in ("blade", "shell", "beam")]
+    for package in (tidalshell.geometry, tidalshell.io):
+        files += sorted(Path(str(package.__file__)).parent.glob("*.py"))
+    digest = hashlib.sha256()
+    for path in files:
+        source = path.read_bytes().replace(b"\r\n", b"\n")
+        digest.update(path.name.encode() + b"\0" + source + b"\0")
+    return digest.hexdigest()
 
 
 def _changed(path: Path) -> bool:
@@ -99,7 +115,7 @@ def run_blade(blade: Blade, out: Path, options: Sequence[beam.BeamOptions],
     """Solve what ``out`` lacks for ``blade``: the shell's file, one file per beam, and the labels
     of the beams that a package refused."""
     folder = output_dir(out / blade.name)
-    common = {"method": METHOD, "blade": blade.name, "windio_sha256": blade.digest,
+    common = {"source": source_digest(), "blade": blade.name, "windio_sha256": blade.digest,
               "modes": modes}
 
     def solve_shell(path: Path) -> dict[str, np.ndarray]:

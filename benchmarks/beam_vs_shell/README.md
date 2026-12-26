@@ -113,7 +113,7 @@ beam's tip twist from 15 % above the shell's to within 1 % of it.
 
 `DIR/<blade>/` gets one file per model with the raw results: displacements at every node, each
 station's motion, frequencies, mass and the beams' 6 x 6 matrices, as `.npz`, and the shell also
-as `.vtu` for ParaView. The settings and the commit of every package are stored in the file, and
+as `.vtu` for ParaView. The settings, the commit of every package and a digest of tidalshell's own code are stored in the file, and
 their digest is in its name, so a result that exists is reused. The comparison is printed at the
 end and can be printed again from the files alone:
 
