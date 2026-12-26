@@ -1,0 +1,2312 @@
+{
+ "public": {
+  "tidalshell.__version__": {
+   "kind": "constant"
+  }
+ },
+ "inner": {
+  "tidalshell.aero.AnalyticPolarProvider": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(cl_alpha: 'float' = 6.283185307179586, alpha0: 'float' = 0.0, cd0: 'float' = 0.0, k: 'float' = 0.0, cm0: 'float' = 0.0) -> 'None'",
+   "members": {
+    "coefficients": "(self, alpha: 'FloatArray', r: 'FloatArray') -> 'tuple[FloatArray, FloatArray]'",
+    "pitching_moment": "(self, alpha: 'FloatArray', r: 'FloatArray') -> 'FloatArray'"
+   },
+   "attributes": [
+    "alpha0",
+    "cd0",
+    "cl_alpha",
+    "cm0",
+    "k"
+   ]
+  },
+  "tidalshell.aero.AnalyticPolarSource": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(provider: 'PolarProvider | None' = None) -> 'None'",
+   "members": {
+    "build": "(self, geometry: 'BladePlanform', aero: 'AeroParams', z: 'FloatArray', reynolds: 'FloatArray') -> 'PolarProvider'"
+   },
+   "attributes": [
+    "provider"
+   ]
+  },
+  "tidalshell.aero.HydroLoadPipeline": {
+   "kind": "class",
+   "signature": "(polar_source: 'PolarSource', cp: 'CpSource | CpProvider') -> 'None'",
+   "members": {
+    "annulus_edges": "(self, geometry: 'BladePlanform', n: 'int') -> 'FloatArray'",
+    "run": "(self, geometry: 'BladePlanform', table: 'FeatureTable', mesh: 'ShellMesh', aero: 'AeroParams', inflow: 'Callable[[FloatArray], FloatArray] | None' = None, omega: 'float | None' = None, polars: 'PolarProvider | None' = None, tangential: 'Callable[[FloatArray], FloatArray] | None' = None) -> 'HydroLoadResult'"
+   },
+   "attributes": [
+    "cp_source",
+    "polar_source"
+   ]
+  },
+  "tidalshell.aero.HydroLoadResult": {
+   "kind": "class",
+   "signature": "(operating_point: 'OperatingPoint', aero_z: 'FloatArray', bem: 'RotorBem', curves: 'tuple[CpCurve, ...]', pressure: 'PressureMapResult', polars: 'PolarProvider | None' = None) -> None",
+   "members": {
+    "load_cases": "(self) -> 'list[LoadCaseSource]'",
+    "summary": "(self) -> 'dict[str, object]'",
+    "traction_load": "(self, factor: 'float' = 1.0) -> 'NodalForceLoad'"
+   },
+   "attributes": [
+    "aero_z",
+    "bem",
+    "curves",
+    "operating_point",
+    "polars",
+    "pressure"
+   ]
+  },
+  "tidalshell.aero.OperatingPoint": {
+   "kind": "class",
+   "signature": "(velocity: 'float | FloatArray', omega: 'float', pitch: 'float' = 0.0, rho: 'float' = 1025.0, tangential: 'float | FloatArray' = 0.0) -> None",
+   "members": {
+    "axial": "(self, r: 'FloatArray') -> 'FloatArray'",
+    "in_plane": "(self, r: 'FloatArray') -> 'FloatArray'"
+   },
+   "attributes": [
+    "omega",
+    "pitch",
+    "rho",
+    "tangential",
+    "velocity"
+   ]
+  },
+  "tidalshell.aero.PolarSource": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "build": "(self, geometry: 'BladePlanform', aero: 'AeroParams', z: 'FloatArray', reynolds: 'FloatArray') -> 'PolarProvider'"
+   }
+  },
+  "tidalshell.aero.RotorGeometry": {
+   "kind": "class",
+   "signature": "(r: 'FloatArray', dr: 'FloatArray', chord: 'FloatArray', twist: 'FloatArray', n_blades: 'int', r_hub: 'float', r_tip: 'float') -> None",
+   "attributes": [
+    "chord",
+    "dr",
+    "n_blades",
+    "r",
+    "r_hub",
+    "r_tip",
+    "twist"
+   ]
+  },
+  "tidalshell.aero.StalledAnalyticPolarSource": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(polar: 'Polar | None' = None) -> 'None'",
+   "members": {
+    "build": "(self, geometry: 'BladePlanform', aero: 'AeroParams', z: 'FloatArray', reynolds: 'FloatArray') -> 'PolarProvider'"
+   },
+   "attributes": [
+    "polar"
+   ]
+  },
+  "tidalshell.aero.StationPolarSet": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(radii: 'Sequence[float]', polars: 'Sequence[Polar]') -> 'None'",
+   "members": {
+    "coefficients": "(self, alpha: 'FloatArray', r: 'FloatArray') -> 'tuple[FloatArray, FloatArray]'",
+    "pitching_moment": "(self, alpha: 'FloatArray', r: 'FloatArray') -> 'FloatArray'",
+    "polars": "property -> list[Polar]",
+    "radii": "property -> FloatArray"
+   },
+   "attributes": [
+    "stations"
+   ]
+  },
+  "tidalshell.aero.XfoilCpSource": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(analysis: 'XfoilAnalysis | None' = None) -> 'None'",
+   "members": {
+    "provider": "(self, geometry: 'BladePlanform', aero: 'AeroParams', z: 'FloatArray', labels: 'Sequence[str]') -> 'CpProvider'"
+   },
+   "attributes": [
+    "analysis"
+   ]
+  },
+  "tidalshell.aero.XfoilPolarSource": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(analysis: 'XfoilAnalysis | None' = None, extrapolator: 'PolarExtrapolator | None' = None) -> 'None'",
+   "members": {
+    "build": "(self, geometry: 'BladePlanform', aero: 'AeroParams', z: 'FloatArray', reynolds: 'FloatArray') -> 'PolarProvider'"
+   },
+   "attributes": [
+    "analysis",
+    "extrapolator"
+   ]
+  },
+  "tidalshell.aero.integrate_linear": {
+   "kind": "function",
+   "signature": "(x: 'FloatArray', y: 'FloatArray', a: 'float', b: 'float') -> 'float'"
+  },
+  "tidalshell.aero.rotor_from_edges": {
+   "kind": "function",
+   "signature": "(z_edges: 'FloatArray', chord: 'FloatArray', twist: 'FloatArray', hub_radius: 'float', span: 'float', n_blades: 'int') -> 'RotorGeometry'"
+  },
+  "tidalshell.aero.section_polar": {
+   "kind": "function",
+   "signature": "(provider: 'PolarProvider', shape: 'OuterShape') -> 'SectionPolar'"
+  },
+  "tidalshell.aero.solve_rotor": {
+   "kind": "function",
+   "signature": "(polars: 'PolarProvider', geom: 'RotorGeometry', op: 'OperatingPoint', *, viscosity: 'float | None' = None, pressure: 'CpProvider | None' = None, loss_model: 'str' = 'prandtl_buhl') -> 'RotorBem'"
+  },
+  "tidalshell.blade.blade_features": {
+   "kind": "function",
+   "signature": "(structure: 'StructureParams', span: 'float') -> 'FeatureTable'"
+  },
+  "tidalshell.composite.ElementProperties": {
+   "kind": "class",
+   "signature": "(element_pid: 'IntArray', element_theta: 'FloatArray', element_thickness: 'FloatArray', element_areal_mass: 'FloatArray', properties: 'tuple[ShellProperty, ...]', materials: 'tuple[MaterialCard, ...]') -> None",
+   "members": {
+    "mid_of": "(self, name: 'str') -> 'int'"
+   },
+   "attributes": [
+    "element_areal_mass",
+    "element_pid",
+    "element_theta",
+    "element_thickness",
+    "materials",
+    "properties"
+   ]
+  },
+  "tidalshell.composite.IsotropicMaterial": {
+   "kind": "class",
+   "signature": "(name: 'str', e: 'float', nu: 'float', rho: 'float') -> None",
+   "members": {
+    "g": "property -> float"
+   },
+   "attributes": [
+    "e",
+    "name",
+    "nu",
+    "rho"
+   ]
+  },
+  "tidalshell.composite.Layup": {
+   "kind": "class",
+   "signature": "(name: 'str', stack: 'PlyStack', book: 'PlyBook') -> 'None'",
+   "members": {
+    "plies_at": "(self, z: 'float') -> 'tuple[Ply, ...]'",
+    "thickness": "(self, z: 'FloatArray') -> 'FloatArray'",
+    "validate": "(self, span: 'float') -> 'None'"
+   },
+   "attributes": [
+    "name",
+    "stack"
+   ]
+  },
+  "tidalshell.composite.LayupLibrary": {
+   "kind": "class",
+   "signature": "(materials: 'Mapping[str, Material]', layups: 'Mapping[str, Layup]' = <factory>) -> None",
+   "members": {
+    "layup": "(self, name: 'str') -> 'Layup'",
+    "material": "(self, name: 'str') -> 'Material'"
+   },
+   "attributes": [
+    "layups",
+    "materials"
+   ]
+  },
+  "tidalshell.composite.Material": {
+   "kind": "constant",
+   "value": "types.UnionType"
+  },
+  "tidalshell.composite.MaterialCard": {
+   "kind": "class",
+   "signature": "(mid: 'int', material: 'Material') -> None",
+   "attributes": [
+    "material",
+    "mid"
+   ]
+  },
+  "tidalshell.composite.NonStructuralMaterial": {
+   "kind": "class",
+   "signature": "(name: 'str', rho: 'float') -> None",
+   "attributes": [
+    "name",
+    "rho"
+   ]
+  },
+  "tidalshell.composite.OrthotropicMaterial": {
+   "kind": "class",
+   "signature": "(name: 'str', e1: 'float', e2: 'float', nu12: 'float', g12: 'float', rho: 'float', g1z: 'float | None' = None, g2z: 'float | None' = None, xt: 'float' = 0.0, xc: 'float' = 0.0, yt: 'float' = 0.0, yc: 'float' = 0.0, s: 'float' = 0.0) -> None",
+   "attributes": [
+    "e1",
+    "e2",
+    "g12",
+    "g1z",
+    "g2z",
+    "name",
+    "nu12",
+    "rho",
+    "s",
+    "xc",
+    "xt",
+    "yc",
+    "yt"
+   ]
+  },
+  "tidalshell.composite.Ply": {
+   "kind": "class",
+   "signature": "(material: 'str', thickness: 'float', angle: 'float' = 0.0) -> None",
+   "attributes": [
+    "angle",
+    "material",
+    "thickness"
+   ]
+  },
+  "tidalshell.composite.ShellProperty": {
+   "kind": "class",
+   "signature": "(pid: 'int', feature: 'str', plies: 'tuple[Ply, ...]', homogeneous: 'bool' = False, nsm: 'float' = 0.0, offset: 'float' = 0.0) -> None",
+   "members": {
+    "thickness": "property -> float"
+   },
+   "attributes": [
+    "feature",
+    "homogeneous",
+    "nsm",
+    "offset",
+    "pid",
+    "plies"
+   ]
+  },
+  "tidalshell.composite.axial_stiffness": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate') -> 'float'"
+  },
+  "tidalshell.composite.book_ply": {
+   "kind": "function",
+   "signature": "(material: 'str', angle: 'float') -> 'str'"
+  },
+  "tidalshell.composite.density_as_nsm": {
+   "kind": "function",
+   "signature": "(props: 'ElementProperties') -> 'ElementProperties'"
+  },
+  "tidalshell.composite.laminate_of": {
+   "kind": "function",
+   "signature": "(plies: 'Sequence[Ply]', materials: 'Mapping[str, Material]') -> 'Laminate'"
+  },
+  "tidalshell.composite.material_card": {
+   "kind": "function",
+   "signature": "(material: 'Material') -> 'MaterialCard'"
+  },
+  "tidalshell.composite.ply_book": {
+   "kind": "function",
+   "signature": "(plies: 'Mapping[str, tuple[Material, float]]') -> 'PlyBook'"
+  },
+  "tidalshell.composite.reduced_stiffness": {
+   "kind": "function",
+   "signature": "(material: 'Material') -> 'FloatArray'"
+  },
+  "tidalshell.core.AnyArray": {
+   "kind": "type",
+   "value": "NDArray[typing.Any]"
+  },
+  "tidalshell.core.ConstantLaw": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(value: 'float') -> 'None'",
+   "members": {
+    "__call__": "(self, z: 'FloatArray') -> 'FloatArray'",
+    "scalar": "(self, z: 'float') -> 'float'"
+   },
+   "attributes": [
+    "value"
+   ]
+  },
+  "tidalshell.core.FeatureClass": {
+   "kind": "class",
+   "bases": [
+    "enum.StrEnum",
+    "str",
+    "enum.ReprEnum",
+    "enum.Enum"
+   ],
+   "values": {
+    "SKIN": "'skin'",
+    "SPAR_CAP": "'spar_cap'",
+    "WEB": "'web'",
+    "RIB": "'rib'",
+    "STRINGER": "'stringer'",
+    "CORE": "'core'",
+    "BONDLINE": "'bondline'"
+   },
+   "members": {
+    "is_wall": "property -> bool"
+   }
+  },
+  "tidalshell.core.FeatureTable": {
+   "kind": "class",
+   "signature": "(specs: 'list[FeatureSpec]' = <factory>) -> None",
+   "members": {
+    "add": "(self, name: 'str', feature_class: 'FeatureClass', layup: 'str', junction: 'JunctionPolicy' = <JunctionPolicy.SHARED: 'shared'>) -> 'FeatureSpec'",
+    "by_name": "(self, name: 'str') -> 'FeatureSpec'"
+   },
+   "attributes": [
+    "specs"
+   ]
+  },
+  "tidalshell.core.FloatArray": {
+   "kind": "type",
+   "value": "NDArray[numpy.float64]"
+  },
+  "tidalshell.core.IntArray": {
+   "kind": "type",
+   "value": "NDArray[numpy.int32]"
+  },
+  "tidalshell.core.JunctionPolicy": {
+   "kind": "class",
+   "bases": [
+    "enum.StrEnum",
+    "str",
+    "enum.ReprEnum",
+    "enum.Enum"
+   ],
+   "values": {
+    "SHARED": "'shared'",
+    "TIED": "'tied'"
+   }
+  },
+  "tidalshell.core.LawPath": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(origin_x: 'ZLaw', origin_y: 'ZLaw', angle: 'ZLaw') -> 'None'",
+   "members": {
+    "frame": "(self, z: 'FloatArray') -> 'tuple[FloatArray, FloatArray, FloatArray]'",
+    "to_global": "(self, local: 'FloatArray') -> 'FloatArray'",
+    "to_local": "(self, points: 'FloatArray') -> 'FloatArray'"
+   },
+   "attributes": [
+    "angle",
+    "origin_x",
+    "origin_y"
+   ]
+  },
+  "tidalshell.core.LoadCaseSource": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "bulk_lines": "(self) -> 'Sequence[str]'",
+    "subcases": "(self) -> 'Sequence[Subcase]'"
+   }
+  },
+  "tidalshell.core.ParameterError": {
+   "kind": "class",
+   "bases": [
+    "Exception",
+    "BaseException"
+   ],
+   "signature": ""
+  },
+  "tidalshell.core.PartitionedShellMesh": {
+   "kind": "class",
+   "signature": "(nodes: 'FloatArray', elements: 'tuple[tuple[int, ...], ...]', region: 'tuple[str, ...]', surface: 'tuple[str, ...]', partition: 'tuple[str, ...]', thickness: 'FloatArray', eccentricity: 'FloatArray', layers: 'tuple[tuple[str, ...], ...]', layer_thicknesses: 'tuple[tuple[float, ...], ...]', stations: 'tuple[float, ...]', owner: 'tuple[float, ...]' = ()) -> None",
+   "members": {
+    "name": "property -> tuple[str, ...]"
+   },
+   "attributes": [
+    "eccentricity",
+    "elements",
+    "layer_thicknesses",
+    "layers",
+    "nodes",
+    "owner",
+    "partition",
+    "region",
+    "stations",
+    "surface",
+    "thickness"
+   ]
+  },
+  "tidalshell.core.PolarProvider": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "coefficients": "(self, alpha: 'FloatArray', r: 'FloatArray') -> 'tuple[FloatArray, FloatArray]'",
+    "pitching_moment": "(self, alpha: 'FloatArray', r: 'FloatArray') -> 'FloatArray'"
+   }
+  },
+  "tidalshell.core.ScaledLaw": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(law: 'ZLaw', factor: 'float' = 1.0, shift: 'float' = 0.0) -> 'None'",
+   "members": {
+    "__call__": "(self, z: 'FloatArray') -> 'FloatArray'",
+    "scalar": "(self, z: 'float') -> 'float'"
+   },
+   "attributes": [
+    "factor",
+    "law",
+    "shift"
+   ]
+  },
+  "tidalshell.core.ShellGeometry": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "shell_mesh": "(self, *, element_size: 'float') -> 'PartitionedShellMesh'",
+    "span": "property -> tuple[float, float]"
+   }
+  },
+  "tidalshell.core.Subcase": {
+   "kind": "class",
+   "signature": "(id: 'int', label: 'str', load_set: 'int') -> None",
+   "attributes": [
+    "id",
+    "label",
+    "load_set"
+   ]
+  },
+  "tidalshell.core.TableLaw": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(z: 'Sequence[float]', values: 'Sequence[float]', kind: 'str' = 'pchip') -> 'None'",
+   "members": {
+    "__call__": "(self, z: 'FloatArray') -> 'FloatArray'",
+    "scalar": "(self, z: 'float') -> 'float'"
+   },
+   "attributes": [
+    "kind",
+    "values",
+    "z"
+   ]
+  },
+  "tidalshell.core.TidalShellError": {
+   "kind": "class",
+   "bases": [
+    "Exception",
+    "BaseException"
+   ],
+   "signature": ""
+  },
+  "tidalshell.core.ZLaw": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "__call__": "(self, z: 'FloatArray') -> 'FloatArray'",
+    "scalar": "(self, z: 'float') -> 'float'"
+   }
+  },
+  "tidalshell.core.section_x_axis": {
+   "kind": "function",
+   "signature": "(path: 'SweepPath', z: 'FloatArray') -> 'FloatArray'"
+  },
+  "tidalshell.export.AbaqusDeckWriter": {
+   "kind": "class",
+   "signature": "(n_modes: 'int' = 20, buckling: 'int' = 0, eigensolver: 'str' = 'lanczos', max_frequency: 'float | None' = None) -> 'None'",
+   "members": {
+    "write": "(self, path: 'str | Path', mesh: 'ShellMesh', props: 'ElementProperties', axes: 'MaterialAxes', loads: 'Sequence[CcxLoadCase]', modal: 'bool' = True, midside: 'FloatArray | None' = None, *, quadratic: 'bool' = True) -> 'Path'"
+   },
+   "attributes": [
+    "buckling",
+    "eigensolver",
+    "max_frequency",
+    "n_modes"
+   ]
+  },
+  "tidalshell.export.BdfDeck": {
+   "kind": "class",
+   "signature": "(includes: 'dict[str, tuple[CardBuilder, ...]]' = <factory>, n_modes: 'int' = 20, ncpus: 'int' = 8, inline_includes: 'bool' = False, extra_params: 'tuple[str, ...]' = (), element_output: 'bool' = True, buckling_load: 'int | None' = None, n_buckling: 'int' = 10) -> None",
+   "members": {
+    "write": "(self, model: 'ExportModel', out_dir: 'str | Path', loads: 'Sequence[LoadCaseSource]' = (), only: 'Sequence[str] | None' = None) -> 'dict[str, Path]'"
+   },
+   "attributes": [
+    "buckling_load",
+    "element_output",
+    "extra_params",
+    "includes",
+    "inline_includes",
+    "n_buckling",
+    "n_modes",
+    "ncpus"
+   ]
+  },
+  "tidalshell.export.CardBuilder": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "lines": "(self, model: 'ExportModel') -> 'Iterator[str]'"
+   }
+  },
+  "tidalshell.export.CcxDeckWriter": {
+   "kind": "class",
+   "signature": "(n_modes: 'int' = 20, buckling: 'int' = 0, dialect: 'str' = 'calculix', eigensolver: 'str' = 'lanczos', max_frequency: 'float | None' = None) -> 'None'",
+   "members": {
+    "write": "(self, path: 'str | Path', mesh: 'ShellMesh', props: 'ElementProperties', axes: 'MaterialAxes', loads: 'Sequence[CcxLoadCase]', modal: 'bool' = True, print_nodes: 'Sequence[int]' = (), modal_print_nodes: 'Sequence[int]' = (), midside: 'FloatArray | None' = None, *, quadratic: 'bool' = True) -> 'Path'"
+   },
+   "attributes": [
+    "buckling",
+    "n_modes"
+   ]
+  },
+  "tidalshell.export.CcxLoadCase": {
+   "kind": "class",
+   "signature": "(name: 'str', element_pressure: 'tuple[AnyArray, FloatArray] | None' = None, gravity: 'tuple[float, Vec3] | None' = None, centrifugal: 'tuple[float, Vec3, Vec3] | None' = None, nodal_forces: 'tuple[AnyArray, FloatArray] | None' = None) -> None",
+   "attributes": [
+    "centrifugal",
+    "element_pressure",
+    "gravity",
+    "name",
+    "nodal_forces"
+   ]
+  },
+  "tidalshell.export.ExportModel": {
+   "kind": "class",
+   "signature": "(mesh: 'ShellMesh', props: 'ElementProperties', hub_center: 'tuple[float, float, float]' = (0.0, 0.0, 0.0), title: 'str' = 'tidalshell blade') -> None",
+   "members": {
+    "hub_grid": "property -> int",
+    "rbe3_start": "property -> int"
+   },
+   "attributes": [
+    "hub_center",
+    "mesh",
+    "props",
+    "title"
+   ]
+  },
+  "tidalshell.export.PropertyCards": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "lines": "(self, model: 'ExportModel') -> 'Iterator[str]'"
+   }
+  },
+  "tidalshell.export.ShellElementCards": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "lines": "(self, model: 'ExportModel') -> 'Iterator[str]'"
+   }
+  },
+  "tidalshell.export.SidecarWriter": {
+   "kind": "class",
+   "signature": "()",
+   "members": {
+    "write": "(self, path: 'str | Path', mesh: 'ShellMesh', props: 'ElementProperties', table: 'FeatureTable', node_mass: 'AnyArray', extra: 'Mapping[str, Any] | None' = None) -> 'Path'"
+   }
+  },
+  "tidalshell.export.ccx_load_cases": {
+   "kind": "function",
+   "signature": "(sources: 'Sequence[LoadCaseSource]', hub_xyz: 'Vec3') -> 'list[CcxLoadCase]'"
+  },
+  "tidalshell.export.cell_centre": {
+   "kind": "function",
+   "signature": "(pts: 'FloatArray') -> 'FloatArray'"
+  },
+  "tidalshell.export.format_float": {
+   "kind": "function",
+   "signature": "(value: 'float', width: 'int' = 8) -> 'str'"
+  },
+  "tidalshell.export.large_card": {
+   "kind": "function",
+   "signature": "(fields: 'Sequence[Field]') -> 'list[str]'"
+  },
+  "tidalshell.export.merge_layers": {
+   "kind": "function",
+   "signature": "(plies: 'Sequence[Ply]') -> 'tuple[Ply, ...]'"
+  },
+  "tidalshell.export.node_masses": {
+   "kind": "function",
+   "signature": "(mesh: 'ShellMesh', props: 'ElementProperties') -> 'AnyArray'"
+  },
+  "tidalshell.export.small_card": {
+   "kind": "function",
+   "signature": "(fields: 'Sequence[Field]') -> 'list[str]'"
+  },
+  "tidalshell.export.split_polygons": {
+   "kind": "function",
+   "signature": "(nodes: 'FloatArray', elements: 'Sequence[Sequence[int]]') -> 'tuple[FloatArray, IntArray, IntArray]'"
+  },
+  "tidalshell.export.to_s8r": {
+   "kind": "function",
+   "signature": "(mesh: 'ShellMesh', midside: 'FloatArray | None' = None) -> 'QuadraticMesh'"
+  },
+  "tidalshell.geometry.KERNEL_SERIES": {
+   "kind": "constant",
+   "value": "((0, 9, 17), (0, 9, 18))"
+  },
+  "tidalshell.geometry.KernelShellGeometry": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(blade: 'Any', *, laminate_station: 'str' = 'root') -> 'None'",
+   "members": {
+    "blade": "property -> Any",
+    "chord_directions": "(self, z: 'Any') -> 'np.ndarray'",
+    "shell_mesh": "(self, *, element_size: 'float') -> 'PartitionedShellMesh'",
+    "span": "property -> tuple[float, float]"
+   }
+  },
+  "tidalshell.geometry.geos_ready": {
+   "kind": "function",
+   "signature": "() -> 'bool'"
+  },
+  "tidalshell.geometry.kernel_blade_from_params": {
+   "kind": "function",
+   "signature": "(p: 'ModelParams', library: 'LayupLibrary | None' = None, *, n_stations: 'int' = 81, n_airfoil_points: 'int' = 161, oml_tolerance: 'float' = 0.0001) -> 'Any'"
+  },
+  "tidalshell.geometry.kernel_blade_from_windio": {
+   "kind": "function",
+   "signature": "(w: 'Any', *, n_airfoil_points: 'int' = 241) -> 'Any'"
+  },
+  "tidalshell.geometry.kernel_version": {
+   "kind": "function",
+   "signature": "() -> 'str'"
+  },
+  "tidalshell.io.FastOutput": {
+   "kind": "class",
+   "signature": "(names: 'tuple[str, ...]', units: 'tuple[str, ...]', data: 'FloatArray') -> None",
+   "members": {
+    "time": "property -> FloatArray"
+   },
+   "attributes": [
+    "data",
+    "names",
+    "units"
+   ]
+  },
+  "tidalshell.io.Material": {
+   "kind": "class",
+   "signature": "(name: 'str', orth: 'bool', e: 'tuple[float, ...]', g: 'tuple[float, ...]', nu: 'tuple[float, ...]', rho: 'float', xt: 'tuple[float, ...]', xc: 'tuple[float, ...]', s: 'tuple[float, ...] | None', ply_t: 'float | None', non_structural: 'bool' = False) -> None",
+   "attributes": [
+    "e",
+    "g",
+    "name",
+    "non_structural",
+    "nu",
+    "orth",
+    "ply_t",
+    "rho",
+    "s",
+    "xc",
+    "xt"
+   ]
+  },
+  "tidalshell.io.WindIOBlade": {
+   "kind": "class",
+   "signature": "(name: 'str', hub_radius: 'float', ref_z: 'Curve', rthick: 'Curve', airfoils: 'tuple[Airfoil, ...]', layers: 'tuple[Layer, ...]', materials: 'Mapping[str, Material]', source: 'str') -> None",
+   "members": {
+    "s": "(self, z: 'FloatArray | float') -> 'FloatArray'"
+   },
+   "attributes": [
+    "airfoils",
+    "hub_radius",
+    "layers",
+    "materials",
+    "name",
+    "ref_z",
+    "rthick",
+    "source"
+   ]
+  },
+  "tidalshell.io.blade_folder": {
+   "kind": "function",
+   "signature": "(root: 'Path', blade: 'str') -> 'Path | None'"
+  },
+  "tidalshell.io.private_data_root": {
+   "kind": "function",
+   "signature": "() -> 'Path | None'"
+  },
+  "tidalshell.io.private_standards_root": {
+   "kind": "function",
+   "signature": "() -> 'Path | None'"
+  },
+  "tidalshell.io.read_outb": {
+   "kind": "function",
+   "signature": "(path: 'str | Path') -> 'FastOutput'"
+  },
+  "tidalshell.io.read_output": {
+   "kind": "function",
+   "signature": "(path: 'str | Path') -> 'FastOutput'"
+  },
+  "tidalshell.io.read_windio": {
+   "kind": "function",
+   "signature": "(path: 'str | Path') -> 'WindIOBlade'"
+  },
+  "tidalshell.loads.ADDED_INERTIA_FORMULA": {
+   "kind": "constant",
+   "value": "'rho_fluid * pi * (chord/2)**4 / 8'"
+  },
+  "tidalshell.loads.ADDED_MASS_FORMULA": {
+   "kind": "constant",
+   "value": "'rho_fluid * pi * (chord/2)**2'"
+  },
+  "tidalshell.loads.AXES": {
+   "kind": "constant",
+   "value": "('flap', 'edge', 'torsion')"
+  },
+  "tidalshell.loads.CaseLoads": {
+   "kind": "class",
+   "signature": "(case: 'DesignLoadCase', loads: 'tuple[LoadCaseSource, ...]', hydro: 'HydroLoadResult | None', omega: 'float', summary: 'dict[str, Any]' = <factory>) -> None",
+   "attributes": [
+    "case",
+    "hydro",
+    "loads",
+    "omega",
+    "summary"
+   ]
+  },
+  "tidalshell.loads.CentrifugalLoad": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(omega: 'float', hub_grid: 'int', axis: 'tuple[float, float, float]' = (0.0, -1.0, 0.0), subcase_id: 'int' = 1, factor: 'float' = 1.0) -> None",
+   "members": {
+    "bulk_lines": "(self) -> 'Sequence[str]'",
+    "omega_effective": "property -> float",
+    "subcases": "(self) -> 'Sequence[Subcase]'"
+   },
+   "attributes": [
+    "axis",
+    "factor",
+    "hub_grid",
+    "omega",
+    "subcase_id"
+   ]
+  },
+  "tidalshell.loads.CombinedLoad": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(sets: 'tuple[int, ...]', subcase_id: 'int' = 4) -> None",
+   "members": {
+    "bulk_lines": "(self) -> 'Sequence[str]'",
+    "subcases": "(self) -> 'Sequence[Subcase]'"
+   },
+   "attributes": [
+    "sets",
+    "subcase_id"
+   ]
+  },
+  "tidalshell.loads.ControlSchedule": {
+   "kind": "class",
+   "signature": "(v: 'FloatArray', omega: 'FloatArray', pitch_deg: 'FloatArray', power: 'FloatArray', thrust: 'FloatArray', v_rated: 'float') -> None",
+   "members": {
+    "at": "(self, v: 'float') -> 'tuple[float, float]'",
+    "solve": "classmethod (cls, polars: 'PolarProvider', z_edges: 'FloatArray', chord: 'FloatArray', twist_rad: 'FloatArray', hub_radius: 'float', span: 'float', n_blades: 'int', control: 'RotorControl', rho: 'float', v: 'FloatArray | None' = None) -> 'ControlSchedule'"
+   },
+   "attributes": [
+    "omega",
+    "pitch_deg",
+    "power",
+    "thrust",
+    "v",
+    "v_rated"
+   ]
+  },
+  "tidalshell.loads.CriticalState": {
+   "kind": "class",
+   "signature": "(point: 'LoadPoint', directions: 'tuple[tuple[float, ...], ...]') -> None",
+   "attributes": [
+    "directions",
+    "point"
+   ]
+  },
+  "tidalshell.loads.CurrentProfile": {
+   "kind": "class",
+   "signature": "(hub_velocity: 'float', exponent: 'float' = 0.14285714285714285) -> None",
+   "members": {
+    "velocity": "(self, height: 'FloatArray', hub_height: 'float') -> 'FloatArray'"
+   },
+   "attributes": [
+    "exponent",
+    "hub_velocity"
+   ]
+  },
+  "tidalshell.loads.DesignLoadBuilder": {
+   "kind": "class",
+   "signature": "(pipeline: 'HydroLoadPipeline | None', site: 'Site | None' = None) -> 'None'",
+   "members": {
+    "build": "(self, model: 'BladeModel', case: 'DesignLoadCase', *, section_load: 'object | None' = None) -> 'CaseLoads'",
+    "root_loads": "(self, model: 'BladeModel', cl: 'CaseLoads') -> 'RootLoads'"
+   },
+   "attributes": [
+    "pipeline",
+    "site"
+   ]
+  },
+  "tidalshell.loads.DesignLoadCase": {
+   "kind": "class",
+   "signature": "(name: 'str', description: 'str', current: 'CurrentProfile', wave: 'LinearWave | None' = None, azimuth_deg: 'float' = 0.0, tsr: 'float' = 5.5, rated_velocity: 'float | None' = None, omega: 'float | None' = None, hydrostatic: 'bool' = True) -> None",
+   "members": {
+    "at": "(self, azimuth_deg: 'float') -> 'DesignLoadCase'",
+    "depth_at": "(self, radius: 'FloatArray', site: 'Site') -> 'FloatArray'",
+    "depth_of": "(self, xyz: 'FloatArray', hub_radius: 'float', site: 'Site') -> 'FloatArray'",
+    "gravity_direction": "(self) -> 'tuple[float, float, float]'",
+    "inflow": "(self, site: 'Site') -> 'Callable[[FloatArray], FloatArray]'",
+    "label": "property -> str",
+    "rotor_speed": "(self, tip_radius: 'float') -> 'float'",
+    "up": "(self) -> 'FloatArray'"
+   },
+   "attributes": [
+    "azimuth_deg",
+    "current",
+    "description",
+    "hydrostatic",
+    "name",
+    "omega",
+    "rated_velocity",
+    "tsr",
+    "wave"
+   ]
+  },
+  "tidalshell.loads.GravityLoad": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(g: 'float' = 9.81, direction: 'tuple[float, float, float]' = (0.0, 0.0, -1.0), subcase_id: 'int' = 3) -> None",
+   "members": {
+    "bulk_lines": "(self) -> 'Sequence[str]'",
+    "subcases": "(self) -> 'Sequence[Subcase]'"
+   },
+   "attributes": [
+    "direction",
+    "g",
+    "subcase_id"
+   ]
+  },
+  "tidalshell.loads.H_MAX_OVER_HS": {
+   "kind": "constant",
+   "value": "1.86"
+  },
+  "tidalshell.loads.LinearWave": {
+   "kind": "class",
+   "signature": "(height: 'float', period: 'float') -> None",
+   "members": {
+    "horizontal_velocity": "(self, elevation: 'FloatArray', depth: 'float', gravity: 'float' = 9.81) -> 'FloatArray'",
+    "steepness": "(self, depth: 'float', gravity: 'float' = 9.81) -> 'float'",
+    "wavenumber": "(self, depth: 'float', gravity: 'float' = 9.81) -> 'float'"
+   },
+   "attributes": [
+    "height",
+    "period"
+   ]
+  },
+  "tidalshell.loads.LoadPoint": {
+   "kind": "class",
+   "signature": "(label: 'str', case: 'str', azimuth_deg: 'float', moments: 'FloatArray', force: 'FloatArray') -> None",
+   "attributes": [
+    "azimuth_deg",
+    "case",
+    "force",
+    "label",
+    "moments"
+   ]
+  },
+  "tidalshell.loads.NodalForceLoad": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(nodes: 'AnyArray', forces: 'FloatArray', load_set: 'int', label: 'str', subcase_id: 'int') -> None",
+   "members": {
+    "bulk_lines": "(self) -> 'Sequence[str]'",
+    "pure_moment": "staticmethod (xyz: 'FloatArray', nodes: 'AnyArray', mx: 'float', my: 'float', weights: 'FloatArray | None' = None) -> 'FloatArray'",
+    "subcases": "(self) -> 'Sequence[Subcase]'"
+   },
+   "attributes": [
+    "forces",
+    "label",
+    "load_set",
+    "nodes",
+    "subcase_id"
+   ]
+  },
+  "tidalshell.loads.PLACEHOLDER": {
+   "kind": "constant",
+   "value": "'PLACEHOLDER site data (generic current, depth and sea states)'"
+  },
+  "tidalshell.loads.PressureLoad": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(element_ids: 'AnyArray', gauge_pressure: 'FloatArray', label: 'str' = 'HYDRODYNAMIC', subcase_id: 'int' = 2) -> None",
+   "members": {
+    "bulk_lines": "(self) -> 'Sequence[str]'",
+    "subcases": "(self) -> 'Sequence[Subcase]'"
+   },
+   "attributes": [
+    "element_ids",
+    "gauge_pressure",
+    "label",
+    "subcase_id"
+   ]
+  },
+  "tidalshell.loads.RotorControl": {
+   "kind": "class",
+   "signature": "(rpm_min: 'float', rpm_rated: 'float', rpm_max: 'float', tsr: 'float', rated_power: 'float', v_in: 'float' = 3.0, v_out: 'float' = 25.0, fine_pitch_deg: 'float' = 0.0) -> None",
+   "members": {
+    "from_windio": "classmethod (cls, assembly: 'dict[str, Any]', control: 'dict[str, Any]') -> 'RotorControl'"
+   },
+   "attributes": [
+    "fine_pitch_deg",
+    "rated_power",
+    "rpm_max",
+    "rpm_min",
+    "rpm_rated",
+    "tsr",
+    "v_in",
+    "v_out"
+   ]
+  },
+  "tidalshell.loads.SECTION_FORCES": {
+   "kind": "constant",
+   "value": "'section forces are the bem aerodynamic load case from the design loop; azimuth and waves stay placeholder site data'"
+  },
+  "tidalshell.loads.SID_CENTRIFUGAL": {
+   "kind": "constant",
+   "value": "101"
+  },
+  "tidalshell.loads.SID_GRAVITY": {
+   "kind": "constant",
+   "value": "103"
+  },
+  "tidalshell.loads.SID_PRESSURE": {
+   "kind": "constant",
+   "value": "102"
+  },
+  "tidalshell.loads.SID_TRACTION": {
+   "kind": "constant",
+   "value": "105"
+  },
+  "tidalshell.loads.Site": {
+   "kind": "class",
+   "signature": "(depth: 'float' = 30.0, hub_depth: 'float' = 15.5, rho: 'float' = 1025.0, gravity: 'float' = 9.81) -> None",
+   "members": {
+    "hub_height": "(self) -> 'float'"
+   },
+   "attributes": [
+    "depth",
+    "gravity",
+    "hub_depth",
+    "rho"
+   ]
+  },
+  "tidalshell.loads.WindLoadCase": {
+   "kind": "class",
+   "signature": "(name: 'str', dlc: 'str', description: 'str', v_hub: 'float', omega: 'float', pitch_deg: 'float', load_factor: 'float', yaw_deg: 'float' = 0.0, gust: 'float' = 0.0, alpha: 'float' = 0.2, shear_vertical: 'float' = 0.0, shear_horizontal: 'float' = 0.0, azimuth_deg: 'float' = 0.0, hydrostatic: 'bool' = False, factor_id: 'str' = '') -> None",
+   "members": {
+    "at": "(self, azimuth_deg: 'float') -> 'WindLoadCase'",
+    "depth_of": "(self, xyz: 'FloatArray', hub_radius: 'float', site: 'Any') -> 'FloatArray'",
+    "gravity_direction": "(self) -> 'tuple[float, float, float]'",
+    "inflow": "(self, site: 'WindSite') -> 'Callable[[FloatArray], FloatArray]'",
+    "label": "property -> str",
+    "rotor_speed": "(self, tip_radius: 'float') -> 'float'",
+    "tangential": "(self, site: 'WindSite') -> 'Callable[[FloatArray], FloatArray]'",
+    "up": "(self) -> 'FloatArray'"
+   },
+   "attributes": [
+    "alpha",
+    "azimuth_deg",
+    "description",
+    "dlc",
+    "factor_id",
+    "gust",
+    "hydrostatic",
+    "load_factor",
+    "name",
+    "omega",
+    "pitch_deg",
+    "shear_horizontal",
+    "shear_vertical",
+    "v_hub",
+    "yaw_deg"
+   ]
+  },
+  "tidalshell.loads.WindSite": {
+   "kind": "class",
+   "signature": "(hub_height: 'float', rotor_diameter: 'float', wind_class: 'str' = 'I', turbulence: 'str' = 'B', rho: 'float' = 1.225, mu: 'float' = 1.81e-05, gravity: 'float' = 9.81, alpha_nwp: 'float' = 0.2, alpha_ewm: 'float' = 0.11) -> None",
+   "members": {
+    "ecd_direction_deg": "(self, v: 'float') -> 'float'",
+    "edc_direction_deg": "(self, v: 'float') -> 'float'",
+    "eog_gust": "(self, v: 'float') -> 'float'",
+    "ews_amplitude": "(self, v: 'float') -> 'float'",
+    "ews_peak": "(self, v: 'float') -> 'float'",
+    "i_ref": "property -> float",
+    "lambda1": "property -> float",
+    "sigma_etm": "(self, v: 'float', c: 'float' = 2.0) -> 'float'",
+    "sigma_ntm": "(self, v: 'float') -> 'float'",
+    "v_ave": "property -> float",
+    "v_cg": "property -> float",
+    "v_e1": "property -> float",
+    "v_e50": "property -> float",
+    "v_ref": "property -> float"
+   },
+   "attributes": [
+    "alpha_ewm",
+    "alpha_nwp",
+    "gravity",
+    "hub_height",
+    "mu",
+    "rho",
+    "rotor_diameter",
+    "turbulence",
+    "wind_class"
+   ]
+  },
+  "tidalshell.loads.azimuth_sweep": {
+   "kind": "function",
+   "signature": "(cases: 'Sequence[DesignLoadCase]', step_deg: 'float' = 15.0) -> 'list[DesignLoadCase]'"
+  },
+  "tidalshell.loads.critical_states": {
+   "kind": "function",
+   "signature": "(points: 'Sequence[LoadPoint]', directions: 'FloatArray') -> 'list[CriticalState]'"
+  },
+  "tidalshell.loads.directions_2d": {
+   "kind": "function",
+   "signature": "(n: 'int' = 12) -> 'FloatArray'"
+  },
+  "tidalshell.loads.directions_3d": {
+   "kind": "function",
+   "signature": "() -> 'FloatArray'"
+  },
+  "tidalshell.loads.dlc_table": {
+   "kind": "function",
+   "signature": "(cases: 'Sequence[WindLoadCase]') -> 'list[dict[str, Any]]'"
+  },
+  "tidalshell.loads.hull_2d": {
+   "kind": "function",
+   "signature": "(points: 'Sequence[LoadPoint]') -> 'FloatArray'"
+  },
+  "tidalshell.loads.inflow_points": {
+   "kind": "function",
+   "signature": "(row: 'Mapping[str, Any]', parameters: 'Mapping[str, Any]', site_parameters: 'Sequence[str]', category: 'str') -> 'list[tuple[str, float | None, str]]'"
+  },
+  "tidalshell.loads.kernel_outer_shape": {
+   "kind": "function",
+   "signature": "(blade: 'object', hub_radius: 'float') -> 'OuterShape'"
+  },
+  "tidalshell.loads.load_factor": {
+   "kind": "function",
+   "signature": "(table: 'FactorTable', row: 'Mapping[str, Any]', *, safety_class: 'str | None' = None, load: 'str' = 'unfavourable', load_category: 'str | None' = None, factor_set: 'str | None' = None) -> 'LoadFactor | str'"
+  },
+  "tidalshell.loads.placeholder_design_cases": {
+   "kind": "function",
+   "signature": "(reference_root: 'str | Path', *, hydrostatic: 'bool' = True, site_file: 'TidalSiteFile | None' = None) -> 'tuple[list[DesignLoadCase], list[NotRepresented]]'"
+  },
+  "tidalshell.loads.read_factor_table": {
+   "kind": "function",
+   "signature": "(template: 'Mapping[str, Any]', template_path: 'str | Path', root: 'str | Path | None' = None) -> 'FactorTable'"
+  },
+  "tidalshell.loads.read_site_file": {
+   "kind": "function",
+   "signature": "(path: 'str | Path' = PosixPath('/home/user/tidalshell/src/loads/placeholder_tidal_site.yaml')) -> 'TidalSiteFile'"
+  },
+  "tidalshell.loads.read_template": {
+   "kind": "function",
+   "signature": "(root: 'str | Path', category: 'str', name: 'str') -> 'tuple[dict[str, Any], Path]'"
+  },
+  "tidalshell.loads.rotor_to_blade": {
+   "kind": "function",
+   "signature": "(pitch_deg: 'float') -> 'FloatArray'"
+  },
+  "tidalshell.loads.run_dlc_matrix": {
+   "kind": "function",
+   "signature": "(blade: 'str', kernel_blade: 'object', polar: 'Polar', *, reference_root: 'str | Path', hub_radius: 'float', n_blades: 'int', pitch_deg: 'float', azimuth_deg: 'float', density_kg_m3: 'float', options: 'ModelOptions | None' = None, standards_root: 'str | Path | None' = None) -> 'MatrixRun'"
+  },
+  "tidalshell.loads.template_cases": {
+   "kind": "function",
+   "signature": "(rows: 'Sequence[Mapping[str, Any]]', site_file: 'TidalSiteFile', *, site_parameters: 'Sequence[str]' = (), hydrostatic: 'bool' = True) -> 'tuple[list[DesignLoadCase], list[NotRepresented]]'"
+  },
+  "tidalshell.loads.template_rows": {
+   "kind": "function",
+   "signature": "(template: 'Mapping[str, Any]') -> 'list[dict[str, Any]]'"
+  },
+  "tidalshell.loads.template_states": {
+   "kind": "function",
+   "signature": "(rows: 'Sequence[Mapping[str, Any]]', factors: 'FactorTable | None', site: 'WindSite', control: 'RotorControl', schedule: 'ControlSchedule', *, site_parameters: 'Sequence[str]' = (), k_ntm: 'float' = 3.0, k_etm: 'float' = 3.0, yaw_step_deg: 'float' = 30.0, realisation: 'Mapping[str, QuasiStatic] | None' = None) -> 'tuple[list[WindLoadCase], list[NotRepresented]]'"
+  },
+  "tidalshell.loads.ultimate_limit_state": {
+   "kind": "function",
+   "signature": "(row: 'Mapping[str, Any]') -> 'str | None'"
+  },
+  "tidalshell.mesh.ASPECT_GATE": {
+   "kind": "constant",
+   "value": "10.0"
+  },
+  "tidalshell.mesh.ChordDirections": {
+   "kind": "type",
+   "value": "collections.Callable[[NDArray[numpy.float64]], NDArray[numpy.float64]]"
+  },
+  "tidalshell.mesh.MaterialAxes": {
+   "kind": "class",
+   "signature": "(x1: 'FloatArray', normal: 'FloatArray', theta_deg: 'FloatArray') -> None",
+   "attributes": [
+    "normal",
+    "theta_deg",
+    "x1"
+   ]
+  },
+  "tidalshell.mesh.MaterialAxisCalculator": {
+   "kind": "class",
+   "signature": "(geometry: 'BladePlanform', table: 'FeatureTable', chord: 'ChordDirections | None' = None) -> 'None'",
+   "members": {
+    "compute": "(self, mesh: 'ShellMesh') -> 'MaterialAxes'",
+    "reference_directions": "(self, mesh: 'ShellMesh') -> 'FloatArray'",
+    "transverse": "(self, mesh: 'ShellMesh') -> 'np.ndarray'"
+   },
+   "attributes": [
+    "chord",
+    "geometry",
+    "table"
+   ]
+  },
+  "tidalshell.mesh.QualityMetrics": {
+   "kind": "class",
+   "signature": "(aspect_ratio: 'FloatArray', warping_deg: 'FloatArray', scaled_jacobian: 'FloatArray', skew_deg: 'FloatArray', n_triangles: 'int' = 0) -> None",
+   "members": {
+    "failures": "(self, max_aspect: 'float' = 10.0, max_warp: 'float' = 10.0, min_jacobian: 'float' = 0.5) -> 'dict[str, int]'",
+    "subset": "(self, keep: 'AnyArray') -> 'QualityMetrics'",
+    "summary": "(self) -> 'dict[str, dict[str, float]]'"
+   },
+   "attributes": [
+    "aspect_ratio",
+    "n_triangles",
+    "scaled_jacobian",
+    "skew_deg",
+    "warping_deg"
+   ]
+  },
+  "tidalshell.mesh.RIB_BRANCH": {
+   "kind": "constant",
+   "value": "-1"
+  },
+  "tidalshell.mesh.ShellMesh": {
+   "kind": "class",
+   "signature": "(xyz: 'FloatArray', quads: 'IntArray', feature: 'IntArray', branch: 'IntArray', station: 'IntArray', upper: 'AnyArray', stations: 'FloatArray', root_nodes: 'IntArray', ties: 'tuple[Tie, ...]' = (), tags: 'dict[str, IntArray]' = <factory>) -> None",
+   "members": {
+    "areas": "(self) -> 'FloatArray'",
+    "centroids": "(self) -> 'FloatArray'",
+    "corners": "(self) -> 'FloatArray'",
+    "element_ids": "property -> IntArray",
+    "element_nodes": "property -> IntArray",
+    "is_tri": "property -> AnyArray",
+    "load": "staticmethod (path: 'str') -> 'ShellMesh'",
+    "n_elements": "property -> int",
+    "n_nodes": "property -> int",
+    "node_ids": "property -> IntArray",
+    "node_xyz": "property -> FloatArray",
+    "normals": "(self) -> 'FloatArray'",
+    "save": "(self, path: 'str') -> 'None'",
+    "with_tags": "(self, tags: 'dict[str, IntArray]') -> 'ShellMesh'"
+   },
+   "attributes": [
+    "branch",
+    "feature",
+    "quads",
+    "root_nodes",
+    "station",
+    "stations",
+    "tags",
+    "ties",
+    "upper",
+    "xyz"
+   ]
+  },
+  "tidalshell.mesh.aspect_warnings": {
+   "kind": "function",
+   "signature": "(mesh: 'ShellMesh', metrics: 'QualityMetrics', gate: 'float' = 10.0) -> 'AnyArray'"
+  },
+  "tidalshell.mesh.planes": {
+   "kind": "function",
+   "signature": "(z: 'FloatArray', mask: 'AnyArray | None' = None) -> 'Iterator[tuple[float, AnyArray]]'"
+  },
+  "tidalshell.mesh.quality": {
+   "kind": "function",
+   "signature": "(mesh: 'ShellMesh') -> 'QualityMetrics'"
+  },
+  "tidalshell.mesh.straighten_folded_midsides": {
+   "kind": "function",
+   "signature": "(mesh: 'ShellMesh', midside: 'FloatArray', passes: 'int' = 4) -> 'tuple[FloatArray, int]'"
+  },
+  "tidalshell.mesh.unique_edges": {
+   "kind": "function",
+   "signature": "(mesh: 'ShellMesh') -> 'tuple[AnyArray, AnyArray]'"
+  },
+  "tidalshell.openfast.CaseBuilder": {
+   "kind": "class",
+   "signature": "(base_fst: 'str | Path', blade_damping_pct: 'float | None' = None, aerodyn: 'dict[str, object] | None' = None) -> 'None'",
+   "members": {
+    "write": "(self, case: 'FastCase', root: 'str | Path') -> 'Path'"
+   },
+   "attributes": [
+    "aerodyn",
+    "base",
+    "blade_damping_pct",
+    "fst"
+   ]
+  },
+  "tidalshell.openfast.FastCase": {
+   "kind": "class",
+   "signature": "(name: 'str', state: 'Operating | Parked', wind: 'UniformWind | FullField', t_max: 'float', t_start: 'float' = 0.0) -> None",
+   "attributes": [
+    "name",
+    "state",
+    "t_max",
+    "t_start",
+    "wind"
+   ]
+  },
+  "tidalshell.openfast.FullField": {
+   "kind": "class",
+   "signature": "(bts: 'Path') -> None",
+   "attributes": [
+    "bts"
+   ]
+  },
+  "tidalshell.openfast.InputFile": {
+   "kind": "class",
+   "signature": "(path: 'str | Path') -> 'None'",
+   "members": {
+    "add_outputs": "(self, names: 'Iterable[str]', section: 'str' = 'OutList') -> 'InputFile'",
+    "get": "(self, key: 'str') -> 'str'",
+    "set": "(self, key: 'str', value: 'object') -> 'InputFile'",
+    "write": "(self, target: 'str | Path') -> 'Path'"
+   },
+   "attributes": [
+    "lines",
+    "path"
+   ]
+  },
+  "tidalshell.openfast.Operating": {
+   "kind": "class",
+   "signature": "(rpm: 'float', pitch_deg: 'float') -> None",
+   "attributes": [
+    "pitch_deg",
+    "rpm"
+   ]
+  },
+  "tidalshell.openfast.Parked": {
+   "kind": "class",
+   "signature": "(azimuth_deg: 'float' = 0.0, pitch_deg: 'float' = 90.0) -> None",
+   "attributes": [
+    "azimuth_deg",
+    "pitch_deg"
+   ]
+  },
+  "tidalshell.openfast.TurbSimCase": {
+   "kind": "class",
+   "signature": "(name: 'str', v_hub: 'float', seed: 'int', wind_type: 'str' = 'NTM', turbulence: 'str' = 'B', usable_s: 'float' = 600.0) -> None",
+   "attributes": [
+    "name",
+    "seed",
+    "turbulence",
+    "usable_s",
+    "v_hub",
+    "wind_type"
+   ]
+  },
+  "tidalshell.openfast.TurbSimRunner": {
+   "kind": "class",
+   "signature": "(template: 'Path', exe: 'Path' = PosixPath('/home/user/tidalshell/tools/openfast/TurbSim.exe')) -> None",
+   "members": {
+    "available": "property -> bool",
+    "run": "(self, case: 'TurbSimCase', root: 'str | Path', timeout: 'float' = 3600.0) -> 'FullField'",
+    "write": "(self, case: 'TurbSimCase', root: 'str | Path') -> 'Path'"
+   },
+   "attributes": [
+    "exe",
+    "template"
+   ]
+  },
+  "tidalshell.openfast.ecd": {
+   "kind": "function",
+   "signature": "(site: 'WindSite', v: 'float', t0: 'float', t_end: 'float', sign: 'float' = 1.0, alpha: 'float' = 0.2) -> 'UniformWind'"
+  },
+  "tidalshell.openfast.ews": {
+   "kind": "function",
+   "signature": "(site: 'WindSite', v: 'float', t0: 'float', t_end: 'float', sign: 'float' = 1.0, horizontal: 'bool' = False, alpha: 'float' = 0.2) -> 'UniformWind'"
+  },
+  "tidalshell.openfast.steady": {
+   "kind": "function",
+   "signature": "(v: 'float', alpha: 'float', t_end: 'float', direction_deg: 'float' = 0.0) -> 'UniformWind'"
+  },
+  "tidalshell.reference.material_from_windio": {
+   "kind": "function",
+   "signature": "(m: 'object', shear: 'float | None' = None, strengths: 'Strengths | None' = None) -> 'Material'"
+  },
+  "tidalshell.results.BEAM_ELEMENT": {
+   "kind": "constant",
+   "value": "'LinearEulerBernoulliBeamElement3D'"
+  },
+  "tidalshell.results.BEAM_SOLVER": {
+   "kind": "constant",
+   "value": "'1d-fem'"
+  },
+  "tidalshell.results.BladeResult": {
+   "kind": "class",
+   "signature": "(blade: 'str', load_case: 'str', solver: 'str', mesh_id: 'str', mass: 'float', frequencies: 'tuple[float, float, float, float] | None', stations: 'tuple[StationSummary, ...]') -> None",
+   "members": {
+    "from_dict": "staticmethod (doc: 'Mapping[str, Any]') -> 'BladeResult'",
+    "to_dict": "(self) -> 'dict[str, object]'"
+   },
+   "attributes": [
+    "blade",
+    "frequencies",
+    "load_case",
+    "mass",
+    "mesh_id",
+    "solver",
+    "stations"
+   ]
+  },
+  "tidalshell.results.CATALOGUE_MODAL_ENERGY": {
+   "kind": "constant",
+   "value": "{'status': 'absent', 'reason': 'no stored catalogue-rotor modal dump with per-element strain energy', 'cells': None}"
+  },
+  "tidalshell.results.CATALOGUE_STATIC_ENERGY": {
+   "kind": "constant",
+   "value": "{'status': 'absent', 'reason': 'no stored catalogue-rotor result-levels archive', 'cells': None}"
+  },
+  "tidalshell.results.CaseRecord": {
+   "kind": "class",
+   "signature": "(id: 'str', dlc_id: 'str', situation: 'str', clause: 'str', inflow_m_s: 'float | None', inflow_expr: 'str', rotor_speed_rad_s: 'float | None', rotor_speed_source: 'str', pitch_deg: 'float', azimuth_deg: 'float', status: 'str', reason: 'str', load: 'dict[str, Any] | None', tracks: 'dict[str, Any]' = <factory>) -> None",
+   "members": {
+    "from_dict": "staticmethod (doc: 'Mapping[str, Any]') -> 'CaseRecord'",
+    "to_dict": "(self) -> 'dict[str, Any]'"
+   },
+   "attributes": [
+    "azimuth_deg",
+    "clause",
+    "dlc_id",
+    "id",
+    "inflow_expr",
+    "inflow_m_s",
+    "load",
+    "pitch_deg",
+    "reason",
+    "rotor_speed_rad_s",
+    "rotor_speed_source",
+    "situation",
+    "status",
+    "tracks"
+   ]
+  },
+  "tidalshell.results.DEFAULT_RUNGS": {
+   "kind": "constant",
+   "value": "{'beam_theory': 'euler_bernoulli', 'section_source': 'elastodyn_scalars', 'shell_kinematics': 'fsdt', 'loss_model': 'none', 'rotation_terms': 'none'}"
+  },
+  "tidalshell.results.FRD_ABSENT": {
+   "kind": "constant",
+   "value": "{'status': 'absent', 'reason': 'no stored CalculiX .frd; no .frd reader is added', 'cells': None}"
+  },
+  "tidalshell.results.LABELS": {
+   "kind": "constant",
+   "value": "dict of length 20, sha256 60459e4148cb"
+  },
+  "tidalshell.results.Locator": {
+   "kind": "class",
+   "signature": "(station_m: 'float', region: 'str', element_id: 'int', gauss_index: 'int' = -1, ply_index: 'int' = -1, through_thickness_m: 'float' = nan) -> None",
+   "attributes": [
+    "element_id",
+    "gauss_index",
+    "ply_index",
+    "region",
+    "station_m",
+    "through_thickness_m"
+   ]
+  },
+  "tidalshell.results.MESH_SWEEP_ABSENT": {
+   "kind": "constant",
+   "value": "{'status': 'absent', 'reason': 'no stored catalogue-rotor mesh-size dumps with result-levels archives', 'mesh_sizes': None}"
+  },
+  "tidalshell.results.MatrixRun": {
+   "kind": "class",
+   "signature": "(blade: 'str', category: 'str', template: 'str', template_file: 'str', rotor_file: 'str', pitch_deg: 'float', azimuth_deg: 'float', density_kg_m3: 'float', n_blades: 'int', hub_radius_m: 'float', outer_shape: 'dict[str, Any]', placeholders: 'dict[str, Any]', supplements_not_applied: 'tuple[str, ...]', dropped: 'tuple[str, ...]', cases: 'tuple[CaseRecord, ...]', pitch_source: 'str' = 'rotor under analysis', azimuth_source: 'str' = 'rotor under analysis', density_source: 'str' = 'rotor under analysis', partial_safety_factors: 'None' = None, fatigue: 'dict[str, Any] | None' = None, misses: 'tuple[dict[str, Any], ...]' = (), timings: 'dict[str, Any] | None' = None, stage_reports: 'tuple[dict[str, Any], ...] | None' = None, blade_definition: 'dict[str, Any] | None' = None, run_header: 'dict[str, Any] | None' = None, bem_times: 'dict[str, Any]' = <factory>, result_levels: 'dict[str, str] | None' = None, _result_level_archives: 'dict[str, Any]' = <factory>) -> None",
+   "members": {
+    "attach_result_levels": "(self, case_id: 'str', archive: 'object', *, solver: 'str' = '') -> 'None'",
+    "case": "(self, case_id: 'str') -> 'CaseRecord'",
+    "dump": "(self, path: 'str | Path') -> 'Path'",
+    "load": "staticmethod (path: 'str | Path') -> 'MatrixRun'",
+    "run_cases": "property -> tuple[CaseRecord, ...]",
+    "to_dict": "(self) -> 'dict[str, Any]'",
+    "write_track": "(self, case_id: 'str', track: 'str', value: 'object') -> 'None'"
+   },
+   "attributes": [
+    "azimuth_deg",
+    "azimuth_source",
+    "bem_times",
+    "blade",
+    "blade_definition",
+    "cases",
+    "category",
+    "density_kg_m3",
+    "density_source",
+    "dropped",
+    "fatigue",
+    "hub_radius_m",
+    "misses",
+    "n_blades",
+    "outer_shape",
+    "partial_safety_factors",
+    "pitch_deg",
+    "pitch_source",
+    "placeholders",
+    "result_levels",
+    "rotor_file",
+    "run_header",
+    "stage_reports",
+    "supplements_not_applied",
+    "template",
+    "template_file",
+    "timings"
+   ]
+  },
+  "tidalshell.results.ModelOptions": {
+   "kind": "class",
+   "signature": "(beam_theory: 'str' = 'euler_bernoulli', section_source: 'str' = 'elastodyn_scalars', shell_kinematics: 'str' = 'fsdt', loss_model: 'str' = 'none', rotation_terms: 'str' = 'none') -> None",
+   "members": {
+    "record": "(self) -> 'dict[str, Any]'",
+    "require_implemented": "(self) -> 'None'",
+    "require_production": "(self) -> 'None'",
+    "require_stage": "(self, stage: 'str') -> 'str'",
+    "role": "(self, stage: 'str') -> 'str'",
+    "variant_stages": "(self) -> 'tuple[str, ...]'"
+   },
+   "attributes": [
+    "beam_theory",
+    "loss_model",
+    "rotation_terms",
+    "section_source",
+    "shell_kinematics"
+   ]
+  },
+  "tidalshell.results.PLY_POINT_ABSENT": {
+   "kind": "constant",
+   "value": "{'status': 'absent', 'reason': 'no stored catalogue-rotor shell+beam pair with ply-level archives; ply-point comparison is on a small station', 'cells': None}"
+  },
+  "tidalshell.results.RESULT_LEVELS_SCHEMA": {
+   "kind": "constant",
+   "value": "'tidalshell/result-levels@1'"
+  },
+  "tidalshell.results.RESULT_LEVEL_GROUPS": {
+   "kind": "constant",
+   "value": "('gauss', 'ply', 'element', 'nodal', 'total')"
+  },
+  "tidalshell.results.ROLE_DEFAULT": {
+   "kind": "constant",
+   "value": "'default'"
+  },
+  "tidalshell.results.ROLE_VARIANT": {
+   "kind": "constant",
+   "value": "'variant'"
+  },
+  "tidalshell.results.RUNGS": {
+   "kind": "constant",
+   "value": "dict of length 5, sha256 5af6c2d998d3"
+  },
+  "tidalshell.results.ResultLevelsArchive": {
+   "kind": "class",
+   "signature": "(index: 'dict[str, Any]', arrays: 'dict[str, np.ndarray]') -> None",
+   "members": {
+    "dump": "(self, path: 'str | Path') -> 'Path'",
+    "load": "staticmethod (path: 'str | Path') -> 'ResultLevelsArchive'",
+    "size_bytes": "(self, path: 'str | Path') -> 'int'"
+   },
+   "attributes": [
+    "arrays",
+    "index"
+   ]
+  },
+  "tidalshell.results.ResultRecord": {
+   "kind": "class",
+   "signature": "(blade: 'str', load_case: 'str', entries: 'dict[str, BladeResult]' = <factory>, not_run: 'dict[str, str]' = <factory>) -> None",
+   "members": {
+    "dump": "(self, path: 'str | Path') -> 'Path'",
+    "entry": "(self, solver: 'str') -> 'BladeResult'",
+    "load": "staticmethod (path: 'str | Path') -> 'ResultRecord'",
+    "production": "property -> BladeResult",
+    "skip": "(self, solver: 'str', reason: 'str') -> 'None'",
+    "to_dict": "(self) -> 'dict[str, object]'",
+    "write": "(self, result: 'BladeResult') -> 'BladeResult'"
+   },
+   "attributes": [
+    "blade",
+    "entries",
+    "load_case",
+    "not_run"
+   ]
+  },
+  "tidalshell.results.SCHEMA": {
+   "kind": "constant",
+   "value": "'tidalshell/dlc-matrix-run@1'"
+  },
+  "tidalshell.results.SOLVER_CALCULIX": {
+   "kind": "constant",
+   "value": "'calculix'"
+  },
+  "tidalshell.results.SOLVER_GMSH": {
+   "kind": "constant",
+   "value": "'gmsh'"
+  },
+  "tidalshell.results.SOLVER_MYSTRAN": {
+   "kind": "constant",
+   "value": "'mystran'"
+  },
+  "tidalshell.results.SOLVER_NASTRAN": {
+   "kind": "constant",
+   "value": "'nastran'"
+  },
+  "tidalshell.results.SOLVER_SHELL_FEM": {
+   "kind": "constant",
+   "value": "'shell-fem'"
+  },
+  "tidalshell.results.STAGES": {
+   "kind": "constant",
+   "value": "('beam_theory', 'section_source', 'shell_kinematics', 'loss_model', 'rotation_terms')"
+  },
+  "tidalshell.results.STATUS_AWAITING_SITE": {
+   "kind": "constant",
+   "value": "'awaiting_site'"
+  },
+  "tidalshell.results.STATUS_RUN": {
+   "kind": "constant",
+   "value": "'run'"
+  },
+  "tidalshell.results.STATUS_UNRESOLVED": {
+   "kind": "constant",
+   "value": "'unresolved'"
+  },
+  "tidalshell.results.StationSummary": {
+   "kind": "class",
+   "signature": "(z: 'float', flap: 'float | None' = None, edge: 'float | None' = None, displacement: 'tuple[float, float, float] | None' = None) -> None",
+   "members": {
+    "from_dict": "staticmethod (doc: 'Mapping[str, Any]') -> 'StationSummary'",
+    "to_dict": "(self) -> 'dict[str, object]'"
+   },
+   "attributes": [
+    "displacement",
+    "edge",
+    "flap",
+    "z"
+   ]
+  },
+  "tidalshell.results.TRACKS": {
+   "kind": "constant",
+   "value": "('shell_deflection', 'beam_deflection', 'outer_ply_clpt_stress', 'outer_ply_clpt_strain', 'extreme_fibre_beam_stress', 'extreme_fibre_beam_strain', 'buckling', 'blade_vibration', 'rotor_vibration')"
+  },
+  "tidalshell.results.compare_asm_to_published": {
+   "kind": "function",
+   "signature": "(stiffness: 'np.ndarray | None', blade: 'str', *, station: 'int' = 0) -> 'dict[str, Any]'"
+  },
+  "tidalshell.results.compare_ply_points": {
+   "kind": "function",
+   "signature": "(recovered: 'Sequence[RecoveredPly]', shell: 'Mapping[str, np.ndarray] | Any', *, station_tol: 'float' = 0.02, thickness_tol: 'float' = 5e-05) -> 'dict[str, Any]'"
+  },
+  "tidalshell.results.evaluate_commercial_rows": {
+   "kind": "function",
+   "signature": "(*, search_roots: 'Sequence[str | Path]' = (), shell_modes: 'np.ndarray | None' = None, shell_frequencies_hz: 'Sequence[float] | None' = None, shell_stations_m: 'np.ndarray | None' = None, shell_translation_m: 'np.ndarray | None' = None, shell_ply_mid: 'Sequence[Mapping[str, Any]] | None' = None, published: 'Mapping[str, Mapping[str, Any]] | None' = None) -> 'dict[str, Any]'"
+  },
+  "tidalshell.results.evaluate_energy_maps": {
+   "kind": "function",
+   "signature": "(archive: 'ResultLevelsArchive', *, modal_shell: 'ModalElementEnergy | None' = None, modal_beam: 'ModalElementEnergy | None' = None, span_bins: 'int' = 8) -> 'dict[str, Any]'"
+  },
+  "tidalshell.results.evaluate_ladder": {
+   "kind": "function",
+   "signature": "(*, gauss_integrated: 'np.ndarray', element_energy: 'np.ndarray', strain_energy: 'float | None', half_work: 'float | None', applied: 'np.ndarray | None', reaction: 'np.ndarray | None', gauss_field: 'np.ndarray | None', recovered_gauss: 'np.ndarray | None', pin_includes_pr71: 'bool' = False) -> 'dict[str, Any]'"
+  },
+  "tidalshell.results.forces_from_onedfem": {
+   "kind": "function",
+   "signature": "(row: 'np.ndarray') -> 'np.ndarray'"
+  },
+  "tidalshell.results.from_beam": {
+   "kind": "function",
+   "signature": "(runner: 'Any', *, coordinates: 'np.ndarray', element_dictionary: 'Mapping[str, Any]', returned: 'Any' = None, span_axis: 'int' = 0, mesh_id: 'str' = '', suite_commits: 'Mapping[str, str] | None' = None) -> 'ResultLevelsArchive'"
+  },
+  "tidalshell.results.from_calculix": {
+   "kind": "function",
+   "signature": "(model: 'BladeModel', result: 'CcxResult', load_case: 'str', *, step: 'int' = 0, compliance: 'Sequence[Mapping[str, float]] | None' = None) -> 'BladeResult'"
+  },
+  "tidalshell.results.from_extractor": {
+   "kind": "function",
+   "signature": "(extractor: 'Any', *, locators: 'Mapping[int, tuple[float, str]] | None' = None, span_axis: 'int' = 2, solver: 'str' = 'shell-fem', mesh_id: 'str' = '', suite_commits: 'Mapping[str, str] | None' = None, include_plies: 'bool' = True) -> 'ResultLevelsArchive'"
+  },
+  "tidalshell.results.from_gmsh": {
+   "kind": "function",
+   "signature": "(model: 'BladeModel', load_case: 'str') -> 'BladeResult'"
+  },
+  "tidalshell.results.from_mystran": {
+   "kind": "function",
+   "signature": "(model: 'BladeModel', static: 'SolverResult', modal: 'SolverResult', load_case: 'str', subcase: 'int', compliance: 'Sequence[Mapping[str, float]] | None' = None) -> 'BladeResult'"
+  },
+  "tidalshell.results.from_nastran": {
+   "kind": "function",
+   "signature": "(model: 'BladeModel', static: 'SolverResult', modal: 'SolverResult', load_case: 'str', subcase: 'int', compliance: 'Sequence[Mapping[str, float]] | None' = None) -> 'BladeResult'"
+  },
+  "tidalshell.results.from_shell_fem": {
+   "kind": "function",
+   "signature": "(model: 'BladeModel', run: 'ShellFemRun', load_case: 'str') -> 'BladeResult'"
+  },
+  "tidalshell.results.locators_from_kernel": {
+   "kind": "function",
+   "signature": "(part: 'Any', source_elements: 'Sequence[Sequence[int]] | None' = None) -> 'dict[int, tuple[float, str]]'"
+  },
+  "tidalshell.results.mac": {
+   "kind": "function",
+   "signature": "(phi_a: 'np.ndarray', phi_b: 'np.ndarray') -> 'float | None'"
+  },
+  "tidalshell.results.mesh_identity": {
+   "kind": "function",
+   "signature": "(mesh: 'object') -> 'str'"
+  },
+  "tidalshell.results.options_of": {
+   "kind": "function",
+   "signature": "(params: 'object') -> 'ModelOptions'"
+  },
+  "tidalshell.results.production_options": {
+   "kind": "function",
+   "signature": "() -> 'ModelOptions'"
+  },
+  "tidalshell.results.recover_plies": {
+   "kind": "function",
+   "signature": "(analysis: 'Any', forces: 'np.ndarray', samples: 'Sequence[tuple[int, float, str]]', *, station_m: 'float', points_per_ply: 'int' = 3) -> 'list[RecoveredPly]'"
+  },
+  "tidalshell.results.region_of": {
+   "kind": "function",
+   "signature": "(*, partition: 'str', layers: 'Sequence[str]' = (), surface: 'str' = '') -> 'str'"
+  },
+  "tidalshell.results.stored_calculix_frd": {
+   "kind": "function",
+   "signature": "(roots: 'Sequence[str | Path]' = ()) -> 'list[Path]'"
+  },
+  "tidalshell.results.with_energy_maps": {
+   "kind": "function",
+   "signature": "(archive: 'ResultLevelsArchive', *, modal_shell: 'ModalElementEnergy | None' = None, modal_beam: 'ModalElementEnergy | None' = None, span_bins: 'int' = 8) -> 'ResultLevelsArchive'"
+  },
+  "tidalshell.solvers.AbaqusResult": {
+   "kind": "class",
+   "signature": "(deck: 'Path', returncode: 'int', completed: 'bool', dat: 'Path | None', errors: 'tuple[str, ...]' = (), runner: 'AbaqusRunner | None' = None) -> None",
+   "members": {
+    "buckling_factors": "(self) -> 'list[float]'",
+    "eigenfrequencies": "(self) -> 'list[float]'",
+    "mode_shapes": "(self) -> 'tuple[list[int], list[list[tuple[float, float, float]]]]'",
+    "raise_on_failure": "(self) -> 'AbaqusResult'"
+   },
+   "attributes": [
+    "completed",
+    "dat",
+    "deck",
+    "errors",
+    "returncode",
+    "runner"
+   ]
+  },
+  "tidalshell.solvers.AbaqusRunner": {
+   "kind": "class",
+   "signature": "(executable: 'str | Path | None' = None, cpus: 'int' = 8, memory: 'str' = '70%') -> 'None'",
+   "members": {
+    "available": "property -> bool",
+    "call": "(self, args: 'list[str]', cwd: 'Path', timeout: 'float') -> 'int'",
+    "run": "(self, deck: 'Path', timeout: 'float' = 21600.0) -> 'AbaqusResult'"
+   },
+   "attributes": [
+    "cpus",
+    "executable",
+    "memory"
+   ]
+  },
+  "tidalshell.solvers.CcxResult": {
+   "kind": "class",
+   "signature": "(deck: 'Path', returncode: 'int', normal_termination: 'bool', dat: 'Path | None', errors: 'tuple[str, ...]' = ()) -> None",
+   "members": {
+    "buckling_factors": "(self) -> 'list[float]'",
+    "displacements": "(self) -> 'list[dict[int, tuple[float, float, float]]]'",
+    "eigenfrequencies": "(self) -> 'list[float]'",
+    "raise_on_failure": "(self) -> 'CcxResult'",
+    "reaction_totals": "(self) -> 'list[tuple[float, float, float]]'",
+    "total_mass": "(self) -> 'float'"
+   },
+   "attributes": [
+    "dat",
+    "deck",
+    "errors",
+    "normal_termination",
+    "returncode"
+   ]
+  },
+  "tidalshell.solvers.CcxRunner": {
+   "kind": "class",
+   "signature": "(executable: 'str | Path | None' = None, threads: 'int' = 4) -> 'None'",
+   "members": {
+    "available": "property -> bool",
+    "run": "(self, deck: 'Path', timeout: 'float' = 7200.0) -> 'CcxResult'"
+   },
+   "attributes": [
+    "executable",
+    "threads"
+   ]
+  },
+  "tidalshell.solvers.MYSTRAN_DIALECT": {
+   "kind": "constant",
+   "value": "tidalshell.SolverDialect"
+  },
+  "tidalshell.solvers.MystranRunner": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(executable: 'str | Path | None' = None) -> 'None'",
+   "members": {
+    "available": "property -> bool",
+    "run": "(self, deck: 'Path', timeout: 'float' = 3600.0) -> 'SolverResult'"
+   },
+   "attributes": [
+    "dialect",
+    "executable"
+   ]
+  },
+  "tidalshell.solvers.NASTRAN_DIALECT": {
+   "kind": "constant",
+   "value": "tidalshell.SolverDialect"
+  },
+  "tidalshell.solvers.NastranRunner": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(executable: 'str | Path | None' = None, smp: 'int' = 8) -> 'None'",
+   "members": {
+    "available": "property -> bool",
+    "run": "(self, deck: 'Path', timeout: 'float' = 3600.0) -> 'SolverResult'"
+   },
+   "attributes": [
+    "dialect",
+    "executable",
+    "smp"
+   ]
+  },
+  "tidalshell.solvers.ShellFemCase": {
+   "kind": "class",
+   "signature": "(name: 'str', load_set: 'int', displacements: 'dict[int, np.ndarray]') -> None",
+   "members": {
+    "translation": "(self, node_ids: 'Sequence[int]') -> 'np.ndarray'"
+   },
+   "attributes": [
+    "displacements",
+    "load_set",
+    "name"
+   ]
+  },
+  "tidalshell.solvers.ShellFemRun": {
+   "kind": "class",
+   "signature": "(blade: 'object', cases: 'tuple[ShellFemCase, ...]') -> None",
+   "attributes": [
+    "blade",
+    "cases"
+   ]
+  },
+  "tidalshell.solvers.ShellFemRunner": {
+   "kind": "class",
+   "signature": "()",
+   "members": {
+    "solve": "(self, model: 'BladeModel', loads: 'Sequence[LoadCaseSource] | None' = None) -> 'ShellFemRun'"
+   }
+  },
+  "tidalshell.solvers.SolverDialect": {
+   "kind": "class",
+   "signature": "(name: 'str', inline_includes: 'bool' = False, extra_params: 'tuple[str, ...]' = (), mass_as_nsm: 'bool' = False) -> None",
+   "attributes": [
+    "extra_params",
+    "inline_includes",
+    "mass_as_nsm",
+    "name"
+   ]
+  },
+  "tidalshell.solvers.SolverError": {
+   "kind": "class",
+   "bases": [
+    "Exception",
+    "BaseException"
+   ],
+   "signature": ""
+  },
+  "tidalshell.solvers.SolverRegistry": {
+   "kind": "class",
+   "bases": [
+    "typing.Generic"
+   ],
+   "signature": "() -> 'None'",
+   "members": {
+    "create": "(self, name: 'str', **options: 'object') -> 'SolverT'",
+    "names": "(self) -> 'list[str]'",
+    "register": "(self, name: 'str', factory: 'Callable[..., SolverT]') -> 'None'"
+   }
+  },
+  "tidalshell.solvers.SolverResult": {
+   "kind": "class",
+   "signature": "(deck: 'Path', returncode: 'int', normal_termination: 'bool', f06: 'Path | None', op2: 'Path | None', fatal: 'tuple[str, ...]' = (), warnings: 'Counter[str]' = <factory>) -> None",
+   "members": {
+    "buckling_factors": "(self) -> 'list[float]'",
+    "eigenfrequencies": "(self) -> 'list[float]'",
+    "ply_stresses": "(self) -> 'dict[int, dict[tuple[int, int], tuple[float, float, float]]]'",
+    "raise_on_failure": "(self) -> 'SolverResult'",
+    "read_op2": "(self)"
+   },
+   "attributes": [
+    "deck",
+    "f06",
+    "fatal",
+    "normal_termination",
+    "op2",
+    "returncode",
+    "warnings"
+   ]
+  },
+  "tidalshell.solvers.SolverRunner": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "available": "property -> bool",
+    "run": "(self, deck: 'Path', timeout: 'float' = 3600.0) -> 'SolverResult'"
+   },
+   "attributes": [
+    "dialect"
+   ]
+  },
+  "tidalshell.solvers.SolverStatus": {
+   "kind": "class",
+   "bases": [
+    "enum.Enum"
+   ],
+   "values": {
+    "SUCCESS": "'success'",
+    "SKIPPED": "'skipped'",
+    "FAILED": "'failed'"
+   }
+  },
+  "tidalshell.solvers.kinematics_model": {
+   "kind": "function",
+   "signature": "(options: 'ModelOptions | None' = None) -> 'object'"
+  },
+  "tidalshell.solvers.shell.CalculiXDeck": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.CalculiXDeckWriter": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.CalculiXResultReader": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.CalculixSolver": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC",
+    "typing.Generic"
+   ],
+   "signature": "(**options: 'Any') -> 'None'",
+   "members": {
+    "available": "(self) -> 'bool'",
+    "solve": "(self, model: 'ModelT') -> 'ResultT'"
+   },
+   "attributes": [
+    "adapter",
+    "family",
+    "name"
+   ]
+  },
+  "tidalshell.solvers.shell.DeckCatalogue": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.GLOBAL_COMPONENTS": {
+   "kind": "constant",
+   "value": "('sxx', 'syy', 'txy', 'tyz', 'txz')"
+  },
+  "tidalshell.solvers.shell.MATERIAL_COMPONENTS": {
+   "kind": "constant",
+   "value": "('s11', 's22', 't12', 't23', 't13')"
+  },
+  "tidalshell.solvers.shell.NastranDeck": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.NastranDeckWriter": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.NastranF06Reader": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.NastranFieldFormatter": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.NastranSolver": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC",
+    "typing.Generic"
+   ],
+   "signature": "(**options: 'Any') -> 'None'",
+   "members": {
+    "available": "(self) -> 'bool'",
+    "solve": "(self, model: 'ModelT') -> 'ResultT'"
+   },
+   "attributes": [
+    "adapter",
+    "family",
+    "name"
+   ]
+  },
+  "tidalshell.solvers.shell.ProcessRunner": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.ShellCase": {
+   "kind": "class",
+   "signature": "(mesh: 'FEAMesh', boundary_conditions: 'BoundaryConditions', load_case: 'LoadCase', title: 'str' = 'laminate_model', monitor_elements: 'tuple[int, ...]' = (), buckling_modes: 'int' = 0) -> None",
+   "attributes": [
+    "boundary_conditions",
+    "buckling_modes",
+    "load_case",
+    "mesh",
+    "monitor_elements",
+    "title"
+   ]
+  },
+  "tidalshell.solvers.shell.ShellFemSolver": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC",
+    "typing.Generic"
+   ],
+   "signature": "(**options: 'Any') -> 'None'",
+   "members": {
+    "available": "(self) -> 'bool'",
+    "solve": "(self, model: 'ModelT') -> 'ResultT'"
+   },
+   "attributes": [
+    "adapter",
+    "family",
+    "name"
+   ]
+  },
+  "tidalshell.solvers.shell.ShellResult": {
+   "kind": "class",
+   "signature": "(solver: 'str', status: 'SolverStatus', displacements: 'dict[int, np.ndarray]' = <factory>, stress_profiles: 'dict[int, dict[str, ThicknessProfile]]' = <factory>, runtime: 'float' = 0.0, message: 'str' = '', files: 'dict[str, Path]' = <factory>, info: 'dict[str, object]' = <factory>, buckling_factors: 'np.ndarray' = <factory>, buckling_shapes: 'list[dict[int, np.ndarray]]' = <factory>) -> None",
+   "members": {
+    "max_abs_displacement": "(self, dof: 'int') -> 'float'",
+    "ok": "property -> bool",
+    "profile": "(self, element_id: 'int', frame: 'str') -> 'ThicknessProfile | None'"
+   },
+   "attributes": [
+    "buckling_factors",
+    "buckling_shapes",
+    "displacements",
+    "files",
+    "info",
+    "message",
+    "runtime",
+    "solver",
+    "status",
+    "stress_profiles"
+   ]
+  },
+  "tidalshell.solvers.shell.ShellSolver": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC",
+    "typing.Generic"
+   ],
+   "signature": "()",
+   "members": {
+    "available": "(self) -> 'bool'",
+    "solve": "(self, model: 'ModelT') -> 'ResultT'"
+   },
+   "attributes": [
+    "family",
+    "name"
+   ]
+  },
+  "tidalshell.solvers.shell.SolverStatus": {
+   "same as": "tidalshell.solvers.SolverStatus"
+  },
+  "tidalshell.solvers.shell.UnsupportedFeatureError": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.equivalent_alphas": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.equivalent_nodal_forces": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.equivalent_thermal_load": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.gauss2_heights": {
+   "kind": "from shell_fem"
+  },
+  "tidalshell.solvers.shell.shell_solvers": {
+   "kind": "function",
+   "signature": "() -> tidalshell.SolverRegistry[tidalshell.ShellSolver]"
+  },
+  "tidalshell.solvers.shell.to_analysis_model": {
+   "kind": "function",
+   "signature": "(case: 'ShellCase') -> 'AnalysisModel'"
+  },
+  "tidalshell.solvers.shell.to_shell_result": {
+   "kind": "function",
+   "signature": "(name: 'str', result: 'KernelResult') -> 'ShellResult'"
+  },
+  "tidalshell.strength.Allowables": {
+   "kind": "class",
+   "signature": "(xt: 'float', xc: 'float', yt: 'float', yc: 'float', s: 'float') -> None",
+   "members": {
+    "complete": "property -> bool",
+    "of": "classmethod (cls, material: 'OrthotropicMaterial') -> 'Allowables | None'",
+    "strength": "(self, transverse_shear: 'float | None' = None) -> 'StrengthProperties3D'"
+   },
+   "attributes": [
+    "s",
+    "xc",
+    "xt",
+    "yc",
+    "yt"
+   ]
+  },
+  "tidalshell.strength.Envelope": {
+   "kind": "class",
+   "signature": "(index: 'FloatArray', ply: 'IntArray', position: 'IntArray', mode: 'tuple[str, ...]') -> None",
+   "attributes": [
+    "index",
+    "mode",
+    "ply",
+    "position"
+   ]
+  },
+  "tidalshell.strength.FF": {
+   "kind": "constant",
+   "value": "'fibre_failure'"
+  },
+  "tidalshell.strength.FailureCriterion": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "index": "(self, stress: 'FloatArray', allow: 'Allowables') -> 'FloatArray'",
+    "modes": "(self, stress: 'FloatArray', allow: 'Allowables') -> 'dict[str, FloatArray]'"
+   },
+   "attributes": [
+    "name"
+   ]
+  },
+  "tidalshell.strength.FailureEvaluator": {
+   "kind": "class",
+   "signature": "(materials: 'Sequence[Material]', criteria: 'Sequence[FailureCriterion] | None' = None, material_factor: 'float | Mapping[str, float]' = 1.0, ply_level: 'Mapping[str, PlyLevel] | None' = None) -> 'None'",
+   "members": {
+    "evaluate": "(self, plies: 'PlyResults') -> 'FailureResults'",
+    "unrated": "(self) -> 'tuple[str, ...]'",
+    "unrated_modes": "(self) -> 'dict[str, dict[str, tuple[str, ...]]]'"
+   },
+   "attributes": [
+    "allowables",
+    "criteria",
+    "material_factor",
+    "ply_level"
+   ]
+  },
+  "tidalshell.strength.FailureResults": {
+   "kind": "class",
+   "signature": "(plies: 'PlyResults', indices: 'dict[str, FloatArray]', modes: 'dict[str, dict[str, FloatArray]]') -> None",
+   "members": {
+    "envelope": "(self, criterion: 'str', n_elements: 'int') -> 'Envelope'"
+   },
+   "attributes": [
+    "indices",
+    "modes",
+    "plies"
+   ]
+  },
+  "tidalshell.strength.Hashin": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(transverse_shear: 'float | None' = None, name: 'str' = 'hashin') -> None",
+   "members": {
+    "index": "(self, stress: 'FloatArray', allow: 'Allowables') -> 'FloatArray'",
+    "modes": "(self, stress: 'FloatArray', allow: 'Allowables') -> 'dict[str, FloatArray]'"
+   },
+   "attributes": [
+    "name",
+    "transverse_shear"
+   ]
+  },
+  "tidalshell.strength.IFF": {
+   "kind": "constant",
+   "value": "'inter_fibre_failure'"
+  },
+  "tidalshell.strength.MaxStress": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "index": "(self, stress: 'FloatArray', allow: 'Allowables') -> 'FloatArray'",
+    "modes": "(self, stress: 'FloatArray', allow: 'Allowables') -> 'dict[str, FloatArray]'"
+   },
+   "attributes": [
+    "name"
+   ]
+  },
+  "tidalshell.strength.MidSurfaceStrains": {
+   "kind": "class",
+   "signature": "(eps0: 'FloatArray', kappa: 'FloatArray') -> None",
+   "attributes": [
+    "eps0",
+    "kappa"
+   ]
+  },
+  "tidalshell.strength.POSITIONS": {
+   "kind": "constant",
+   "value": "('bottom', 'mid', 'top')"
+  },
+  "tidalshell.strength.PlyLevel": {
+   "kind": "class",
+   "signature": "(ply: 'OrthotropicMaterial', angles: 'tuple[float, ...]' = (45.0, -45.0)) -> None",
+   "attributes": [
+    "angles",
+    "ply"
+   ]
+  },
+  "tidalshell.strength.PlyResults": {
+   "kind": "class",
+   "signature": "(element: 'AnyArray', ply: 'AnyArray', position: 'AnyArray', zeta: 'FloatArray', material: 'AnyArray', material_names: 'tuple[str, ...]', strain: 'FloatArray', stress: 'FloatArray') -> None",
+   "members": {
+    "select": "(self, mask: 'AnyArray') -> 'PlyResults'"
+   },
+   "attributes": [
+    "element",
+    "material",
+    "material_names",
+    "ply",
+    "position",
+    "strain",
+    "stress",
+    "zeta"
+   ]
+  },
+  "tidalshell.strength.PlyStressRecovery": {
+   "kind": "class",
+   "signature": "(mesh: 'ShellMesh', properties: 'ElementProperties', axes: 'MaterialAxes') -> 'None'",
+   "members": {
+    "recover": "(self, displacements: 'FloatArray') -> 'PlyResults'"
+   },
+   "attributes": [
+    "axes",
+    "materials",
+    "mesh",
+    "properties"
+   ]
+  },
+  "tidalshell.strength.TsaiHill": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "index": "(self, stress: 'FloatArray', allow: 'Allowables') -> 'FloatArray'",
+    "modes": "(self, stress: 'FloatArray', allow: 'Allowables') -> 'dict[str, FloatArray]'"
+   },
+   "attributes": [
+    "name"
+   ]
+  },
+  "tidalshell.strength.TsaiWu": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(f12: 'float' = -0.5, name: 'str' = 'tsai_wu') -> None",
+   "members": {
+    "index": "(self, stress: 'FloatArray', allow: 'Allowables') -> 'FloatArray'",
+    "modes": "(self, stress: 'FloatArray', allow: 'Allowables') -> 'dict[str, FloatArray]'"
+   },
+   "attributes": [
+    "f12",
+    "name"
+   ]
+  },
+  "tidalshell.strength.default_criteria": {
+   "kind": "function",
+   "signature": "() -> 'tuple[FailureCriterion, ...]'"
+  },
+  "tidalshell.strength.gl2010_material_factor": {
+   "kind": "function",
+   "signature": "(unidirectional: 'bool', postcured: 'bool' = True, process: 'str' = 'infusion') -> 'float'"
+  },
+  "tidalshell.strength.midsurface_strains": {
+   "kind": "function",
+   "signature": "(mesh: 'ShellMesh', axes: 'MaterialAxes', displacements: 'FloatArray') -> 'MidSurfaceStrains'"
+  },
+  "tidalshell.strength.nodal_displacements": {
+   "kind": "function",
+   "signature": "(table: 'object', n_nodes: 'int', index: 'int' = 0) -> 'FloatArray'"
+  },
+  "tidalshell.strength.rotate_strain": {
+   "kind": "function",
+   "signature": "(strain: 'FloatArray', angle_deg: 'float') -> 'FloatArray'"
+  }
+ }
+}

@@ -12,7 +12,7 @@ from scipy.spatial import cKDTree
 
 from tidalshell.app import BladeModel, create_builder, create_exporter
 from tidalshell.core.types import FeatureClass
-from tidalshell.export.fields import format_float, large_card, small_card
+from tidalshell.export import format_float, large_card, small_card
 from tidalshell.params import ModelParams, PlyGroupSpec
 
 

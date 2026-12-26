@@ -19,17 +19,19 @@ import pytest
 
 pytest.importorskip("shell_fem")
 
+from laminate_constitutive_model import (
+    FSDTModel,
+    HygrothermalState,
+    Laminate,
+    create_default_library,
+)
 from shell_fem import (
     DOF,
     BoundaryConditions,
     FEAMesh,
-    FSDTModel,
-    HygrothermalState,
-    Laminate,
     LoadCase,
     RectangularPlateBuilder,
     StressDistributionVerifier,
-    create_default_library,
 )
 
 from tidalshell.solvers.contract import SolverStatus

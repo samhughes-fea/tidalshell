@@ -45,7 +45,8 @@ P_NONLINEAR = 1.8e6
 
 def build(seg: Segment, prismatic: bool = False, n_span: int = N_SPAN, h_over_chord: float = 0.03):
     from implicit_geometry_kernel.mesh import quadratic_shell_mesh, shell_mesh
-    from shell_fem import BladeBuilder, FSDTModel
+    from laminate_constitutive_model import FSDTModel
+    from shell_fem import BladeBuilder
 
     lams = seg.record.shell_laminates(seg.model)
     geo = seg.geometry(prismatic)

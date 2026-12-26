@@ -37,7 +37,8 @@ def run(
     h_over_chord: float = H_OVER_CHORD,
 ) -> dict:
     from implicit_geometry_kernel.mesh import quadratic_shell_mesh, shell_mesh
-    from shell_fem import BladeBuilder, FSDTModel, beam_section_properties
+    from laminate_constitutive_model import FSDTModel
+    from shell_fem import BladeBuilder, beam_section_properties
 
     m = record.station_model(index)
     length = length_chords * m.chord

@@ -232,8 +232,7 @@ class BladeLayers:
 def _mass_only_card(material: Mapping[str, Any]) -> Any:
     """The card of a windIO material with no modulus: its density, and 1 Pa for stiffness,
     since a laminate takes no ply of zero stiffness."""
-    from laminate_constitutive_model.laminate_materials import MaterialCard
-    from laminate_constitutive_model.laminate_materials_3d import ElasticProperties3D
+    from laminate_constitutive_model import ElasticProperties3D, MaterialCard
 
     return MaterialCard(str(material["name"]), ElasticProperties3D.isotropic(1.0, 0.3), None,
                         density=float(material["rho"]))
@@ -251,8 +250,7 @@ def plane_stress_cards(materials: Iterable[Mapping[str, Any]]) -> dict[str, Any]
     A material that is not admissible in plane stress either is still refused, and so is one
     with no modulus.
     """
-    from laminate_constitutive_model.laminate_materials import MaterialCard
-    from laminate_constitutive_model.laminate_materials_3d import ElasticProperties3D
+    from laminate_constitutive_model import ElasticProperties3D, MaterialCard
     from plybook.windio import material_card
 
     def values(entry: Any) -> list[float]:

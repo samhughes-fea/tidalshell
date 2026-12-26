@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from laminate_constitutive_model.laminate_mechanics import Laminate
+from laminate_constitutive_model import Laminate
 from shell_fem.pre_processing.containers.boundary_conditions import BoundaryConditions
 from shell_fem.pre_processing.containers.mesh import FEAMesh
 from shell_fem.pre_processing.load_library.load_case import LoadCase

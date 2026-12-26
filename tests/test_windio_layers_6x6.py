@@ -65,8 +65,7 @@ def test_only_cards_that_are_not_admissible_in_3d_are_replaced() -> None:
 
 @pytest.mark.parametrize("nu", [0.3, 0.5])
 def test_the_shell_solver_takes_an_isotropic_ply_in_plane_stress(nu: float) -> None:
-    from laminate_constitutive_model.laminate_kinematics import integrate_abd
-    from laminate_constitutive_model.laminate_mechanics import Laminate, Ply
+    from laminate_constitutive_model import Laminate, Ply, integrate_abd
 
     from tidalshell.composite.laminates import material_card
 
