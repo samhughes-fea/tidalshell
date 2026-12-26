@@ -126,7 +126,7 @@ def test_performance_without_stored_loads_stays_absent(tmp_path: Path) -> None:
 
 def test_record_loss_variants_keeps_default_none_and_does_not_invent_exp001() -> None:
     shape = OuterShape(
-        z_m=(1.0, 2.0, 3.0), chord_m=(0.4, 0.3, 0.2), twist_deg=(8.0, 4.0, 0.0),
+        r_m=(1.0, 2.0, 3.0), chord_m=(0.4, 0.3, 0.2), twist_deg=(8.0, 4.0, 0.0),
         aerofoil=("root", "mid", "tip"), hub_radius_m=1.0, tip_radius_m=3.0)
     point = OperatingPoint(
         inflow=Inflow(speed_m_s=2.0, density_kg_m3=1025.0),

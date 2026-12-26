@@ -340,8 +340,9 @@ fluid density, depth and vapour pressure as inputs, these are the added mass of 
 section (heave and pitch), the buoyancy per length and the cavitation margin. The kernel
 gives the geometry they need (`chord_point`, `oml_area`); 1d-fem and shell-fem put the
 coefficients they are handed on their elements and solve; tidalshell keeps the site
-(currents, waves, depth) and the blade's position in it. This names the owner; the
-formulas have not moved yet (see [the water loads](#known-overlaps-in-the-water-loads)).
+(currents, waves, depth) and the blade's position in it. The inputs that still
+compute them in 1d-fem and shell-fem are listed under
+[the water loads](#known-overlaps-in-the-water-loads).
 
 rotor-dynamics assembles a rotor from blade modal models, hub, shaft and load series. It
 never computes blade modes or sections: centrifugal stiffening and the blade eigenproblem
@@ -579,15 +580,16 @@ first; "now" means the owner already has it.
 
 ## Known overlaps in the water loads
 
-bem has owned these since 2026-12-26; nothing has moved yet. Each row follows
-[Resolving an overlap](#resolving-an-overlap), starting with the capability in bem.
+bem has owned these since 2026-12-26 and has the formulas since 0.3.0. 1d-fem
+takes the coefficients from the caller, and tidalshell gets them from bem
+(`src/loads/water.py`, `src/aero/pressure_map.py`). What is left is the inputs that
+still compute them in the structural tools:
 
-| Where | What it does today | Stays there | Goes to bem |
-|---|---|---|---|
-| 1d-fem `element_library/added_mass.py` | Strip-heave added mass and rotary added inertia of a flat plate, on beam elements | the element matrices, from coefficients per element | the coefficients from chord and density |
-| shell-fem `element_library/added_mass.py` | The same flat-plate formula, on shell elements | the element matrices, from a coefficient | the coefficient from chord and density |
-| 1d-fem `element_library/hydrostatic.py` | Weight and buoyancy of a beam as a static prestress | the prestress, from a load per length and its centre | the buoyancy per length from displaced area and density |
-| tidalshell `src/aero/pressure_map.py` | Cavitation margin from bem's chordwise Cp | mapping pressures onto the mesh | the margin per station |
+| Where | What still computes them | State |
+|---|---|---|
+| 1d-fem `element_library/added_mass.py` | flat-plate added mass and pitch added inertia from fluid density and chord | deprecated, removed in 1d-fem 0.9.0 |
+| 1d-fem `element_library/hydrostatic.py` | buoyancy from fluid density and displaced area | deprecated, removed in 1d-fem 0.9.0 |
+| shell-fem `element_library/added_mass.py` | flat-plate added mass from fluid density and chord | next: a coefficient from the caller, then the same deprecation; tidalshell does not use it |
 
 ## Adapter work still to do
 

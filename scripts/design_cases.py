@@ -89,7 +89,7 @@ def loop_section_load(model: BladeModel, polars: str) -> Any:
     """
     shape = outer_shape(model)
     point = operating_point_from_params(model.params)
-    radii = np.asarray(shape.z_m, dtype=np.float64)
+    radii = np.asarray(shape.r_m, dtype=np.float64)
     z = radii - model.blade.hub_radius
     chord = np.asarray(shape.chord_m, dtype=np.float64)
     aero = model.params.aero

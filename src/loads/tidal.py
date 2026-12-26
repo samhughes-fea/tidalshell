@@ -513,8 +513,8 @@ class DesignLoadBuilder:
         from bem import AerodynamicLoadCase
 
         load = section_load if isinstance(section_load, AerodynamicLoadCase) else None
-        z = np.zeros(0) if load is None else np.asarray(load.z_m, dtype=np.float64)
-        fy = np.zeros(0) if load is None else np.asarray(load.force_y_n_per_m, dtype=np.float64)
+        z = np.zeros(0) if load is None else np.asarray(load.r_m, dtype=np.float64)
+        fy = np.zeros(0) if load is None else np.asarray(load.force_X_n_per_m, dtype=np.float64)
         thrust = (float(np.sum(0.5 * (fy[1:] + fy[:-1]) * np.diff(z))) if z.size > 1 else 0.0)
         alpha = (np.zeros(1) if load is None
                  else np.degrees(np.asarray(load.angle_of_attack_rad, dtype=np.float64)))

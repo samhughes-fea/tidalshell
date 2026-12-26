@@ -286,6 +286,7 @@ def test_buoyancy_hands_1d_fem_a_beam_axis_gravity() -> None:
     assert settings["gravity"] == (3.0, 2.0, 1.0)      # B (X, Y, Z) is beam (z, y, x)
     assert settings["weight"] is True
     assert np.asarray(settings["centre"]).shape == (1, 2)
+    assert settings["buoyancy_per_length"] == pytest.approx([1025.0 * np.sqrt(14.0) * 0.2])
     record = b.record()
     assert record["buoyancy_per_length_n_m"][0] == pytest.approx(1025.0 * np.sqrt(14.0) * 0.2)
     with pytest.raises(ValueError, match="zero outer-mould-line area"):
@@ -334,7 +335,8 @@ def test_in_water_rung_takes_weight_and_buoyancy_into_the_parked_modes() -> None
 
 def test_rotary_inertia_is_on_for_the_plates_and_recorded() -> None:
     plates = _plates()
-    assert plates.settings()["rotary_inertia"] is True
+    assert plates.settings()["inertia_per_length"][0] == pytest.approx(
+        1025.0 * np.pi * (0.05 / 2.0) ** 4 / 8.0)
     record = plates.record()
     assert record["rotary_added_inertia_kg_m2_per_m"][0] == pytest.approx(
         1025.0 * np.pi * (0.05 / 2.0) ** 4 / 8.0)

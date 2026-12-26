@@ -104,6 +104,10 @@ from the same geometry and laminates, so their results can be compared one to on
   hand-off states corrected, missing overlaps listed, and one exception recorded:
   section distortion may compare neighbouring stations (owner)
   ([boundaries](boundaries.md#hand-offs-between-the-tools)).
+* Water loads come from bem (2026-12-26): the added mass, pitch added inertia and buoyancy
+  per length and the cavitation margin are bem's functions, and 1d-fem takes the
+  coefficients (`loads/water.py`). The parked modes in water agree with the earlier ones
+  to rounding ([boundaries](boundaries.md#known-overlaps-in-the-water-loads)).
 
 ## In progress
 

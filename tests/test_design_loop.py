@@ -35,7 +35,7 @@ from tidalshell.solvers.runner import SolverError
 from tidalshell.solvers.shellfem import ShellFemCase, ShellFemRun
 
 ROOT = Path(__file__).resolve().parents[1]
-_BEM_PIN = "dcdffb942692c84aa262dbdf39041ada2a8cc6d7"
+_BEM_PIN = "6c42ab667dd0a4a97438d0fe8d0fbc19a7892be7"
 _ROTOR_PIN = "253f79b8a1fe4a0cf10ad92648e9744249cb4fec"
 
 
@@ -123,7 +123,7 @@ def _polar(aerofoil: str, alpha_rad: float) -> tuple[float, float, float]:
 
 def _outer() -> OuterShape:
     return OuterShape(
-        z_m=(10.0, 11.0), chord_m=(1.5, 1.5), twist_deg=(0.0, 0.0),
+        r_m=(10.0, 11.0), chord_m=(1.5, 1.5), twist_deg=(0.0, 0.0),
         aerofoil=("plate", "plate"))
 
 
@@ -261,8 +261,8 @@ def test_loop_calls_bem_and_assembles_the_given_blade_modes(
     nodes = model.kernel_shell.nodes  # type: ignore[attr-defined]
     forces = solver.loads[0].forces
     assert forces == pytest.approx(distributed_forces(nodes, direct))
-    assert forces[:, 0].sum() == pytest.approx(0.5 * direct.force_x_n_per_m.sum())
-    assert forces[:, 1].sum() == pytest.approx(0.5 * direct.force_y_n_per_m.sum())
+    assert forces[:, 0].sum() == pytest.approx(0.5 * direct.force_Y_n_per_m.sum())
+    assert forces[:, 1].sum() == pytest.approx(0.5 * direct.force_X_n_per_m.sum())
     assert forces[:, 2].sum() == pytest.approx(0.0)
     assert result.load.lift_n_per_m == pytest.approx(direct.lift_n_per_m)
     assert result.load.drag_n_per_m == pytest.approx(direct.drag_n_per_m)
@@ -395,12 +395,12 @@ def test_kernel_stations_set_the_radii_and_the_forces_use_span() -> None:
         return 0.0, 0.04, 0.02
 
     shape = outer_shape(model)
-    assert shape.z_m == (1.0, 3.0)
+    assert shape.r_m == (1.0, 3.0)
     assert shape.chord_m == (2.0, 1.0)
     assert shape.twist_deg == (8.0, 1.0)
     assert shape.aerofoil == ("root", "tip")
     load = blade_load_case(model, _point(), polar)
-    assert load.z_m == pytest.approx((1.0, 3.0))
+    assert load.r_m == pytest.approx((1.0, 3.0))
     assert load.pitch_moment_nm_per_m != pytest.approx(0.0)
     forces = distributed_forces(xyz, load, 1.0)
     assert forces[:, 2].sum() == pytest.approx(0.0)

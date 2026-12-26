@@ -256,7 +256,7 @@ owns = [
   "rotor totals: thrust, torque, power, Cp, Ct",
   "section polars: the XFOIL driver as a polar provider, Viterna extrapolation, spanwise interpolation",
   "aerodynamic load cases: distributed lift, drag and pitch moment in the blade frame, and chordwise Cp(x/c) per station at the solved angle of attack",
-  "water loads per station from the outer shape: added mass, buoyancy and cavitation margin (owner 2026-12-26; the formulas still sit in 1d-fem, shell-fem and tidalshell)",
+  "water loads per station from the outer shape: added mass, buoyancy and cavitation margin (owner 2026-12-26; 1d-fem's inputs that still compute them are deprecated, shell-fem's follow)",
 ]
 never = [
   "geometry (chord, twist and aerofoil coordinates arrive as inputs; no kernel import)",

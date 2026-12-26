@@ -115,7 +115,7 @@ def station_labels(n: int) -> list[str]:
 def outer_shape(geom: RotorGeometry) -> OuterShape:
     """The annuli as bem's outer shape (radius, width, chord, twist in degrees)."""
     return OuterShape(
-        z_m=tuple(float(v) for v in geom.r),
+        r_m=tuple(float(v) for v in geom.r),
         chord_m=tuple(float(v) for v in geom.chord),
         twist_deg=tuple(float(v) for v in np.degrees(geom.twist)),
         aerofoil=tuple(station_labels(len(geom.r))),
@@ -154,7 +154,7 @@ def section_polar(provider: PolarProvider, shape: OuterShape) -> SectionPolar:
     returns 0, a polar without a moment, not a measured zero.
     """
     radii: dict[str, float] = {}
-    for name, z in zip(shape.aerofoil, shape.z_m, strict=True):
+    for name, z in zip(shape.aerofoil, shape.r_m, strict=True):
         radius = float(z)
         previous = radii.get(name)
         if previous is not None and previous != radius:
@@ -189,7 +189,7 @@ def solve_rotor(polars: PolarProvider, geom: RotorGeometry, op: OperatingPoint, 
                                  fallback=FALLBACK_NING, pressure=pressure)
     totals: RotorLoads = rotor_loads(case, shape)
     return RotorBem(
-        r=case.z_m, a=case.axial_induction, a_prime=case.tangential_induction,
+        r=case.r_m, a=case.axial_induction, a_prime=case.tangential_induction,
         phi=case.inflow_angle_rad, alpha=case.angle_of_attack_rad,
         w=np.asarray(case.relative_speed_m_s), cl=np.asarray(case.lift_coefficient),
         cd=np.asarray(case.drag_coefficient), dfn_dr=np.asarray(case.normal_force_n_per_m),
