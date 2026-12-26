@@ -216,7 +216,8 @@ def test_calculix_writes_mass_frequencies_and_printed_motion(tmp_path: Path) -> 
     printed = tmp_path / "printed.dat"
     printed.write_text(
         "\n".join([
-            "total mass",
+            " total mass for set EALL and time  0.1000000E+01",
+            "",
             "1.2500000E+02",
             "displacements (vx,vy,vz)",
             "1 1.0 0.0 0.0",

@@ -599,7 +599,7 @@ tool whose local checks use it):
 | Where | To do |
 |---|---|
 | 1d-fem `validation/iea15mw_sections/make_precomp_reference.py` | builds PreComp inputs itself; import anisotropic-section-model's PreComp adapter (`external.precomp`, ASM #140): now |
-| tidalshell `src/export/ccx.py`, `src/export/bdf.py` | a second CalculiX and Nastran writer for whole-blade decks; move onto shell-fem's writers ([solver adapters](solver_adapters.md#where-each-adapter-lives)). The CalculiX plane-stress fault was in both writers (shell-fem #193, #76) |
+| tidalshell `src/export/bdf.py`, `src/export/abaqus.py` | writers of whole-blade Nastran and Abaqus decks beside shell-fem's; move onto shell-fem's writers ([solver adapters](solver_adapters.md#where-each-adapter-lives)). The CalculiX one has moved (#85) |
 
 What stays in the tools: shell-fem's backends and its CalculiX cross-check examples,
 anisotropic-section-model's BECAS same-mesh benchmark (its own writer, reader and recorded
