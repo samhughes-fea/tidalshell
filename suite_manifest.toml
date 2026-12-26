@@ -4,10 +4,10 @@
 # Bump a pin here, in pyproject.toml, and in docs/setup.md together.
 
 [packages]
-shell-fem = "1714cdae738db768db1239633e2945aa4e058617"
+shell-fem = "d65fc9ceef9ae93453a29130b0218d3881b60a70"
 # 1d-fem main after #283 (beam jobs on the section that deforms in its plane, #266, and GBT elements that follow the
 # blade's change of shape, #276, #278, and the junction rule of a job's sections, #283), LCM v0.12.0 and ASM main after #413 (the deformable section, #386, and the
-# distortion of a section that changes shape, #398, #406, #413; neither is in a release yet); shell-fem main after #193 (CalculiX decks in
+# distortion of a section that changes shape, #398, #406, #413; neither is in a release yet); shell-fem main after #203 (one CalculiX writer for every deck, #193 and #203, in
 # plane stress; built against the v0.9.17 kernel and LCM v0.12.0)
 "1d-fem" = "6540f0a13a795245783d4ad896870057d592e821"
 laminate-constitutive-model = "9cf6f74d60e862bbe5724032aa08b9421a6cad55"

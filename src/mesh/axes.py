@@ -17,9 +17,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..blade.airfoil import BladeGeometry
+from ..core.features import FeatureTable
+from ..core.paths import section_x_axis
 from ..core.types import FeatureClass, FloatArray
-from ..kernel.paths import section_x_axis
-from ..structure import FeatureTable, SweptBody
 from .shell import ShellMesh
 
 #: ``z`` (N,) -> unit in-plane chord directions (N, 3) of the sections at those ``z``.
@@ -40,7 +41,7 @@ class MaterialAxes:
 class MaterialAxisCalculator:
     """Computes per-element material axes and THETA."""
 
-    def __init__(self, geometry: SweptBody, table: FeatureTable,
+    def __init__(self, geometry: BladeGeometry, table: FeatureTable,
                  chord: ChordDirections | None = None) -> None:
         self.geometry = geometry
         self.table = table

@@ -14,8 +14,8 @@ from math import comb
 import numpy as np
 
 from ..core.laws import ConstantLaw, ScaledLaw, ZLaw
+from ..core.paths import LawPath
 from ..core.types import FloatArray
-from ..kernel.paths import LawPath
 
 #: Default CST weights: a ~24 % thick, aft-loaded tidal/wind section (S814-like character).
 S814_LIKE_UPPER = (0.19, 0.24, 0.22, 0.27, 0.24, 0.27)
@@ -146,7 +146,7 @@ class StationShapes:
 
 @dataclass(frozen=True)
 class BladeGeometry:
-    """Parametric planform: implements ``SectionPolygonProvider`` for the OML leaf."""
+    """Parametric planform and section shapes (the outer mould line)."""
 
     span: float
     hub_radius: float
@@ -167,27 +167,6 @@ class BladeGeometry:
     # ------------------------------------------------------------------ frames
     def twist_rad(self) -> ZLaw:
         return ScaledLaw(self.twist_deg, np.pi / 180.0)
-
-    def section_keypoints(self) -> tuple[tuple[str, tuple[float, float]], ...]:
-        """Named extremal points of the wall loop, as directions in the section frame: the
-        trailing edge (loop seam, furthest aft) and the leading edge (furthest forward),
-        which also splits the loop into suction (TE -> LE) and pressure sides."""
-        return (("TE", (1.0, 0.0)), ("LE", (-1.0, 0.0)))
-
-    def section_corners(self, z: float) -> tuple[tuple[str, FloatArray], ...]:
-        """Blunt trailing-edge corners of the outer mould line: suction-side then pressure-
-        side (the polygon's first and last vertices when they differ). Empty when the
-        section closes sharp (or is still the root circle). The seam key takes the first
-        name; the second becomes ``corner:TE_ps`` on the mid-surface."""
-        poly = self.section_polygon(z)
-        if poly.shape[0] < 3:
-            return ()
-        gap = float(np.linalg.norm(poly[0] - poly[-1]))
-        c = max(float(self.chord.scalar(z)), 1e-12)
-        if gap < 1e-9 * c:
-            return ()
-        return (("TE", np.asarray(poly[0], dtype=np.float64)),
-                ("TE_ps", np.asarray(poly[-1], dtype=np.float64)))
 
     def path(self) -> LawPath:
         """Section frame: origin at the (pre-bent) pitch axis, rotated by twist."""

@@ -428,7 +428,7 @@ class DesignLoadBuilder:
         omega = case.rotor_speed(r_tip)
         key = (id(model), case.name)
         tangential = getattr(case, "tangential", None)
-        hydro = pipeline.run(g, model.dag.table, model.mesh, aero, case.inflow(site),
+        hydro = pipeline.run(g, model.features, model.mesh, aero, case.inflow(site),
                                   omega, self._polars.get(key),
                                   tangential(site) if callable(tangential) else None)
         if hydro.polars is not None:

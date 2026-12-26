@@ -11,11 +11,11 @@ from test_ccx import UD, B, L, T, strip  # tests/ is on the path (pytest rootdir
 
 from tidalshell.composite.materials import CLT, IsotropicMaterial, LayupLibrary, Ply
 from tidalshell.composite.properties import ElementProperties, MaterialCard, ShellProperty
+from tidalshell.core.features import FeatureTable
 from tidalshell.export.abaqus import AbaqusDeckWriter
 from tidalshell.export.ccx import CcxDeckWriter, CcxLoadCase
 from tidalshell.mesh.axes import MaterialAxisCalculator
 from tidalshell.solvers.runner import AbaqusResult, AbaqusRunner
-from tidalshell.structure import FeatureTable
 
 RUNNER = AbaqusRunner(cpus=1, memory="2gb")
 

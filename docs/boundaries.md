@@ -505,15 +505,12 @@ does not, the gap is filed in the tool first. Progress is kept in
 
 | tidalshell code | Belongs to |
 |---|---|
-| `src/kernel/`, `src/geometry/`, `src/blade/`, `src/reference/arc.py` (own SDF kernel, aerofoil and arc geometry) | implicit-geometry-kernel |
+| `src/blade/airfoil.py`, `src/reference/arc.py` (own aerofoil and arc geometry) | implicit-geometry-kernel |
 | `src/composite/` (own CLT, materials and properties) | laminate-constitutive-model |
-| Layups and ply drops in `src/composite/materials.py` (`PlyRun`, `PlyGroup`, `LayupDefinition`), `src/composite/laminate.py` (staggered footprints), `src/geometry/stacks.py` (parametric stacks, `install_stacks`) | plybook (ply book); implicit-geometry-kernel (where each ply lies) |
+| Layups and ply drops in `src/composite/materials.py` (`PlyRun`, `PlyGroup`, `LayupDefinition`), `src/geometry/stacks.py` (parametric stacks, `install_stacks`) | plybook (ply book); implicit-geometry-kernel (where each ply lies) |
 | `src/mesh/shell.py` tags and `src/geometry/production.py` (`_side`, `_feature_id`) | implicit-geometry-kernel (element surface, partition, bay, side, root and tip node sets) |
 | `src/strength/criteria.py` (own Max stress, Tsai-Hill, Tsai-Wu, Hashin) | laminate-constitutive-model |
-| `src/section/props.py` (own thin-walled section properties) | anisotropic-section-model |
-| `src/section/beam.py` (own Euler-Bernoulli cantilever modes) | 1d-fem |
 | `src/io/windio.py`, `windio_v1.py`, `windio_anchors.py`, `sector_layup.py`, `dtu.py` (own blade readers that build geometry and layups) | implicit-geometry-kernel (geometric half: planform, arcs, anchors); plybook (material and fibre-orientation half) |
-| `src/structure/model.py` (own implicit thin-walled structures) | implicit-geometry-kernel |
 | `src/strength/recovery.py` (own ply strain and stress recovery from a shell solution) | shell-fem (recovery on its model), laminate-constitutive-model (ply stress from strain) |
 | `src/strength/factors.py` (GL2010 material factors in code) | the design standards database's partial safety factor tables, read at run time |
 

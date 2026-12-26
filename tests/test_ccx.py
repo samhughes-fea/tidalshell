@@ -15,6 +15,7 @@ from tidalshell.composite.materials import (
     Ply,
 )
 from tidalshell.composite.properties import ElementProperties, MaterialCard, ShellProperty
+from tidalshell.core.features import FeatureTable
 from tidalshell.export.ccx import (
     CcxDeckWriter,
     CcxLoadCase,
@@ -25,7 +26,6 @@ from tidalshell.export.ccx import (
 from tidalshell.mesh.axes import MaterialAxes, MaterialAxisCalculator
 from tidalshell.mesh.shell import ShellMesh
 from tidalshell.solvers.runner import CcxRunner
-from tidalshell.structure import FeatureTable
 
 RUNNER = CcxRunner(threads=1)
 pytestmark = [pytest.mark.solver,

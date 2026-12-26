@@ -30,7 +30,6 @@ def test_the_builder_defaults_to_the_kernel_mesh() -> None:
 
 def test_skin_webs_ribs_and_tip_come_from_the_kernel(model) -> None:  # type: ignore[no-untyped-def]
     mesh = model.mesh
-    assert model.networks == [] and model.from_cache is False
     for tag in ("skin_elements", "web_elements", "rib_elements", "tip_elements"):
         assert mesh.tags[tag].size > 0
     assert set(np.unique(mesh.branch[mesh.tags["web_elements"]]).tolist()) == {1}

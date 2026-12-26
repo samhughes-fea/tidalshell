@@ -29,8 +29,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from convergence import case_params
-from visualize import INK2, SERIES, save
+from blade_cases import case_params
+from figure_style import INK2, SERIES, save
 
 from tidalshell.app import (
     BladeModel,
@@ -69,7 +69,7 @@ def run(model: BladeModel, work: Path, section_load: object) -> tuple[Any, Any, 
 def summarise(model: BladeModel, fr: FailureResults) -> dict[str, Any]:
     m = model.mesh
     cen = m.centroids()
-    names = {s.id: s.name for s in model.dag.table}
+    names = {s.id: s.name for s in model.features}
     out: dict[str, Any] = {}
     for crit in fr.indices:
         env = fr.envelope(crit, m.n_elements)
@@ -162,7 +162,7 @@ def fig_map(model: BladeModel, fr: FailureResults, out: Path, tag: str,
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--case", default="x1", help="mesh case, as in convergence.py")
+    ap.add_argument("--case", default="x1", help="mesh case, as in blade_cases.py")
     ap.add_argument("--out", default="runs/strength")
     args = ap.parse_args()
     out = Path(args.out)
@@ -172,7 +172,7 @@ def main() -> None:
 
     res, op2, labels = run(model, out / "work" / args.case,
                            loop_section_load(model, "analytic"))
-    axes = MaterialAxisCalculator(model.geometry, model.dag.table,
+    axes = MaterialAxisCalculator(model.geometry, model.features,
                                   transverse_chord(model)).compute(model.mesh)
     recovery = PlyStressRecovery(model.mesh, model.properties, axes)
     evaluator = FailureEvaluator([c.material for c in model.properties.materials])

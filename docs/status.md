@@ -114,6 +114,10 @@ from the same geometry and laminates, so their results can be compared one to on
   sections take each element's (or wall's) own layers; the partition stacks and
   tidalshell's own windIO loft are gone, so a blade another format's adapter builds
   must be converted to windIO in the blade database.
+  Step 3: elements are tagged from a plain feature table (`blade/features.py`), and the
+  signed-distance kernel, the structure model, the wing box, the wall footprints and the
+  section integrals are gone (#81). Left: the sector-layup converter, whole plies on windIO
+  layers, parametric layups, laminate theory and failure criteria, the parametric aerofoil.
 
 ## To do (in order)
 

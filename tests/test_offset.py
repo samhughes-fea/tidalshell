@@ -22,13 +22,13 @@ import pytest
 
 from tidalshell.composite.materials import IsotropicMaterial, Ply
 from tidalshell.composite.properties import ElementProperties, MaterialCard, ShellProperty
+from tidalshell.core.features import FeatureTable
 from tidalshell.export.abaqus import AbaqusDeckWriter
 from tidalshell.export.bdf import BdfDeck, ExportModel
 from tidalshell.export.ccx import CcxDeckWriter, ccx_load_cases
 from tidalshell.loads.cards import NodalForceLoad
 from tidalshell.mesh.axes import MaterialAxisCalculator
 from tidalshell.solvers.runner import MYSTRAN_DIALECT, AbaqusRunner, CcxRunner, MystranRunner
-from tidalshell.structure import FeatureTable
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import closed_section_benchmark as bench
