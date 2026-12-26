@@ -2,7 +2,7 @@
 
 from .axes import ChordDirections, MaterialAxes, MaterialAxisCalculator
 from .edges import planes, straighten_folded_midsides, unique_edges
-from .quality import ASPECT_GATE, QualityMetrics, aspect_warnings, quality
+from .quality import ASPECT_GATE, QualityMetrics, aspect_warnings
 from .shell import RIB_BRANCH, ShellMesh
 
 __all__ = [
@@ -15,7 +15,6 @@ __all__ = [
     "ShellMesh",
     "aspect_warnings",
     "planes",
-    "quality",
     "straighten_folded_midsides",
     "unique_edges",
 ]

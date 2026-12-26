@@ -1149,7 +1149,7 @@
   },
   "tidalshell.loads.read_site_file": {
    "kind": "function",
-   "signature": "(path: 'str | Path' = PosixPath('/home/user/tidalshell/src/loads/placeholder_tidal_site.yaml')) -> 'TidalSiteFile'"
+   "signature": "(path: 'str | Path' = Path('placeholder_tidal_site.yaml')) -> 'TidalSiteFile'"
   },
   "tidalshell.loads.read_template": {
    "kind": "function",
@@ -1270,10 +1270,6 @@
    "kind": "function",
    "signature": "(z: 'FloatArray', mask: 'AnyArray | None' = None) -> 'Iterator[tuple[float, AnyArray]]'"
   },
-  "tidalshell.mesh.quality": {
-   "kind": "function",
-   "signature": "(mesh: 'ShellMesh') -> 'QualityMetrics'"
-  },
   "tidalshell.mesh.straighten_folded_midsides": {
    "kind": "function",
    "signature": "(mesh: 'ShellMesh', midside: 'FloatArray', passes: 'int' = 4) -> 'tuple[FloatArray, int]'"
@@ -1357,7 +1353,7 @@
   },
   "tidalshell.openfast.TurbSimRunner": {
    "kind": "class",
-   "signature": "(template: 'Path', exe: 'Path' = PosixPath('/home/user/tidalshell/tools/openfast/TurbSim.exe')) -> None",
+   "signature": "(template: 'Path', exe: 'Path' = Path('TurbSim.exe')) -> None",
    "members": {
     "available": "property -> bool",
     "run": "(self, case: 'TurbSimCase', root: 'str | Path', timeout: 'float' = 3600.0) -> 'FullField'",
