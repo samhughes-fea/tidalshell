@@ -71,7 +71,7 @@ shell-fem. The geometry kernel pin is the submodule at kernel main after its `v0
 the mesh probe and node records, #297 to #306, and the strip loft removed, #303; before it
 #261 and #263, #267, the cap offset fix, #272, `write_vtu` cell data; #274, #278 and #280,
 windIO layer edges on the partition mesher); tidalshell reads
-windIO files with the kernel's `blade_from_windio`; shell-fem moves to `v0.9.14` in its #130; 0.9.9 adds #196, #197 and #195,
+windIO files with the kernel's `blade_from_windio`; 0.9.9 adds #196, #197 and #195,
 whose chord points the added-mass plates use, and removes the ruled mesher): kernel
 #182 gives the twisted chord that ribs and the tip closure take as 0°; #173, #174 and #185
 make the partition mesher, which tidalshell uses, honour partial-span webs and one owning
@@ -83,7 +83,7 @@ station per element.
 The design loop calls them for one blade and one load case and does not
 recompute blade modes.
 
-The optional `suite` extra pins `shell-fem`, `onedfem` and `plybook` (main after #37, the ply book of a windIO blade's layers) (shell-fem main after #109, 1d-fem main after #283) to the commits
+The optional `suite` extra pins `shell-fem`, `onedfem` and `plybook` (main after #37, the ply book of a windIO blade's layers) (shell-fem main after #193, 1d-fem main after #283) to the commits
 in `suite_manifest.toml`. It also pins `laminate-constitutive-model` (v0.12.0) and
 `anisotropic-section-model` (main after #413: the section that deforms in its own plane and distorts where the blade changes shape;
 sections in the kernel's blade frame B), because 1d-fem and shell-fem declare them by

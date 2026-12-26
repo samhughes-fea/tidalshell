@@ -92,6 +92,10 @@ from the same geometry and laminates, so their results can be compared one to on
   repository ([benchmark](../benchmarks/beam_vs_shell/README.md#whole-blade)). Both options
   together wait on anisotropic-section-model.
 
+* CalculiX decks in plane stress (2026-12-26): walls no longer stiffen where the thickness
+  or normal changes between elements, in tidalshell's own whole-blade deck and,
+  through shell-fem after its #193, in the beam-against-shell study's.
+
 ## In progress
 
 * Thin-walled sections that deform in their own plane by default, with the section model's
