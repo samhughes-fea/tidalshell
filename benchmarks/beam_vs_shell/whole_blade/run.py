@@ -1,0 +1,143 @@
+"""Beams against a shell of whole windIO blades: one command, any blade, both beam options.
+
+From the repository root (needs the ``suite`` extra)::
+
+    python -m benchmarks.beam_vs_shell.whole_blade.run BLADE [BLADE ...] --out DIR \\
+        [--junctions {off,on,both}] [--distortion {off,on,both}]
+
+``BLADE`` is a windIO file or a key of the blade catalogue (``PRIVATE_DATA_DIR``). ``--out``
+must be outside this repository, which keeps no blade results. For each blade the command
+solves a shell (``shell.py``) and the beams asked for (``beam.py``) under the same loads,
+stores the raw results in ``DIR/<blade>/`` and prints the comparison:
+
+- ``shell_<id>.npz`` and ``shell_<id>.vtu``: displacements of every node under each static case
+  and in each mode, and each mesh station's rigid motion;
+- ``beam_<options>_<id>.npz``: the same for the beam's nodes, with the element 6 x 6 matrices.
+
+``<id>`` is a digest of everything the result depends on: the blade file, the settings and the
+commit of each package that made it (stored in the file, under ``settings``). A result that
+exists is reused, so another option costs one more beam and no new shell; a new blade file,
+setting or package makes a new file and leaves the old one. A package run from a checkout with
+uncommitted changes is marked ``+changes``, and its results are always solved again.
+
+``compare.py`` prints the comparison from the stored files alone.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import time
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from ..station_record import output_dir
+from . import beam, shell
+from .blade import Blade
+from .compare import report
+
+#: Raise when a change to this study alters its results: the loads, the clamp, what is stored.
+METHOD = 1
+SWITCH = {"off": (False,), "on": (True,), "both": (False, True)}
+SHELL_PACKAGES = ("implicit-geometry-kernel", "laminate-constitutive-model", "plybook", "shell-fem")
+BEAM_PACKAGES = ("implicit-geometry-kernel", "laminate-constitutive-model", "plybook",
+                 "anisotropic-section-model", "1d-fem")
+CHANGED = "+changes"
+
+
+def revisions(packages: Sequence[str]) -> dict[str, str]:
+    """The commit of each package, marked when its checkout has uncommitted changes."""
+    from tidalshell.results.run_header import package_paths, revision_of
+
+    paths = package_paths(Path(__file__))
+    out = {}
+    for name in packages:
+        if name not in paths:
+            raise ImportError(f"{name} is not installed (pip install -e .[suite])")
+        path = paths[name]
+        sha = revision_of(path) or "unknown"
+        out[name] = sha + (CHANGED if sha == "unknown" or _changed(path) else "")
+    return out
+
+
+def _changed(path: Path) -> bool:
+    if "site-packages" in path.resolve().parts:
+        return False
+    done = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "."],
+                          cwd=path.resolve().parent, capture_output=True, text=True, check=False)
+    return bool(done.stdout.strip())
+
+
+def stored(folder: Path, stem: str, settings: Mapping[str, Any],
+           solve: Callable[[Path], dict[str, np.ndarray]], fresh: bool = False) -> Path:
+    """The result file of ``settings``, solved by ``solve(path)`` unless it is there already."""
+    text = json.dumps(settings, sort_keys=True)
+    path = folder / f"{stem}_{hashlib.sha256(text.encode()).hexdigest()[:10]}.npz"
+    if path.is_file() and not fresh and CHANGED not in text:
+        print(f"  {path.name}: stored already", flush=True)
+        return path
+    start = time.time()
+    results = solve(path)
+    partial = path.with_suffix(".partial.npz")
+    np.savez_compressed(partial, settings=np.array(text), **results)
+    partial.replace(path)
+    print(f"  {path.name}: solved in {time.time() - start:.0f} s", flush=True)
+    return path
+
+
+def run_blade(blade: Blade, out: Path, options: Sequence[beam.BeamOptions],
+              element_size: float = 1.0, modes: int = 10, fresh: bool = False
+              ) -> tuple[Path, list[Path]]:
+    """Solve what ``out`` lacks for ``blade``; the shell's file and one file per beam."""
+    folder = output_dir(out / blade.name)
+    common = {"method": METHOD, "blade": blade.name, "windio_sha256": blade.digest,
+              "modes": modes}
+
+    def solve_shell(path: Path) -> dict[str, np.ndarray]:
+        model = shell.build(blade, element_size)
+        results = shell.solve(model, modes)
+        shell.write_vtu(model, results, path.with_suffix(".vtu"))
+        return results
+
+    made = stored(folder, "shell", {**common, "model": "shell", "element_size": element_size,
+                                    "packages": revisions(SHELL_PACKAGES)}, solve_shell, fresh)
+    packages = revisions(BEAM_PACKAGES)
+    beams = [stored(folder, f"beam_{o.label}", {**common, "model": "beam", **o.record(),
+                                                "packages": packages},
+                    lambda _path, o=o: beam.solve(blade, o, modes), fresh) for o in options]
+    return made, beams
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m benchmarks.beam_vs_shell.whole_blade.run",
+                                 description=(__doc__ or "").splitlines()[0])
+    ap.add_argument("blade", nargs="+", help="windIO file, or key of the blade catalogue")
+    ap.add_argument("--out", required=True, help="results directory, outside the repository")
+    ap.add_argument("--junctions", choices=SWITCH, default="off",
+                    help="walls end at the faces of the walls they meet, so overlaps count once")
+    ap.add_argument("--distortion", choices=SWITCH, default="off",
+                    help="the beam's sections distort where the blade changes shape")
+    ap.add_argument("--elements", type=int, default=40, help="beam elements (default 40)")
+    ap.add_argument("--element-size", type=float, default=1.0,
+                    help="shell element size along the span, m (default 1)")
+    ap.add_argument("--modes", type=int, default=10, help="modes of each model (default 10)")
+    ap.add_argument("--fresh", action="store_true", help="solve again what is stored already")
+    args = ap.parse_args(argv)
+    out = output_dir(args.out)
+    options = [beam.BeamOptions(j, d, args.elements)
+               for d in SWITCH[args.distortion] for j in SWITCH[args.junctions]]
+    blades = [Blade.find(name) for name in args.blade]
+    for blade in blades:
+        print(blade.name, flush=True)
+        made, beams = run_blade(blade, out, options, args.element_size, args.modes, args.fresh)
+        print(report(made, beams), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
