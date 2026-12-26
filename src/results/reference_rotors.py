@@ -261,7 +261,7 @@ def _kernel_shell(path: Path, element_edge: float, hub_radius: float,
     from ..geometry.kernel import KernelShellGeometry
     from ..geometry.production import _structural, element_stations
     from ..io.windio import read_windio
-    from ..reference.domain import material_from_windio
+    from ..reference.materials import material_from_windio
     from ..solvers.shellfem import _material_card, kinematics_model
 
     wind = read_windio(path)
@@ -612,7 +612,7 @@ def _kind_laminates(wind: Any, kernel: Any, z: float) -> dict[str, Any]:
     from anisotropic_section_model.thin_walled.laminate import WallLaminate
 
     from ..composite.materials import LayupLibrary
-    from ..reference.domain import material_from_windio
+    from ..reference.materials import material_from_windio
 
     library = LayupLibrary(
         {name: material_from_windio(card) for name, card in wind.materials.items()}, {})

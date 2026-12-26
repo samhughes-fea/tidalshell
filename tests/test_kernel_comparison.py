@@ -29,7 +29,6 @@ def test_the_default_path_is_still_the_kernel_mesh() -> None:
     # same stations (forced stations included), a different discretisation
     assert np.allclose(model.mesh.stations, part.stations)
     assert model.mesh.n_elements != len(part.elements)
-    assert model.networks == []
 
 
 def test_the_comparison_mesh_follows_the_kernel_geometry() -> None:
@@ -48,7 +47,6 @@ def test_the_comparison_mesh_follows_the_kernel_geometry() -> None:
         assert dist < 1e-6
     assert any("spar_cap" in name for name in part.partition)
     model = create_builder(workers=1, kernel_mesh=False).build(params)
-    assert model.networks == []
     caps = [p for p in model.properties.properties if p.feature.startswith("cap_")]
     assert caps and all(p.offset > 0.0 for p in caps)
     assert model.mesh.tags["tip_elements"].size > 0

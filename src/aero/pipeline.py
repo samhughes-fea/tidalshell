@@ -9,12 +9,12 @@ import numpy as np
 from bem import CpCurve, CpProvider
 
 from ..blade.airfoil import BladeGeometry
+from ..core.features import FeatureTable
 from ..core.interfaces import LoadCaseSource, PolarProvider
 from ..core.types import FloatArray
 from ..loads.cards import SID_TRACTION, NodalForceLoad, PressureLoad
 from ..mesh.shell import ShellMesh
 from ..params import AeroParams
-from ..structure import FeatureTable
 from .polars import PolarSource
 from .pressure_map import CpSource, FixedCpSource, PressureMapper, PressureMapResult
 from .rotor import OperatingPoint, RotorBem, rotor_from_edges, solve_rotor, station_labels

@@ -1,0 +1,24 @@
+"""Code that a tool now owns stays out of this package (docs/boundaries.md)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+SRC = Path(__file__).resolve().parents[1] / "src"
+
+RETIRED = {
+    "kernel": "implicit-geometry-kernel (signed distance fields)",
+    "structure": "implicit-geometry-kernel (skin, caps, webs and ribs as geometry)",
+    "wingbox": "implicit-geometry-kernel",
+    "section": "anisotropic-section-model (section properties), 1d-fem (beam modes)",
+    "composite/laminate.py": "plybook (ply drops), implicit-geometry-kernel (footprints)",
+    "reference/layered.py": "plybook, implicit-geometry-kernel (layer extents)",
+}
+
+
+@pytest.mark.parametrize("path", sorted(RETIRED))
+def test_retired_code_stays_out(path: str) -> None:
+    assert not list(SRC.glob(f"{path}/*.py")) and not (SRC / path).is_file(), (
+        f"src/{path} belongs to {RETIRED[path]}")
