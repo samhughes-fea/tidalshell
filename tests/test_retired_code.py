@@ -16,6 +16,7 @@ RETIRED = {
     "composite/laminate.py": "plybook (ply drops), implicit-geometry-kernel (footprints)",
     "reference/layered.py": "plybook, implicit-geometry-kernel (layer extents)",
     "reference/arc.py": "implicit-geometry-kernel (arc coordinates)",
+    "blade/airfoil.py": "implicit-geometry-kernel (aerofoils and the loft)",
     "io/sector_layup.py": "the blade database (its converter to windIO)",
     "io/windio_anchors.py": "implicit-geometry-kernel (windIO anchors)",
     "io/windio_v1.py": "windIO's own version 1 converter",

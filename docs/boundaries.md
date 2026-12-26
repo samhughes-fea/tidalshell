@@ -529,7 +529,6 @@ does not, the gap is filed in the tool first. Progress is kept in
 
 | tidalshell code | Belongs to |
 |---|---|
-| `src/blade/airfoil.py` (own parametric aerofoil and planform) | implicit-geometry-kernel |
 | `src/geometry/stacks.py` (one plybook stack per wall kind on the parametric blade, `install_stacks`) | implicit-geometry-kernel (where each ply lies), once the parametric blade's plies are layer extents like a windIO blade's |
 | `src/mesh/shell.py` tags and `src/geometry/production.py` (`_side`, `_feature_id`) | implicit-geometry-kernel (element surface, partition, bay, side, root and tip node sets) |
 | `src/geometry/layers.py` (a windIO layer's thickness goes from the file straight to the kernel) | plybook (`whole_ply_extents`, plybook #55, on plybook main) |
