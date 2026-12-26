@@ -4,7 +4,7 @@ The engine's plan doc (AGENTS.md rule 21): what is done, what is in progress, wh
 next, and the decisions behind it. It records the engine only. Studies that run the
 engine on private blade data keep their own status with those studies.
 
-Last updated: 2026-12-24.
+Last updated: 2026-12-26.
 
 ## Goal
 
@@ -82,6 +82,10 @@ from the same geometry and laminates, so their results can be compared one to on
   family's external codes. Their documentation and citations are listed by
   anisotropic-section-model, which owns the adapters (G-0024;
   [external section codes](https://samhughes-fea.github.io/anisotropic-section-model/v/index.html#external-section-codes)).
+
+* The beam-against-shell study has a beam whose sections distort where the blade changes
+  shape (2026-12-26, #72): GBT elements with 1d-fem's `taper="shape"`, in the static and
+  modal runs. It is the study's option; the production beam is unchanged.
 
 ## In progress
 

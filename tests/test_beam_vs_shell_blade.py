@@ -4,6 +4,7 @@ on a synthetic segment (tests/beam_vs_shell_record.py)."""
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -53,6 +54,17 @@ def test_segment_loft_tapers_and_twists():
     assert {(s.chord, s.twist) for s in prism.stations} == {(1.2, 0.0)}
 
 
+def test_shape_model_writes_the_change_of_shape_of_every_element(tmp_path):
+    """The GBT model's job carries a ``[Section_Taper_GBT]`` row and the modes per element."""
+    pytest.importorskip("onedfem")
+    seg = Segment(record(), 1, 2)
+    job = Path(run._job(seg, "shape", tmp_path, run.GBT_SHAPE, 2).job_dir)
+    head, _, *rows = (job / "section_taper.txt").read_text(encoding="utf-8").split("\n")
+    assert head == "[Section_Taper_GBT]"
+    assert [r.split()[0] for r in rows if r.strip()] == ["0", "1"]
+    assert "LinearGBTBeamElement3D" in (job / "element.txt").read_text(encoding="utf-8")
+
+
 @pytest.mark.slow
 def test_static_tip_response_against_the_shell(tmp_path):
     """Thin-walled beams within 3 % of a coarse shell of the synthetic segment in flap, edge
@@ -66,7 +78,7 @@ def test_static_tip_response_against_the_shell(tmp_path):
     (tmp_path / "shell_reference.json").write_text(json.dumps(ref), encoding="utf-8")
     r = run.main(seg, tmp_path, n_elements=4, plot=False, parts=("static",))
     tip = ref["static"]["tip"]
-    for model in (run.TW, run.BENSCOTER):
+    for model in (run.TW, run.BENSCOTER, run.GBT_SHAPE):
         for case, (_, k) in run.STATIC.items():
             assert r["static"][model][case][k] == pytest.approx(tip[case][k], rel=0.03)
     assert (tmp_path / "summary.json").is_file()
