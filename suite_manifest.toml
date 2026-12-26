@@ -5,12 +5,12 @@
 
 [packages]
 shell-fem = "e10a76ff977ed32d0a19ae54aeb99e49550d0285"
-# 1d-fem main after #278 (beam jobs on the section that deforms in its plane, #266, and GBT elements that follow the
-# blade's change of shape, #276, #278), LCM v0.12.0 and ASM main after #406 (the deformable section, #386, and the
-# distortion of a section that changes shape, #398, #406; neither is in a release yet); shell-fem main after #109 (build_layered, LCM v0.8.0)
-"1d-fem" = "469d85537b801f383f6cec2ee5586cef6fa9bf22"
+# 1d-fem main after #283 (beam jobs on the section that deforms in its plane, #266, and GBT elements that follow the
+# blade's change of shape, #276, #278, and the junction rule of a job's sections, #283), LCM v0.12.0 and ASM main after #413 (the deformable section, #386, and the
+# distortion of a section that changes shape, #398, #406, #413; neither is in a release yet); shell-fem main after #109 (build_layered, LCM v0.8.0)
+"1d-fem" = "6540f0a13a795245783d4ad896870057d592e821"
 laminate-constitutive-model = "9cf6f74d60e862bbe5724032aa08b9421a6cad55"
-anisotropic-section-model = "42fa28a8c4c7da67da3fbbbf62207341beb800e0"
+anisotropic-section-model = "071d2e1cd1e2501991ede3192b6f50a7f105fdb3"
 # Submodule pin: kernel main after v0.9.17 (decision 0052 shell sizing; #491, #493, #496, #501, #503, #505: BG-129 to
 # BG-142, windIO layer extents, anchor widths, web ends and the partition mesher; #514 to #534: BG-143 to BG-151); the v0.9.15 release (#413 trailing-edge shapes, #418 trailing_edge="medial" as the
 # default, #416 layered solid, the API freeze renames); v0.9.14 (#322 section-jet sensitivities, #324 section_normal_at and
