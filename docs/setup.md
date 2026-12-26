@@ -77,10 +77,10 @@ whose chord points the added-mass plates use, and removes the ruled mesher): ker
 make the partition mesher, which tidalshell uses, honour partial-span webs and one owning
 station per element.
 
-`bem`, `rotor-dynamics`, `laminate-constitutive-model` (v0.12.0) and `plybook` (main after
-#37) are dependencies of this package, pinned to the commits in `suite_manifest.toml`.
+`bem`, `rotor-dynamics`, `laminate-constitutive-model` (main after #141) and `plybook`
+(main after #37) are dependencies of this package, pinned to the commits in `suite_manifest.toml`.
 `pip install -e .` fetches them. plybook gives the layups and laminate-constitutive-model
-the laminate theory of every blade.
+the laminate theory and failure criteria of every blade.
 The design loop calls them for one blade and one load case and does not
 recompute blade modes.
 

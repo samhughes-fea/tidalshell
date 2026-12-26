@@ -16,8 +16,9 @@ dependencies = ["numpy>=1.26", "scipy>=1.11", "pyyaml>=6", "gmsh==4.15.2",
                 "implicit-geometry-kernel>=0.9.17,<0.9.18",
                 "bem @ git+https://github.com/samhughes-fea/bem.git@dcdffb942692c84aa262dbdf39041ada2a8cc6d7",
                 "rotor-dynamics @ git+https://github.com/samhughes-fea/rotor-dynamics.git@253f79b8a1fe4a0cf10ad92648e9744249cb4fec",
-                # laminate theory (composite/laminates.py); v0.12.0
-                "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model.git@9cf6f74d60e862bbe5724032aa08b9421a6cad55",
+                # laminate theory and failure criteria (composite/laminates.py, strength/criteria.py);
+                # main after #141, no release with the exposure of each failure mode yet
+                "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model.git@d234c1436c2634352ab38d38f6cf650463ec9447",
                 # ply groups, drops and the ply book (composite/layups.py, geometry/layers.py);
                 # main after #37, no release with ply_table yet
                 "plybook @ git+https://github.com/samhughes-fea/plybook.git@52fff49b98a75b56454270c1539f683329b9fd34"]
