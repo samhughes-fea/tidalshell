@@ -9,8 +9,6 @@ import pytest
 from anisotropic_section_model.thin_walled import (
     MidlineGeometry,
     MidlineWall,
-    Ply,
-    PlyMaterial,
     WallLaminate,
 )
 from laminate_constitutive_model.laminate_materials import MaterialCard
@@ -18,6 +16,7 @@ from laminate_constitutive_model.laminate_materials_3d import (
     ElasticProperties3D,
     StrengthProperties3D,
 )
+from laminate_constitutive_model.laminate_mechanics import Ply
 from shell_fem import (
     DOF,
     BoundaryConditions,
@@ -56,7 +55,9 @@ from tidalshell.section.props import WallBranch, thin_wall_properties
 
 E, NU = 70e9, 0.3
 G = E / (2.0 * (1.0 + NU))
-CFRP = PlyMaterial(E1=140e9, E2=10e9, G12=5e9, nu12=0.3, G13=5e9, G23=3.5e9, rho=1600.0)
+CFRP = MaterialCard(
+    "cfrp", ElasticProperties3D.from_ply_constants(140e9, 10e9, 0.3, 5e9, 5e9, 3.5e9), None,
+    density=1600.0)
 
 
 def iso(thickness: float) -> WallLaminate:
@@ -194,7 +195,7 @@ def test_box_6x6_against_props_named_terms() -> None:
 
 
 def test_cus_tube_extension_twist_is_absent_from_props() -> None:
-    laminate = WallLaminate([Ply(CFRP, 20.0, 0.25e-3), Ply(CFRP, 20.0, 0.25e-3)])
+    laminate = WallLaminate([Ply(CFRP, 0.25e-3, 20.0), Ply(CFRP, 0.25e-3, 20.0)])
     k = asm_stiffness(polygon_tube(0.3, 48), {1: laminate})
     couplings = coupling_terms(k)
     names = {(row["i"], row["j"]) for row in couplings}

@@ -144,9 +144,9 @@ def _stiff_core_laminates(seg: Segment) -> dict:
     """The segment laminates with the core's transverse shear moduli times ``STIFF_CORE``."""
     mats = seg.record.ply_materials()
     core = mats[seg.record.core]
-    mats[seg.record.core] = dataclasses.replace(
-        core, G13=STIFF_CORE * core.G13, G23=STIFF_CORE * core.G23
-    )
+    e = core.elastic
+    elastic = e.with_updates(G13=STIFF_CORE * e.G13, G23=STIFF_CORE * e.G23)
+    mats[seg.record.core] = dataclasses.replace(core, elastic=elastic)
     return seg.laminates(mats)
 
 
