@@ -1,14 +1,14 @@
 """shell-fem is the production solver for the kernel mesh (C4 / D7).
 
 Nastran, MYSTRAN, CalculiX and Gmsh stay importable. The kernel submodule pin is
-kernel main after v0.9.17 (decision 0052's sizing rules; BG-129 to BG-133), on top of
+kernel main after v0.9.17 (decision 0052's sizing rules; BG-129 to BG-151), on top of
 the v0.9.15 release (the medial trailing edge as the kernel default, asked for as pinch
 here; v0.9.14 section-jet sensitivities and the CR17 removals; v0.9.13 section jet
 regions and wall-gauge rates; v0.9.12 the blade field,
 section probe and jet, the mesh probe;
 earlier #267, #272, #274, #278, #280, #261 and #263; #195 chord points; #182
 chord_directions; #173, #174 and #185 for the partition mesher),
-``d718a339ab0de847dd20c31483c6c2c605dab31a``. This test does not recompute the
+``d6173f3a8414f32c8dee533f3be082f7dab02b4f``. This test does not recompute the
 2 % convergence series.
 """
 
@@ -38,7 +38,7 @@ def test_benchmark_solvers_stay() -> None:
 def test_kernel_pin_stays() -> None:
     sha = subprocess.check_output(
         ["git", "rev-parse", "HEAD:external/implicit-geometry-kernel"], cwd=ROOT, text=True)
-    assert sha.startswith("d718a339ab0de847dd20c31483c6c2c605dab31a")
+    assert sha.startswith("d6173f3a8414f32c8dee533f3be082f7dab02b4f")
 
 
 @pytest.fixture(scope="module")

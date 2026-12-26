@@ -9,6 +9,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Added
 
+- `benchmarks/beam_vs_shell/blade` compares one more beam with the shell in its static and modal runs: GBT elements with eight distortional modes on thin-walled sections that change shape along each element (1d-fem's `taper="shape"`), so the change of shape distorts the section, which a plane section leaves out. The suite moves to 1d-fem main after #278, anisotropic-section-model main after #413 (which gives GBT sections their full shear flexibility where caps sit off the wall line) and geometry kernel main after #534 (BG-149 to BG-151; #534 stops a windIO blade's trailing-edge closure from taking a piece of every layer) (#73).
 - The layers of a windIO blade reach the shell mesh as covered shares by default: an element that a layer's arc edge crosses carries the layer's thickness times the share of its width the layer covers (the kernel's `mesh_lines="span"`). `BladeLayers.shell_mesh`, `element_stacks` and `scripts/compare_stacks.py` take `edges="lines"` for a mesh line at every edge, which the kernel's partition mesher cannot yet do on every reference blade (kernel #277) (#61).
 
 - The adapter tables and the boundary record name OpenSG and VABS among the section codes, and link to anisotropic-section-model's list of external section codes with their documentation and citations (#46).

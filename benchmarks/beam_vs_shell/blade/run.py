@@ -14,11 +14,13 @@ a shell-fem shell blade meshed from the same loft (``--shell-reference``, defaul
 ``DIR/shell_reference.json``, written by ``make_shell_reference.py``):
 
 1. **Static:** flap and edge tip forces and a tip torque, for Timoshenko and Benscoter
-   elements on thin-walled sections and Timoshenko elements on 2D sections, tapered and
-   prismatic, and without the taper coupling.
+   elements on thin-walled sections, Timoshenko elements on 2D sections and GBT elements on
+   thin-walled sections that change shape along each element, tapered and prismatic, and
+   without the taper coupling.
 2. **Modal:** the first frequencies of the cantilever, Timoshenko and Benscoter on
-   thin-walled sections, Timoshenko on 2D sections, and GBT on 2D sections with four
-   distortional modes, whose inertia carries the sections' distortion in the torsion modes.
+   thin-walled sections, Timoshenko on 2D sections, GBT on sections that change shape, and
+   GBT on 2D sections with four distortional modes, whose inertia carries the sections'
+   distortion in the torsion modes.
    A second GBT beam has its sandwich cores made stiff in transverse shear, as the shell's
    single brick through the wall makes them (``sandwich_strip_check.py``).
 3. **Nonlinear:** corotational Timoshenko elements under a growing flapwise tip force,
@@ -48,15 +50,27 @@ from ..station_record import add_record_arguments, output_dir, record_from_args
 from .segment import Segment, add_segment_arguments
 
 TW, BENSCOTER, TS_2D = "timoshenko_thin_walled", "benscoter_thin_walled", "timoshenko_2d"
+# GBT on thin-walled sections that change shape along each element (1d-fem's taper="shape"): the
+# change of shape loads the sections' distortion, which a plane section leaves out
+GBT_SHAPE = "gbt_thin_walled_shape"
+GBT_SHAPE_MODES = 8
+#: straight walls each section's outline is drawn with; the cost grows quickly with them
+GBT_SHAPE_WALLS = 60
 MODELS = {
     TW: ("thin_walled", "LinearTimoshenkoBeamElement3D"),
     BENSCOTER: ("thin_walled", "LinearBenscoterBeamElement3D"),
     TS_2D: ("2d", "LinearTimoshenkoBeamElement3D"),
+    GBT_SHAPE: ("thin_walled", "LinearGBTBeamElement3D"),
+}
+#: ``blade_beam_job`` options of a model, in every run of it
+OPTIONS: dict[str, dict] = {
+    GBT_SHAPE: dict(taper="shape", gbt_modes=GBT_SHAPE_MODES, walls_around=GBT_SHAPE_WALLS)
 }
 NAMES = {
     TW: "Timoshenko, thin-walled",
     BENSCOTER: "Benscoter, thin-walled",
     TS_2D: "Timoshenko, 2D sections",
+    GBT_SHAPE: f"GBT, thin-walled, change of shape, {GBT_SHAPE_MODES} modes",
     "shell": "shell",
 }
 # torsion modes with the sections' own distortion: GBT on the 2D sections, against the same
@@ -70,6 +84,7 @@ MODAL_MODELS = {
     TW: {},
     BENSCOTER: {},
     TS_2D: {},
+    GBT_SHAPE: {},
     GBT_2D: dict(model=TS_2D, element_type="LinearGBTBeamElement3D", gbt_modes=GBT_MODES),
     GBT_2D_STIFF: dict(
         model=TS_2D, element_type="LinearGBTBeamElement3D", gbt_modes=GBT_MODES, stiff_core=True
@@ -85,6 +100,7 @@ COLOURS = {
     TW: "#2a78d6",
     BENSCOTER: "#eb6834",
     TS_2D: "#1baf7a",
+    GBT_SHAPE: "#c2378a",
     "shell": "#0b0b0b",
     GBT_2D: "#6250d6",
     GBT_2D_STIFF: "#a3a29b",
@@ -115,7 +131,7 @@ def _job(seg: Segment, name, work, model, n, prismatic=False, **kw):
         n,
         kind=kind,
         element_type=kw.pop("element_type", et),
-        **kw,
+        **{**OPTIONS.get(model, {}), **kw},
     )
     # stresses at one station only (the root element's mid-point): the stress files of a
     # blade job with hundreds of walls per section are large and slow to write
@@ -483,6 +499,7 @@ def figures(seg: Segment, result, ref, out_dir):
             "Timoshenko",
             "Benscoter",
             "Timoshenko 2D",
+            f"GBT, change of\nshape, {GBT_SHAPE_MODES} modes",
             f"GBT 2D, {GBT_MODES} modes",
             "GBT 2D, cores stiff\nin transverse shear",
         ],
@@ -498,10 +515,11 @@ def figures(seg: Segment, result, ref, out_dir):
         "timoshenko_thin_walled": "Timoshenko",
         "benscoter_thin_walled": "Benscoter",
         "timoshenko_2d": "Timoshenko 2D",
+        GBT_SHAPE: f"GBT, change of shape, {GBT_SHAPE_MODES} modes",
         "gbt_2d": f"GBT 2D, {GBT_MODES} modes",
         "gbt_2d_stiff_core": "GBT 2D, stiff cores",
     }
-    markers = "osD^v"
+    markers = "osDP^v"
     nm = len(columns)
     for j, model in enumerate(columns):
         rows_ = cmp_["modal"][model]
@@ -511,7 +529,7 @@ def figures(seg: Segment, result, ref, out_dir):
             xs,
             [100 * r["difference"] for r in rows_],
             color=COLOURS[model],
-            marker=markers[j % 5],
+            marker=markers[j % len(markers)],
             label=labels.get(model, model),
         )
     axd.axhspan(-3, 3, color=fs.GRID, alpha=0.5, lw=0, zorder=0)

@@ -59,7 +59,9 @@ and runs:
   solution.
 
 `blade/run.py` runs Timoshenko and Benscoter beams on thin-walled sections, Timoshenko on
-2D sections, GBT on 2D sections with four distortional modes (and again with the core
+2D sections, GBT on thin-walled sections that change shape along each element (1d-fem's
+`taper="shape"`, eight distortional modes: a change of shape bends a hollow section's walls,
+which a plane section leaves out), GBT on 2D sections with four distortional modes (and again with the core
 made stiff in transverse shear, as the shell's single brick through the wall makes it), and
 a corotational Timoshenko beam for the large deflection. It writes `summary.json` and the
 figures `loft.png`, `static.png`, `modes.png` and `nonlinear.png`; `--replot` redraws them

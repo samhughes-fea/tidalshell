@@ -5,13 +5,14 @@
 
 [packages]
 shell-fem = "e10a76ff977ed32d0a19ae54aeb99e49550d0285"
-# 1d-fem main after #266 (beam jobs on the section that deforms in its plane), LCM v0.12.0 and ASM main after #386 (the
-# deformable section, not in a release yet); shell-fem main after #109 (build_layered, LCM v0.8.0)
-"1d-fem" = "746b0f509fb68394476286be02283654a2348908"
+# 1d-fem main after #278 (beam jobs on the section that deforms in its plane, #266, and GBT elements that follow the
+# blade's change of shape, #276, #278), LCM v0.12.0 and ASM main after #413 (the deformable section, #386, and the
+# distortion of a section that changes shape, #398, #406, #413; neither is in a release yet); shell-fem main after #109 (build_layered, LCM v0.8.0)
+"1d-fem" = "469d85537b801f383f6cec2ee5586cef6fa9bf22"
 laminate-constitutive-model = "9cf6f74d60e862bbe5724032aa08b9421a6cad55"
-anisotropic-section-model = "a146a09b886d0a4d4ecd21d1ff41a3fa04140308"
+anisotropic-section-model = "071d2e1cd1e2501991ede3192b6f50a7f105fdb3"
 # Submodule pin: kernel main after v0.9.17 (decision 0052 shell sizing; #491, #493, #496, #501, #503, #505: BG-129 to
-# BG-142, windIO layer extents, anchor widths, web ends and the partition mesher); the v0.9.15 release (#413 trailing-edge shapes, #418 trailing_edge="medial" as the
+# BG-142, windIO layer extents, anchor widths, web ends and the partition mesher; #514 to #534: BG-143 to BG-151); the v0.9.15 release (#413 trailing-edge shapes, #418 trailing_edge="medial" as the
 # default, #416 layered solid, the API freeze renames); v0.9.14 (#322 section-jet sensitivities, #324 section_normal_at and
 # cut_layer_assignment removed); v0.9.13 (#309 GEOS validity, #310 solid regions, #312 gauge rates,
 # #314 section_normal_at and cut_layer_assignment deprecated, #316 jet regions); v0.9.12 (#300, #302, #305 blade field, section probe and jet,
@@ -21,7 +22,7 @@ anisotropic-section-model = "a146a09b886d0a4d4ecd21d1ff41a3fa04140308"
 # (#195 chord_point and oml_area; #182 chord_directions; #173, #174, #185 partition
 # mesher; #196 windIO reader; #197 layer extents; ruled mesher removed, #208) it adds
 # v0.9.10 (#251 web layer extents, #253 cut layer keys, #255). shell-fem pins v0.9.9.
-implicit-geometry-kernel = "d718a339ab0de847dd20c31483c6c2c605dab31a"
+implicit-geometry-kernel = "d6173f3a8414f32c8dee533f3be082f7dab02b4f"
 bem = "dcdffb942692c84aa262dbdf39041ada2a8cc6d7"
 rotor-dynamics = "253f79b8a1fe4a0cf10ad92648e9744249cb4fec"
 # plybook main after #37 (ply_table): the ply book of a windIO blade's layers
