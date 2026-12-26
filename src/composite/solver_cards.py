@@ -20,14 +20,17 @@ def material_card(material: Material) -> Any:
         # the native solver does not use allowables; a missing one is a unit placeholder
         return float(value) if value > 0.0 else 1.0
 
+    # A shell ply is in plane stress: its law reads no through-thickness Poisson's ratio.
+    # Leaving them at 0 keeps that law and stays positive definite in 3D for an in-plane
+    # ratio of 0.5 and above.
     if isinstance(material, IsotropicMaterial):
-        elastic = ElasticProperties3D.isotropic(material.e, material.nu)
+        elastic = ElasticProperties3D(
+            material.e, material.e, material.e, material.nu, 0.0, 0.0,
+            material.g, material.g, material.g)
         strength = StrengthProperties3D(1.0, 1.0, 1.0, 1.0, 1.0)
     elif isinstance(material, OrthotropicMaterial):
         g13 = material.g1z if material.g1z else material.g12
         g23 = material.g2z if material.g2z else material.g12
-        # MAT8 has no through-thickness Poisson. Leaving it at 0 keeps the
-        # plane-stress law and stays positive definite for nu12 above 0.5.
         elastic = ElasticProperties3D(
             material.e1, material.e2, material.e2, material.nu12, 0.0, 0.0,
             material.g12, g23, g13)
