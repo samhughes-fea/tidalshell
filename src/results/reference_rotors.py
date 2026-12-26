@@ -543,9 +543,6 @@ def _coupled_6x6(
         chosen: ModelOptions,
 ) -> tuple[BeamModel, dict[str, Any]]:
     """Replace ElastoDyn scalars with ASM 6x6 sections, pretwist and taper."""
-    from anisotropic_section_model.thin_walled.from_geometry import thin_walled_from_cut
-    from anisotropic_section_model.thin_walled.taper import section_taper_from_geometry
-
     from ..geometry.blade import kernel_blade_from_windio, placed_twist_rad
     from ..io.windio import read_windio
     from .beam_6x6 import (
@@ -562,27 +559,31 @@ def _coupled_6x6(
     path = _laminate_file(root, blade)
     if path is None:
         raise ValueError("coupled_6x6 needs a published laminate in the catalogue")
-    wind = read_windio(path)
-    kernel = kernel_blade_from_windio(wind)
+    kernel = kernel_blade_from_windio(read_windio(path))
+    layers_of = kernel.blade_layers.segment_layers(kernel)
+    book = kernel.blade_layers.book()
     z = np.asarray(scalar.coordinates[:, 0], dtype=float)
     z_mid = 0.5 * (z[:-1] + z[1:])
     # The cuts are the kernel's, already twisted; the rates come from the same twist,
     # at the same kernel positions.
     rates = pretwist_rates(scalar.coordinates, placed_twist_rad(kernel, _kernel_z(kernel, z, z)))
     analyses = []
+    untapered: list[float] = []
     for i, zi in enumerate(_kernel_z(kernel, z_mid, z)):
         try:
-            laminates = _kind_laminates(wind, kernel, float(zi))
-            geo = thin_walled_from_cut(kernel.section_at(float(zi)), laminates)
-            analysis, _thin = analysis_from_thin_walled(geo.section, geo.laminates)
+            cut = kernel.section_at(float(zi))
+            walls, laminates = _layered_section(cut, layers_of(cut), book.laminate)
+            analysis, _thin = analysis_from_thin_walled(walls, laminates)
         except (ValueError, KeyError) as exc:
             raise ValueError(f"coupled_6x6 failed at z={float(zi):g}: {exc}") from exc
-        step = max(0.25 * float(z[i + 1] - z[i]), 1.0e-3)
-        taper = None
+        # A rate at the cut, so a small step (1d-fem's blade jobs take the same one): over a
+        # longer one the kernel places the wall points anew and the cuts do not match.
+        step = 1.0e-3 * float(z[i + 1] - z[i])
         try:
-            taper = section_taper_from_geometry(kernel, float(zi), laminates, step)
-        except (ValueError, KeyError):
+            taper = _section_taper(kernel, float(zi), walls, laminates, step)
+        except ValueError:
             taper = None
+            untapered.append(float(z_mid[i]))
         # No pretwist here: 1d-fem applies the element rate to the assigned section.
         section = with_geometry(analysis, taper=taper)
         if not takes_pretwist(section, float(rates[i])):
@@ -600,6 +601,7 @@ def _coupled_6x6(
         "section_source": "coupled_6x6",
         "beam_element": beam.element_type,
         "stations": station_table(analyses, z_mid.tolist()),
+        "stations_without_taper_m": untapered,
         "blade_mass_kg": blade_mass_kg(analyses, scalar.coordinates),
         "flap_ei_root_nm2": flap,
         "modulus_role": "E=70e9 is not used; the 6x6 is the ply-book section",
@@ -607,58 +609,64 @@ def _coupled_6x6(
     }
 
 
-def _kind_laminates(wind: Any, kernel: Any, z: float) -> dict[str, Any]:
-    """Skin, cap and web WallLaminates at ``z``, keyed by kind for ``thin_walled_from_cut``."""
+def _layered_section(cut: Any, layers: Any, laminate_for: Any) -> tuple[Any, dict[int, Any]]:
+    """``(section, laminates)`` of a kernel cut for the thin-walled analysis: one wall per
+    mid-surface segment, each with the laminate of the layers that lie on it.
+
+    ``layers`` is the cut's layer assignment (``BladeLayers.segment_layers``) and
+    ``laminate_for(keys, thicknesses, z)`` a ply book's. Points are measured from the
+    pitch axis, as ``thin_walled_from_cut`` does. A segment without a layer raises
+    ``KeyError``.
+    """
+    from anisotropic_section_model.thin_walled.from_geometry import segment_laminates
     from anisotropic_section_model.thin_walled.laminate import WallLaminate
+    from anisotropic_section_model.thin_walled.thin_walled_geometry import (
+        MidlineGeometry,
+        MidlineWall,
+    )
 
-    from ..composite.materials import LayupLibrary
-    from ..reference.materials import material_from_windio
-
-    library = LayupLibrary(
-        {name: material_from_windio(card) for name, card in wind.materials.items()}, {})
-    layers = kernel.blade_layers
-    book = layers.book()
-    cut = kernel.section_at(float(z))
-    out: dict[str, Any] = {}
-    for wall in cut.walls:
-        kind = str(getattr(wall, "kind", "") or "")
-        if kind in out or kind not in ("skin", "cap", "web"):
-            continue
-        try:
-            outer = layers.wall_plies(kernel, cut, wall, book)
-        except KeyError:
-            continue  # not a loop or web run of the section
-        plies = _asm_plies(library, outer)
-        if plies:
-            out[kind] = WallLaminate(plies)
-    if "skin" not in out:
-        raise ValueError(f"no skin laminate at z={z:g} for a 6x6 section")
-    out.setdefault("cap", out["skin"])
-    out.setdefault("web", out["skin"])
-    return out
+    mid = cut.mid_surface()
+    ids: dict[int, int] = {}
+    laminates: dict[int, Any] = {}
+    walls = []
+    stacks = segment_laminates(cut, layers, laminate_for)
+    for number, (segment, (_keys, stack)) in enumerate(
+            zip(mid.segments, stacks, strict=True), start=1):
+        if id(stack) not in ids:
+            ids[id(stack)] = len(ids) + 1
+            laminates[ids[id(stack)]] = WallLaminate(list(stack.plies), offset=float(stack.offset))
+        walls.append(MidlineWall(number, segment.start + 1, segment.end + 1, ids[id(stack)]))
+    return MidlineGeometry(_section_points(cut, walls), walls, laminates.keys()), laminates
 
 
-def _asm_plies(library: Any, outer: Sequence[Any]) -> list[Any]:
-    """ASM wall plies, inner face first. Gelcoat stays as mass, not a sized modulus."""
-    from anisotropic_section_model.thin_walled.laminate import Ply, PlyMaterial
+def _section_points(cut: Any, walls: Sequence[Any]) -> dict[int, tuple[float, float]]:
+    """The mid-surface points ``walls`` join, by number from 1, from the pitch axis."""
+    used = {point for wall in walls for point in (wall.start, wall.end)}
+    points = np.asarray(cut.mid_surface().points, dtype=float) - np.asarray(cut.offset, dtype=float)
+    return {number: (float(x), float(y))
+            for number, (x, y) in enumerate(points, start=1) if number in used}
 
-    from ..composite.materials import IsotropicMaterial, NonStructuralMaterial, OrthotropicMaterial
 
-    plies = []
-    for ply in reversed(tuple(outer)):
-        mat = library.material(ply.material)
-        if isinstance(mat, OrthotropicMaterial):
-            g13 = mat.g1z if mat.g1z is not None else mat.g12
-            g23 = mat.g2z if mat.g2z is not None else mat.g12
-            card = PlyMaterial(mat.e1, mat.e2, mat.g12, mat.nu12, g13, g23, mat.rho)
-        elif isinstance(mat, IsotropicMaterial):
-            card = PlyMaterial.isotropic(mat.e, mat.nu, mat.rho)
-        elif isinstance(mat, NonStructuralMaterial):
-            card = PlyMaterial.isotropic(1.0, 0.3, mat.rho)
-        else:
-            continue
-        plies.append(Ply(card, ply.angle, ply.thickness))
-    return plies
+def _section_taper(kernel: Any, z: float, section: Any, laminates: Mapping[int, Any],
+                   step: float) -> Any:
+    """Taper coupling of ``section`` (at ``z``) from the cuts at ``z -+ step``.
+
+    The walls and laminates are the section's own; the cuts only say how its points move
+    along the span. Where a cut's walls differ from the section's the step is halved, up
+    to four times, then ``ValueError``.
+    """
+    from anisotropic_section_model.thin_walled.taper import section_taper
+    from anisotropic_section_model.thin_walled.thin_walled_geometry import MidlineGeometry
+
+    joins = [(wall.start, wall.end) for wall in section.walls]
+    for h in step * 0.5 ** np.arange(5):
+        cuts = [kernel.section_at(z - h), kernel.section_at(z + h)]
+        if all([(s.start + 1, s.end + 1) for s in cut.mid_surface().segments] == joins
+               for cut in cuts):
+            start, end = (MidlineGeometry(_section_points(cut, section.walls), section.walls,
+                                          laminates.keys()) for cut in cuts)
+            return section_taper(start, end, laminates, 2.0 * float(h))
+    raise ValueError(f"cuts either side of z={z:g} have other walls than the section there")
 
 
 def _stored_fidelity(
