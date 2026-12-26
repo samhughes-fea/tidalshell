@@ -29,7 +29,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bem.xfoil import XfoilAnalysis, XfoilCache, XfoilRunner
-from convergence import case_params
+from blade_cases import case_params
 from ply_failure import fig_map, fig_span, mystran_check, summarise
 
 from tidalshell.aero.polars import PolarSource, StalledAnalyticPolarSource, XfoilPolarSource
@@ -164,7 +164,7 @@ def run_matrix(params: ModelParams, mesh_case: str, out: Path, polars: str = "xf
     model = create_builder(workers=4).build(params)
     section = loop_section_load(model, polars)
     builder = DesignLoadBuilder(None, Site())
-    axes = MaterialAxisCalculator(model.geometry, model.dag.table,
+    axes = MaterialAxisCalculator(model.geometry, model.features,
                                   transverse_chord(model)).compute(model.mesh)
     recovery = PlyStressRecovery(model.mesh, model.properties, axes)
     evaluator = FailureEvaluator([c.material for c in model.properties.materials])
@@ -212,7 +212,7 @@ def run_matrix(params: ModelParams, mesh_case: str, out: Path, polars: str = "xf
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--case", default="x2", help="mesh case, as in convergence.py")
+    ap.add_argument("--case", default="x2", help="mesh case, as in blade_cases.py")
     ap.add_argument("--params", default=None, help="laminate/structure JSON (default model)")
     ap.add_argument("--out", default="runs/design")
     ap.add_argument("--polars", choices=["xfoil", "analytic"], default="xfoil")

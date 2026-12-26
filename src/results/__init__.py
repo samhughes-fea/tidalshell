@@ -78,8 +78,6 @@ from .result_levels import (
 )
 from .section_recovery import (
     PLY_POINT_ABSENT,
-    PRODUCTION_INTEGRATOR,
-    compare_asm_to_props,
     compare_asm_to_published,
     compare_ply_points,
     forces_from_onedfem,
@@ -96,7 +94,6 @@ __all__ = [
     "LABELS",
     "MESH_SWEEP_ABSENT",
     "PLY_POINT_ABSENT",
-    "PRODUCTION_INTEGRATOR",
     "RESULT_LEVELS_SCHEMA",
     "RESULT_LEVEL_GROUPS",
     "ROLE_DEFAULT",
@@ -121,7 +118,6 @@ __all__ = [
     "ResultLevelsArchive",
     "ResultRecord",
     "StationSummary",
-    "compare_asm_to_props",
     "compare_asm_to_published",
     "compare_ply_points",
     "evaluate_commercial_rows",

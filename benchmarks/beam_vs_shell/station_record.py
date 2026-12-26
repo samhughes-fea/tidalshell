@@ -179,18 +179,19 @@ class SectionRecord:
         return self.blade_geometry(m, sts)
 
     def ply_materials(self) -> dict[str, Any]:
-        """anisotropic-section-model ``PlyMaterial`` per material (``nu23 = 0.3``)."""
-        from anisotropic_section_model.thin_walled import PlyMaterial
+        """laminate-constitutive-model ``MaterialCard`` per material (``nu23 = 0.3``), without
+        strengths."""
+        from laminate_constitutive_model.laminate_materials import MaterialCard
+        from laminate_constitutive_model.laminate_materials_3d import ElasticProperties3D
 
         return {
-            name: PlyMaterial(
-                E1=p["E1"],
-                E2=p["E2"],
-                G12=p["G12"],
-                nu12=p["nu12"],
-                G13=p["G12"],
-                G23=p["E2"] / (2.0 * (1.0 + NU23)),
-                rho=p["rho"],
+            name: MaterialCard(
+                name,
+                ElasticProperties3D.from_ply_constants(
+                    p["E1"], p["E2"], p["nu12"], p["G12"], p["G12"], p["E2"] / (2.0 * (1.0 + NU23))
+                ),
+                None,
+                density=p["rho"],
             )
             for name, p in self.materials.items()
         }
@@ -198,11 +199,12 @@ class SectionRecord:
     def laminates(self, model: StationModel, materials=None) -> dict[str, Any]:
         """anisotropic-section-model ``WallLaminate`` per wall kind (``materials`` by name
         replaces :meth:`ply_materials`)."""
-        from anisotropic_section_model.thin_walled import Ply, WallLaminate
+        from anisotropic_section_model.thin_walled import WallLaminate
+        from laminate_constitutive_model.laminate_mechanics import Ply
 
         mats = materials or self.ply_materials()
         return {
-            k: WallLaminate([Ply(mats[m], 0.0, t) for m, t in v]) for k, v in model.laminae.items()
+            k: WallLaminate([Ply(mats[m], t, 0.0) for m, t in v]) for k, v in model.laminae.items()
         }
 
     def shell_laminates(self, model: StationModel) -> dict[str, Any]:

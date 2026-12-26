@@ -1,38 +1,29 @@
-"""Mesh-convergence gate (plan Step 1) on the kernel production mesh.
+"""Mesh-convergence gate (plan Step 1) on the recorded kernel and Gmsh series.
 
-The series is the kernel's own target size. For the solver-report blade
-(``small_params``) that size is ``min(chord_element_size, span_element_size)``
-and the stations are the ones ``mesh_stations`` builds at that size. The same
-factors as Step 1 (×1, ×0.7, ×0.5) scale it. At each level the T4 Gmsh remesher
-runs at that same element size.
+The series in ``tests/data/kernel_convergence.json`` was solved in MYSTRAN at the
+solver-report blade's element size and the factors x1, x0.7 and x0.5, on the kernel mesh and
+on the Gmsh remesh, with the compliance taken against a section integrator that is no longer
+in this package. ``evaluate`` applies the rule to it; ``scripts/partition_convergence.py``
+runs the series afresh with shell-fem.
 
 The tolerance is the suite's acceptance tolerance: 2 % on the
 first four frequencies and on the shell/beam compliance. It is not loosened.
 
 Usage::
 
-    python scripts/kernel_convergence.py --out runs/kernel_convergence
+    python scripts/kernel_convergence.py
 """
 
 from __future__ import annotations
 
-import argparse
 import json
-import sys
-import time
-from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
-from solver_report import blade_runs, classify_modes, span_compliance
-
-from tidalshell.app import BladeModel, create_builder
-
+RECORDED = Path(__file__).resolve().parents[1] / "tests" / "data" / "kernel_convergence.json"
 #: plan Step 1, unchanged
 THRESHOLD = 0.02
 #: stations this close count as the same place (the Step 1 co-location)
@@ -48,73 +39,6 @@ LEGACY = {
         "flap_max_root": 0.039, "edge_max_root": 0.086,
     },
 }
-
-
-def target_h() -> float:
-    """Element size the production mesh uses on the solver-report blade."""
-    from conftest import small_params
-
-    mesh = small_params().mesh
-    return min(mesh.chord_element_size, mesh.span_element_size)
-
-
-def case_params(h: float) -> Any:
-    """Solver-report blade with both element sizes set to ``h``.
-
-    The kernel mesh and the comparison remesh both take
-    ``min(chord, span)``, so this is one element size and the station count
-    that size produces.
-    """
-    from conftest import small_params
-
-    base = small_params()
-    return replace(base, mesh=replace(base.mesh, chord_element_size=h, span_element_size=h))
-
-
-def _properties(model: BladeModel, h: float, cache: dict[float, Any]) -> list[Any]:
-    """The recorded series is the gate. The station-network beam that built it is gone."""
-    del model, h, cache
-    raise RuntimeError(
-        "the station-network section beam is gone; the 2% gate is the recorded series "
-        "in tests/data/kernel_convergence.json")
-
-
-def run_case(name: str, h: float, *, kernel: bool, work: Path,
-             cache: dict[float, Any]) -> dict[str, Any]:
-    t0 = time.perf_counter()
-    model = create_builder(workers=1, kernel_mesh=kernel).build(case_params(h))
-    t1 = time.perf_counter()
-    props = _properties(model, h, cache)
-    model.section_properties = lambda props=props: props  # type: ignore[method-assign]
-    t2 = time.perf_counter()
-    runs = blade_runs(model, work / name)
-    t3 = time.perf_counter()
-    rows = span_compliance(model, runs["moments"])
-    modes = classify_modes(model, runs["modal"], n=6)
-    return {
-        "name": name,
-        "mesher": "kernel" if kernel else "gmsh",
-        "h": h,
-        "n_elements": model.mesh.n_elements,
-        "n_nodes": model.mesh.n_nodes,
-        "n_stations": len(model.mesh.stations),
-        "stations": [float(z) for z in model.mesh.stations],
-        "mass": float((model.mesh.areas() * model.properties.element_areal_mass).sum()),
-        "modes": modes,
-        "span": rows,
-        "time_s": {"build": t1 - t0, "sections": t2 - t1, "solve": t3 - t2},
-    }
-
-
-def load_or_run(name: str, h: float, *, kernel: bool, out: Path, work: Path,
-                cache: dict[float, Any]) -> dict[str, Any]:
-    path = out / "cases" / f"{name}.json"
-    if path.exists():
-        return json.loads(path.read_text())
-    res = run_case(name, h, kernel=kernel, work=work, cache=cache)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(res, indent=1))
-    return res
 
 
 def _freq_change(a: dict[str, Any], b: dict[str, Any]) -> list[float]:
@@ -223,43 +147,7 @@ def evaluate(cases: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="runs/kernel_convergence")
-    ap.add_argument("--work", default=None)
-    ap.add_argument("--target-h", type=float, default=None)
-    ap.add_argument("--factors", nargs="+", type=float, default=list(FACTORS))
-    ap.add_argument("--meshers", nargs="+", choices=("kernel", "gmsh"), default=["kernel", "gmsh"])
-    args = ap.parse_args()
-    h0 = args.target_h if args.target_h is not None else target_h()
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    work = Path(args.work) if args.work else out / "work"
-    cache: dict[float, Any] = {}
-    built: dict[tuple[str, str], dict[str, Any]] = {}
-    for factor in args.factors:
-        h = h0 * factor
-        label = f"x{factor:g}"
-        for mesher in args.meshers:
-            name = f"{mesher}-{label}"
-            print(f"running {name} h={h:.4f}", flush=True)
-            built[(mesher, label)] = load_or_run(
-                name, h, kernel=(mesher == "kernel"), out=out, work=work, cache=cache)
-            row = built[(mesher, label)]
-            print(f"  {row['n_elements']} el, {row['n_stations']} stations, "
-                  f"mass {row['mass']:.2f} kg, "
-                  f"f {[round(m['f'], 4) for m in row['modes'][:4]]} "
-                  f"{[m['kind'] for m in row['modes'][:4]]} {row['time_s']}", flush=True)
-    cases = []
-    for factor in args.factors:
-        label = f"x{factor:g}"
-        if ("kernel", label) in built and ("gmsh", label) in built:
-            cases.append({"name": label, "h": h0 * factor,
-                          "kernel": built[("kernel", label)], "gmsh": built[("gmsh", label)]})
-    report = evaluate(cases) if len(cases) >= 1 else {}
-    summary = {"target_h_m": h0, "factors": args.factors, "cases": cases, "gate": report,
-               "legacy_step1": LEGACY}
-    (out / "summary.json").write_text(json.dumps(summary, indent=1))
-    print(json.dumps(report, indent=1), flush=True)
+    print(json.dumps(evaluate(json.loads(RECORDED.read_text())["cases"]), indent=1))
 
 
 if __name__ == "__main__":

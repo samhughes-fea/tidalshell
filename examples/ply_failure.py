@@ -32,7 +32,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from visualize import GRID, INK, INK2, SERIES, save
+from figure_style import GRID, INK, INK2, SERIES, save
 
 from tidalshell.composite.materials import CLT, OrthotropicMaterial, Ply
 from tidalshell.factories import library_from_params

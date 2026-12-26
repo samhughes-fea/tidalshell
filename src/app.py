@@ -3,8 +3,7 @@
 ``BladeModelBuilder`` and ``ModelExporter`` only depend on the injected collaborators;
 ``create_builder`` / ``create_exporter`` / ``create_solver`` are the single place that
 chooses implementations. The production solver for the kernel mesh is shell-fem.
-The station-network blade geometry is gone. Gmsh remains the comparison remesher
-of the kernel shell.
+Gmsh is the comparison remesher of the kernel shell.
 """
 
 from __future__ import annotations
@@ -14,13 +13,13 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING
 
-from .blade import BladeDagAssembler
+from .blade import blade_features
 from .blade.airfoil import BladeGeometry
 from .composite.materials import LayupLibrary
 from .composite.properties import ElementProperties, density_as_nsm
-from .core.errors import TopologyError
+from .core.features import FeatureTable
 from .core.interfaces import LoadCaseSource, ShellGeometry
 from .core.types import AnyArray, FloatArray
 from .export.bdf import BdfDeck, ExportModel, node_masses
@@ -43,9 +42,7 @@ from .mesh.edges import unique_edges
 from .mesh.quality import ASPECT_GATE, QualityMetrics, aspect_warnings, quality
 from .mesh.shell import ShellMesh
 from .params import ModelParams
-from .section.props import SectionProperties, blade_axes
 from .solvers.runner import NASTRAN_DIALECT, SolverDialect
-from .structure import StructureDag, SweptBody
 
 if TYPE_CHECKING:
     from .solvers.contract import SolverRegistry
@@ -68,20 +65,15 @@ class BladeModel:
     """Everything produced by one build."""
 
     params: ModelParams
-    geometry: SweptBody
+    geometry: BladeGeometry
     library: LayupLibrary
-    dag: StructureDag
-    #: empty: the station-network extract is gone
-    networks: list[Any]
-    topology: Any
+    #: the member and laminate each element's ``mesh.feature`` id stands for
+    features: FeatureTable
     mesh: ShellMesh
     axes: MaterialAxes
     properties: ElementProperties
     quality: QualityMetrics
     timings: dict[str, float] = field(default_factory=dict)
-    from_cache: bool = False
-    #: the trailing-edge wedge is gone; bond and core stay materials, not shell geometry
-    residual: None = None
     #: kernel shell of the production mesh. Absent on the Gmsh comparison remesh.
     kernel_shell: object | None = None
     #: parent kernel element of each shell element in ``mesh`` (same index as ``kernel_shell``)
@@ -99,19 +91,13 @@ class BladeModel:
 
     @property
     def blade(self) -> BladeGeometry:
-        """The body as a rotor blade (for rotor loads, blade axes, hydrodynamics)."""
-        if not isinstance(self.geometry, BladeGeometry):
-            raise TypeError(f"{type(self.geometry).__name__} is not a rotor blade")
+        """The outer shape (same object as ``geometry``)."""
         return self.geometry
 
     @property
     def hub_center(self) -> tuple[float, float, float]:
-        """Rotor axis point (RFORCE grid) for a blade; the sweep origin otherwise."""
-        return (0.0, 0.0, -float(getattr(self.geometry, "hub_radius", 0.0)))
-
-    def section_properties(self) -> list[SectionProperties]:
-        """Empty. Section integrals of the station network are gone with that geometry."""
-        return []
+        """Rotor axis point (RFORCE grid)."""
+        return (0.0, 0.0, -float(self.geometry.hub_radius))
 
 
 def apply_preset(params: ModelParams, preset: str) -> ModelParams:
@@ -121,66 +107,26 @@ def apply_preset(params: ModelParams, preset: str) -> ModelParams:
                                         span_element_size=m.span_element_size * fs))
 
 
-class StructureDomain(Protocol):
-    """A structure family: turns parameters into a swept body and its structure DAG."""
-
-    def geometry(self, params: ModelParams) -> SweptBody: ...
-
-    def assemble(self, geometry: SweptBody, library: LayupLibrary,
-                 params: ModelParams) -> StructureDag: ...
-
-    def topology_key(self, params: ModelParams) -> str:
-        """Hash of everything that changes the mesh (the mesh cache key)."""
-        ...
-
-
-@dataclass
-class BladeDomain:
-    """The rotor-blade structure family (``params.blade`` + ``params.structure``)."""
-
-    assembler: BladeDagAssembler = field(default_factory=BladeDagAssembler)
-
-    def geometry(self, params: ModelParams) -> SweptBody:
-        return geometry_from_params(params.blade)
-
-    def assemble(self, geometry: SweptBody, library: LayupLibrary,
-                 params: ModelParams) -> StructureDag:
-        return self.assembler.assemble(geometry, library, params.structure)  # type: ignore[arg-type]
-
-    def topology_key(self, params: ModelParams) -> str:
-        return params.topology_hash()
-
-
-
 @dataclass
 class BladeModelBuilder:
     """Parametric blade -> kernel shell mesh with partition properties.
 
     ``kernel_mesh=False`` is the Gmsh comparison remesh of the same kernel
-    geometry. The station-network mesher is not available.
+    geometry.
     """
 
-    domain: StructureDomain
     kernel_mesh: bool = True
     workers: int = 1
 
     def build(self, params: ModelParams) -> BladeModel:
-        if not isinstance(self.domain, BladeDomain):
-            raise TopologyError(
-                "the station-network mesher is gone; a blade is built from the kernel "
-                "shell, or from the Gmsh comparison remesh of that shell")
-        return self._from_kernel_geometry(params, comparison=not self.kernel_mesh)
-
-    def _from_kernel_geometry(self, params: ModelParams, *, comparison: bool) -> BladeModel:
         """Partition PCOMPs on a kernel-geometry mesh. Nodes stay on the skin
-        mid-surface. Cap eccentricity is PCOMP ``Z0``. No station network."""
+        mid-surface. Cap eccentricity is PCOMP ``Z0``."""
+        comparison = not self.kernel_mesh
         timings: dict[str, float] = {}
         t0 = time.perf_counter()
-        geometry = self.domain.geometry(params)
-        own = getattr(self.domain, "library", None)
-        library = own(params) if callable(own) else library_from_params(params)
-        dag = self.domain.assemble(geometry, library, params)
-        timings["dag"] = time.perf_counter() - t0
+        geometry = geometry_from_params(params.blade)
+        library = library_from_params(params)
+        features = blade_features(params.structure, params.blade.span)
         h = min(params.mesh.chord_element_size, params.mesh.span_element_size)
         t = time.perf_counter()
         blade = kernel_blade_from_params(params, library)
@@ -189,17 +135,17 @@ class BladeModelBuilder:
             part = comparison_shell_mesh(blade, element_size=h)
         else:
             part = KernelShellGeometry(blade, laminate_station=station).shell_mesh(element_size=h)
-        mesh, parent = mesh_from_kernel(part, dag.table, params.structure)
+        mesh, parent = mesh_from_kernel(part, features, params.structure)
         timings["mesh"] = time.perf_counter() - t
         kind = "comparison" if comparison else "kernel"
         log.info("%s mesh: %d elements, %d triangles (%.0f s)", kind, mesh.n_elements,
                  int(mesh.is_tri.sum()), timings["mesh"])
         t = time.perf_counter()
         axes = MaterialAxisCalculator(
-            geometry, dag.table, KernelShellGeometry(blade).chord_directions).compute(mesh)
+            geometry, features, KernelShellGeometry(blade).chord_directions).compute(mesh)
         book = getattr(blade, "partition_stacks", None)
         props = properties_from_kernel(
-            part, mesh, parent, library, dag.table, params.structure, axes.theta_deg,
+            part, mesh, parent, library, features, params.structure, axes.theta_deg,
             None if book is None else book.plies)
         q = quality(mesh)
         over = aspect_warnings(mesh, q)
@@ -207,8 +153,8 @@ class BladeModelBuilder:
             log.warning("%d %s-mesh quads above aspect ratio %g", over.size, kind, ASPECT_GATE)
         timings["properties"] = time.perf_counter() - t
         timings["total"] = time.perf_counter() - t0
-        return BladeModel(params, geometry, library, dag, [], None, mesh, axes,
-                          props, q, timings, False, None,
+        return BladeModel(params, geometry, library, features, mesh, axes,
+                          props, q, timings,
                           None if comparison else part, None if comparison else parent,
                           kernel_blade=blade)
 
@@ -224,19 +170,12 @@ def transverse_chord(model: BladeModel) -> ChordDirections | None:
 
 def default_loads(model: BladeModel, extra: Sequence[LoadCaseSource] = ()
                   ) -> list[LoadCaseSource]:
-    """Blade: centrifugal (operating speed) + gravity (+ hydrodynamic if given) + combined.
-    Other bodies: gravity (+ ``extra``) + combined."""
+    """Blade: centrifugal (operating speed) + gravity (+ hydrodynamic if given) + combined."""
     a = model.params.aero
-    if not isinstance(model.geometry, BladeGeometry):
-        loads = [GravityLoad(a.gravity), *extra]
-        if not extra:
-            return loads
-        return [*loads, CombinedLoad((SID_GRAVITY, *(sc.load_set for src in extra
-                                                      for sc in src.subcases())))]
     r_tip = model.blade.hub_radius + model.blade.span
     omega = a.tsr * a.velocity / r_tip
     hub_grid = model.mesh.n_nodes + 1
-    loads = [CentrifugalLoad(omega, hub_grid), GravityLoad(a.gravity)]
+    loads: list[LoadCaseSource] = [CentrifugalLoad(omega, hub_grid), GravityLoad(a.gravity)]
     loads.extend(extra)
     sets = [SID_CENTRIFUGAL, SID_GRAVITY, *(sc.load_set for src in extra
                                            for sc in src.subcases())]
@@ -272,19 +211,14 @@ class ModelExporter:
         em = ExportModel(model.mesh, props, model.hub_center, model.params.name)
         written = deck.write(em, out, default_loads(model) if loads is None else loads, only)
         masses = node_masses(model.mesh, model.properties)
-        sec = model.section_properties()
         extra: dict[str, object] = {
             "hashes": {"topology": model.params.topology_hash(),
                        "property": model.params.property_hash()},
             "quality": quality_summaries(model),
             "timings_s": model.timings,
-            "section_properties": [vars(s) for s in sec],
         }
-        if sec and isinstance(model.geometry, BladeGeometry):
-            extra["blade_axes"] = blade_axes(sec, model.geometry)
         written["model.json"] = self.sidecar.write(
-            out / "model.json", model.mesh, model.properties, model.dag.table, model.topology,
-            model.networks, masses, extra)
+            out / "model.json", model.mesh, model.properties, model.features, masses, extra)
         return written
 
 
@@ -313,21 +247,12 @@ class CcxExporter:
                                  model.midside_nodes() if curved else None)
 
 
-def create_builder(cache_dir: str | Path | None = None, workers: int = 1,
-                   gmsh_verbosity: int = 0, domain: StructureDomain | None = None,
-                   kernel_mesh: bool = True) -> BladeModelBuilder:
+def create_builder(workers: int = 1, kernel_mesh: bool = True) -> BladeModelBuilder:
     """Default wiring. A blade's production mesh is the kernel shell.
 
     ``kernel_mesh=False`` is the Gmsh comparison remesh of that same geometry.
-    ``cache_dir`` and ``gmsh_verbosity`` belonged to the station-network mesher
-    and are ignored.
     """
-    del cache_dir, gmsh_verbosity
-    return BladeModelBuilder(
-        domain=domain or BladeDomain(),
-        kernel_mesh=kernel_mesh,
-        workers=workers,
-    )
+    return BladeModelBuilder(kernel_mesh=kernel_mesh, workers=workers)
 
 
 def create_solver() -> ShellFemRunner:

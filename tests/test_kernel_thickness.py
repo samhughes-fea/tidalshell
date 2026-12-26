@@ -14,14 +14,14 @@ import pytest
 import yaml
 
 from tidalshell.composite.materials import LayupLibrary
+from tidalshell.core.features import FeatureTable
 from tidalshell.core.types import FeatureClass
 from tidalshell.export.bdf import ExportModel, PropertyCards
 from tidalshell.export.fields import format_float
 from tidalshell.geometry import KernelShellGeometry, kernel_blade_from_windio
 from tidalshell.geometry.production import mesh_from_kernel, properties_from_kernel
 from tidalshell.params import StructureParams
-from tidalshell.reference.domain import material_from_windio
-from tidalshell.structure.model import FeatureTable
+from tidalshell.reference.materials import material_from_windio
 
 SKIN, LE, CAP_SU, CAP_PR, WEB_FORE, WEB_AFT = 0.004, 0.008, 0.020, 0.008, 0.015, 0.005
 

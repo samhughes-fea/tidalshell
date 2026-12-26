@@ -28,13 +28,12 @@ figures, are in [examples/](examples/README.md).
 ## Quick start
 
 ```bash
-pip install -e .[validation,dev]   # numpy, scipy, numba, gmsh, pyNastran, matplotlib
+pip install -e .[validation,dev]   # numpy, scipy, gmsh, pyNastran, matplotlib
 python -m tidalshell build --preset coarse -o out                 # mesh + deck
 python -m tidalshell build --loads xfoil -o out                   # + hydrodynamic PLOAD4
 python -m tidalshell example my_blade.json                         # editable parameters
 python -m tidalshell build my_blade.json --preset medium -o out
 python -m tidalshell build --loads analytic --solve mystran -o out  # + MYSTRAN SOL 101/103
-python scripts/visualize.py --out runs/visualize                   # figures
 ```
 
 ### Design loads and strength (placeholder site data)
@@ -87,7 +86,7 @@ On Windows, any script that builds with `workers > 1` must guard its entry point
 | `model_static.bdf` | SOL 101: subcases 1 RFORCE, 2 PLOAD4 (if loads), 3 GRAV, 4 combined; `STRESS(CORNER)`, PCOMP `SOUT=YES` |
 | `model_modal.bdf` | SOL 103, EIGRL 20 modes |
 | `grid.bdf`, `elements.bdf`, `properties.bdf`, `constraints.bdf`, `loads_*.bdf` | includes (a property-only change rewrites only `properties.bdf`/`elements.bdf`) |
-| `model.json` | sidecar: root nodes, skin elements, stations, zones, feature/bond tags, element areas/normals/THETA, node masses, section properties, **blade axes**, quality, hashes |
+| `model.json` | sidecar: root nodes, skin elements, feature/bond tags, element areas/normals/THETA, node masses, quality, hashes |
 | `hydro.json` | BEM per station (α, W, dFn/dr, dFt/dr), Cp_min and cavitation margin |
 
 ## Architecture (SOLID)
@@ -98,14 +97,13 @@ imported as `tidalshell`:
 
 | subpackage | contents |
 |---|---|
-| `core`, `kernel`, `structure` | value types and interfaces; in-tree implicit fields used by the structure DAG; domain-free structure model |
+| `core` | value types, spanwise laws, the feature table, interfaces |
 | `mesh` | shell mesh value, material axes, element quality |
 | `geometry` | kernel adapter, production mesh, Gmsh comparison remesh |
-| `composite` | materials and CLT, wall laminates, property assignment |
-| `section` | section properties of the shell model, beam cross-check |
+| `composite` | materials, layups and CLT, shell properties |
 | `loads`, `aero`, `openfast` | load cards, tidal and wind design load cases, envelopes; BEM/XFOIL; OpenFAST |
 | `export`, `solvers`, `strength` | Nastran/CalculiX decks and sidecar; solver runners; ply stress recovery and failure criteria |
-| `blade`, `reference`, `wingbox`, `io` | domain adapters (blade incl. airfoils, windIO reference blades, wing box); data readers |
+| `blade`, `reference`, `io` | blade parameters and aerofoils; windIO materials and polars; data readers |
 | top level | `app` (composition root), `cli`, `params`, `factories` |
 
 Extension points are ABCs with contract
@@ -113,8 +111,6 @@ test suites (`tests/contracts`) that discover subclasses automatically:
 
 | extension point | implementations |
 |---|---|
-| `SDFNode` (kernel) | `PolygonSDF`, `LoftedPolygonSDF`, `OffsetSDF`, `BoxSDF`, `SlabSDF`, `HalfSpaceSDF`, `CapsuleSDF`, `SweptProfileSDF`, `SpanwiseSlabSDF`; `Min/Max/Sub/SMin/SMax/Offset/FieldOffset/Sweep/PriorityUnion/Trim/Tag/Abs/Complement/MidSurface` nodes |
-| `FeatureBuilder` | skin, spar caps, webs, stringers, ribs, bondlines, core |
 | `CardBuilder` | GRID, CQUAD4/CTRIA3, PCOMP/PSHELL, MAT8/MAT1, CORD2R, RBE3, SPC1 |
 | `LoadCaseSource` | gravity, centrifugal, pressure, combined |
 | `PolarProvider` / `PolarSource` / `CpProvider` | XFOIL, analytic, tabulated; thin-airfoil Cp |
@@ -124,9 +120,7 @@ test suites (`tests/contracts`) that discover subclasses automatically:
 Key design decisions:
 
 * **The kernel shell is the production mesh.** Gmsh is the comparison remesher of the
-  same kernel geometry (shell graph, partition edges, forced stations). The
-  station-network blade geometry, including the residual trailing-edge wedge, is gone.
-  The kernel owns the trailing edge. Bond and core stay materials inside the section.
+  same kernel geometry (shell graph, partition edges, forced stations). The kernel owns the trailing edge. Bond and core stay materials inside the section.
   Caps and skin are one element on the skin mid-surface; cap eccentricity is PCOMP `Z0`.
 * **One wall shell for skin and spar/box (standing standard).** The skin is the base
   laminate; spar caps (and windIO/sector box layers) are partitions or overlapping plies
@@ -134,22 +128,8 @@ Key design decisions:
   second shell tied to the skin. Justification: it matches co-cured manufacture and the
   reference conventions (windIO, NuMAD/PreComp, Bir); one loft and one web junction rule;
   in a 2D study a dual-midsurface idealisation changed section properties by under 1 %
-  median. Ply
-  footprints: staggered partition edges (1:20 ply-drop ramps, steeper only where the
-  authored width cannot hold them, and then reported). The thickness field `T`, the wall
-  reference surface `φ_ref = φ_OML + T/2`, the cavity `φ_OML + T`, element ply stacks and
-  section properties all derive from it.
-* **Reference surface from the recipe, not a blended field.** `φ_ref` is distance-like, so
-  projection is well conditioned, and where the section is thinner than the laminate it
-  closes short of the trailing edge by construction (located exactly, not where contouring
-  truncates it); the solid wedge beyond is carried as NSM. Branches (webs) are plane fields
-  clipped to `φ_ref < 0`, so junctions land exactly on the wall reference curve. Hard OML
-  clip: `φ_blade = max(φ_OML, φ_structure)`.
-* **Fixed topology per spanwise zone.** Zones are planned from a pilot pass so every
-  branch length varies ≤ `zone_length_ratio` inside a zone; spanwise spacing bounds the
-  aspect ratio by `max_aspect`. Zones join through unstructured transition bands.
-* **All-quad by construction.** Geometry is built at half resolution and Gmsh's subdivision
-  turns every quad into 4 and every (well-shaped) triangle into 3 quads.
+  median. The kernel places each partition and plybook says which plies lie on it; element
+  stacks derive from those.
 
 ## Validation status
 
@@ -159,11 +139,6 @@ cases.
 
 | check | result |
 |---|---|
-| BVH polygon SDF vs brute force | identical (1e-12) |
-| marching squares on a circle | vertices on the level set to 1e-9 |
-| dual contouring of a sphere | closed 2-manifold, Euler characteristic 2 |
-| thin-wall EA/EI/GJ (tube, two-cell box) | ≤ 1e-4 relative |
-| shear centre (semicircle 4R/π, channel 3b²/(h+6b), symmetric sections) | ≤ 1e-6 relative |
 | BEM vs Glauert optimum (TSR 5/7.5/10) | Cp within 0.01, a → 1/3 outboard, residual < 1e-6 every annulus |
 | XFOIL NACA 0012, Re 3e6, α 5° | CL 0.5503 (XFOIL built-in geometry) within 0.5 % |
 | PLOAD4 integral vs continuous BEM loading | exact per band (1e-9) |
@@ -172,7 +147,6 @@ cases.
 | MYSTRAN cantilever strip (isotropic) | beam theory within 1 % |
 | MYSTRAN UD strip, elements numbered across (THETA ≈ 90°) | CLT within 2 % at 0°/90°; 30° ply inside the free/restrained-twist bounds |
 | MYSTRAN blade statics (`pytest -m slow`) | reactions balance RFORCE, PLOAD4, GRAV and the LOAD combination to 1e-6 |
-| MYSTRAN blade modes | 1st flap 4.29 Hz vs 4.64 Hz Euler-Bernoulli beam from our section properties (−7.5 %) |
 | MYSTRAN and CalculiX closed sections (tube, two-cell box) | beam theory within 1.5 %; solvers agree within 0.3 % in frequency |
 | Mesh conformity to the kernel | every node within 0.1 mm of its surface(s); junctions checked against an independent oracle |
 | Ply stress recovery (`tidalshell.strength`), [0/45/−45/90]s strip | every ply (bottom/mid/top) within 2 % of CLT; MYSTRAN's own F06 ply stresses within 1 % |
