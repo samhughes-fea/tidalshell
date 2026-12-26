@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from ..composite.materials import IsotropicMaterial, Material, OrthotropicMaterial
+from ..composite.laminates import material_card
 from ..composite.properties import ShellProperty
 from ..core.interfaces import LoadCaseSource
 from ..loads.cards import (
@@ -132,7 +132,7 @@ class ShellFemRunner:
         def card_of(name: str) -> Any:
             found = cards.get(name)
             if found is None:
-                found = _material_card(model.library.material(name))
+                found = material_card(model.library.material(name))
                 cards[name] = found
             return found
 
@@ -287,36 +287,3 @@ def _apply_pressure(part: _Loads, blade: object, parent: np.ndarray, model: Blad
         # deck pressure is positive compressive; shell-fem pressure follows +normal (outward)
         for eid in eids:
             part.pressure[int(eid)] = part.pressure.get(int(eid), 0.0) - float(gauge[kernel])
-
-
-def _material_card(material: Material) -> Any:
-    from laminate_constitutive_model.laminate_materials import MaterialCard
-    from laminate_constitutive_model.laminate_materials_3d import (
-        ElasticProperties3D,
-        StrengthProperties3D,
-    )
-
-    def allow(value: float) -> float:
-        # the native solver does not use allowables; a missing one is a unit placeholder
-        return float(value) if value > 0.0 else 1.0
-
-    # A shell ply is in plane stress: its law reads no through-thickness Poisson's ratio.
-    # Leaving them at 0 keeps that law and stays positive definite in 3D for an in-plane
-    # ratio of 0.5 and above.
-    if isinstance(material, IsotropicMaterial):
-        elastic = ElasticProperties3D(
-            material.e, material.e, material.e, material.nu, 0.0, 0.0,
-            material.g, material.g, material.g)
-        strength = StrengthProperties3D(1.0, 1.0, 1.0, 1.0, 1.0)
-    elif isinstance(material, OrthotropicMaterial):
-        g13 = material.g1z if material.g1z else material.g12
-        g23 = material.g2z if material.g2z else material.g12
-        elastic = ElasticProperties3D(
-            material.e1, material.e2, material.e2, material.nu12, 0.0, 0.0,
-            material.g12, g23, g13)
-        strength = StrengthProperties3D(
-            allow(material.xt), allow(material.xc), allow(material.yt),
-            allow(material.yc), allow(material.s))
-    else:
-        raise SolverError(f"{material.name} is not a structural ply material")
-    return MaterialCard(material.name, elastic, strength, density=material.rho)

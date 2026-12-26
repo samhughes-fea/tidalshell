@@ -47,10 +47,13 @@ def strip_cases(tmp: Path) -> dict[str, dict[str, float]]:
         out["isotropic"]["CalculiX"] = abs(d) / exp
         for ang in (0.0, 90.0):
             d = tc.run_udl(tmp / "c", tc.strip(across=True), tc.UD, ang, q)
-            from tidalshell.composite.materials import CLT, LayupLibrary, Ply
+            from laminate_constitutive_model import integrate_abd
 
-            lam = CLT(LayupLibrary({"m": tc.UD}, {})).laminate([Ply("m", tc.T, ang)])
-            exp = q * tc.B * tc.L**4 / (8 * tc.B / np.linalg.inv(lam.d)[0, 0])
+            from tidalshell.composite.laminates import laminate_of
+            from tidalshell.composite.materials import Ply
+
+            abd = integrate_abd(laminate_of([Ply("m", tc.T, ang)], {"m": tc.UD}))
+            exp = q * tc.B * tc.L**4 / (8 * tc.B / np.linalg.inv(abd[3:, 3:])[0, 0])
             out[f"UD {int(ang)} deg"]["CalculiX"] = abs(d) / exp
     return out
 

@@ -100,7 +100,7 @@ imported as `tidalshell`:
 | `core` | value types, spanwise laws, the feature table, interfaces |
 | `mesh` | shell mesh value, material axes, element quality |
 | `geometry` | kernel adapter, production mesh, Gmsh comparison remesh |
-| `composite` | materials, layups and CLT, shell properties |
+| `composite` | the deck's materials and plies, layups on plybook's stacks, laminates through laminate-constitutive-model, shell properties |
 | `loads`, `aero`, `openfast` | load cards, tidal and wind design load cases, envelopes; BEM/XFOIL; OpenFAST |
 | `export`, `solvers`, `strength` | Nastran/CalculiX decks and sidecar; solver runners; ply stress recovery and failure criteria |
 | `blade`, `reference`, `io` | blade parameters and aerofoils; windIO materials and polars; data readers |

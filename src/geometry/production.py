@@ -18,13 +18,8 @@ from collections.abc import Callable
 
 import numpy as np
 
-from ..composite.materials import (
-    CLT,
-    IsotropicMaterial,
-    LayupLibrary,
-    NonStructuralMaterial,
-    Ply,
-)
+from ..composite.layups import LayupLibrary
+from ..composite.materials import IsotropicMaterial, NonStructuralMaterial, Ply
 from ..composite.properties import ElementProperties, MaterialCard, ShellProperty
 from ..core.features import FeatureTable
 from ..core.interfaces import PartitionedShellMesh
@@ -193,7 +188,6 @@ def properties_from_kernel(part: PartitionedShellMesh, mesh: ShellMesh, parent: 
     ``eccentricity / thickness``: the nodes stay on the skin mid-surface and
     the cap's mid-plane lies inward.
     """
-    clt = CLT(library)
     owner = element_stations(part)
     pid = np.zeros(mesh.n_elements, dtype=np.int32)
     thickness = np.zeros(mesh.n_elements)
@@ -226,9 +220,8 @@ def properties_from_kernel(part: PartitionedShellMesh, mesh: ShellMesh, parent: 
             prop = ShellProperty(len(props) + 1, spec.name, stack, homo, nsm, offset)
             props[key] = prop
         pid[e] = prop.pid
-        lam = clt.laminate(stack)
-        thickness[e] = lam.thickness
-        areal[e] = lam.areal_mass + nsm
+        thickness[e] = total
+        areal[e] = sum(library.material(p.material).rho * p.thickness for p in stack) + nsm
     used = sorted({p.material for prop in props.values() for p in prop.plies})
     mats = tuple(MaterialCard(i + 1, library.material(n)) for i, n in enumerate(used))
     return ElementProperties(pid, np.asarray(theta_deg, dtype=np.float64), thickness, areal,

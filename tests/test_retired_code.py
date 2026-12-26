@@ -26,3 +26,11 @@ RETIRED = {
 def test_retired_code_stays_out(path: str) -> None:
     assert not list(SRC.glob(f"{path}/*.py")) and not (SRC / path).is_file(), (
         f"src/{path} belongs to {RETIRED[path]}")
+
+
+def test_no_laminate_theory_or_drop_schedule_here() -> None:
+    from tidalshell.composite import materials
+
+    for name in ("CLT", "LaminateStiffness", "PlyRun", "PlyGroup", "LayupDefinition"):
+        assert not hasattr(materials, name), f"{name}: use laminate-constitutive-model or plybook"
+    assert not hasattr(materials.OrthotropicMaterial, "q_matrix")
