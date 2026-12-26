@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .blade import blade_features
-from .blade.airfoil import BladeGeometry
+from .blade.planform import BladePlanform
 from .composite.layups import LayupLibrary
 from .composite.properties import ElementProperties, density_as_nsm
 from .core.features import FeatureTable
@@ -66,7 +66,7 @@ class BladeModel:
     """Everything produced by one build."""
 
     params: ModelParams
-    geometry: BladeGeometry
+    geometry: BladePlanform
     library: LayupLibrary
     #: the member and laminate each element's ``mesh.feature`` id stands for
     features: FeatureTable
@@ -92,7 +92,7 @@ class BladeModel:
         return mid
 
     @property
-    def blade(self) -> BladeGeometry:
+    def blade(self) -> BladePlanform:
         """The outer shape (same object as ``geometry``)."""
         return self.geometry
 

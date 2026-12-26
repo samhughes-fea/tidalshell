@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..blade.airfoil import BladeGeometry
+from ..blade.planform import BladePlanform
 from ..core.features import FeatureTable
 from ..core.paths import section_x_axis
 from ..core.types import FeatureClass, FloatArray
@@ -41,7 +41,7 @@ class MaterialAxes:
 class MaterialAxisCalculator:
     """Computes per-element material axes and THETA."""
 
-    def __init__(self, geometry: BladeGeometry, table: FeatureTable,
+    def __init__(self, geometry: BladePlanform, table: FeatureTable,
                  chord: ChordDirections | None = None) -> None:
         self.geometry = geometry
         self.table = table

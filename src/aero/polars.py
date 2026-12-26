@@ -21,9 +21,10 @@ from bem import (
     xfoil_polar,
 )
 
-from ..blade.airfoil import BladeGeometry
+from ..blade.planform import BladePlanform
 from ..core.interfaces import PolarProvider
 from ..core.types import FloatArray
+from ..geometry.outer_shape import unit_coordinates
 from ..params import AeroParams
 
 __all__ = ["AnalyticPolarProvider", "AnalyticPolarSource", "Polar", "PolarExtrapolator",
@@ -81,7 +82,7 @@ class PolarSource(ABC):
     """Builds a :class:`PolarProvider` for a blade at given aero stations."""
 
     @abstractmethod
-    def build(self, geometry: BladeGeometry, aero: AeroParams, z: FloatArray,
+    def build(self, geometry: BladePlanform, aero: AeroParams, z: FloatArray,
               reynolds: FloatArray) -> PolarProvider: ...
 
 
@@ -98,7 +99,7 @@ class XfoilPolarSource(PolarSource):
         self.analysis = analysis or XfoilAnalysis()
         self.extrapolator = extrapolator or ViternaExtrapolator()
 
-    def build(self, geometry: BladeGeometry, aero: AeroParams, z: FloatArray,
+    def build(self, geometry: BladePlanform, aero: AeroParams, z: FloatArray,
               reynolds: FloatArray) -> PolarProvider:
         polars = []
         for zk, re in zip(z, reynolds, strict=True):
@@ -107,7 +108,7 @@ class XfoilPolarSource(PolarSource):
             if w <= 0.0 or tc > aero.xfoil_max_tc:
                 polars.append(Polar.cylinder())
                 continue
-            pol = xfoil_polar(self.analysis, geometry.unit_section(float(zk)), float(re),
+            pol = xfoil_polar(self.analysis, unit_coordinates(geometry, float(zk)), float(re),
                               aero.ncrit, aero.alpha_min, aero.alpha_max, aero.alpha_step,
                               self.extrapolator)
             polars.append(pol if w >= 1.0 else pol.blended(Polar.cylinder(), w))
@@ -121,7 +122,7 @@ class StalledAnalyticPolarSource(PolarSource):
     def __init__(self, polar: Polar | None = None) -> None:
         self.polar = polar or thin_aerofoil_polar()
 
-    def build(self, geometry: BladeGeometry, aero: AeroParams, z: FloatArray,
+    def build(self, geometry: BladePlanform, aero: AeroParams, z: FloatArray,
               reynolds: FloatArray) -> PolarProvider:
         polars = []
         for zk in z:
@@ -138,6 +139,6 @@ class AnalyticPolarSource(PolarSource):
     def __init__(self, provider: PolarProvider | None = None) -> None:
         self.provider = provider or AnalyticPolarProvider(cd0=0.01, k=0.01)
 
-    def build(self, geometry: BladeGeometry, aero: AeroParams, z: FloatArray,
+    def build(self, geometry: BladePlanform, aero: AeroParams, z: FloatArray,
               reynolds: FloatArray) -> PolarProvider:
         return self.provider

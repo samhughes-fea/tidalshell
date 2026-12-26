@@ -13,6 +13,7 @@ from tidalshell.core.interfaces import ShellGeometry
 from tidalshell.factories import geometry_from_params, library_from_params
 from tidalshell.geometry import KernelShellGeometry, kernel_blade_from_params
 from tidalshell.geometry.blade import OML_TOLERANCE, oml_gap
+from tidalshell.geometry.outer_shape import section_at, unit_coordinates
 from tidalshell.params import CapParams, LawSpec, ModelParams, WebParams
 
 H = 0.5  # element size [m] of the meshes checked here
@@ -54,6 +55,31 @@ def test_oml_matches_tidalshell_along_the_span(params: ModelParams, blade) -> No
     probes = np.concatenate([zs, *(zs[:-1] + f * np.diff(zs) for f in np.arange(1, 8) / 8)])
     gaps = np.array([oml_gap(g, blade, float(z)) for z in probes])
     assert gaps.max() <= OML_TOLERANCE, f"{gaps.max() * 1e3:.3f} mm at z = {probes[gaps.argmax()]}"
+
+
+def test_sections_have_the_inputs_shape(params: ModelParams) -> None:
+    """The unit section is the CST shape with the asked thickness and trailing edge, and the
+    root is a circle about the pitch axis."""
+    from math import comb
+
+    b = params.blade
+    g = geometry_from_params(b)
+    z = 8.0
+    unit = unit_coordinates(g, z)
+    n = b.n_airfoil_points
+    x, yu, yl = unit[:n, 0][::-1], unit[:n, 1][::-1], np.concatenate([[unit[n - 1, 1]],
+                                                                     unit[n:, 1]])
+    te = g.te_thickness.scalar(z)
+    assert yu[-1] - yl[-1] == pytest.approx(te, abs=1e-9)
+    base = [np.sqrt(x) * (1 - x) * sum(w * comb(5, i) * x**i * (1 - x) ** (5 - i)
+                                       for i, w in enumerate(ws))
+            for ws in (b.cst_upper, b.cst_lower)]
+    camber, half = 0.5 * (base[0] + base[1]), 0.5 * (base[0] - base[1])
+    half *= g.thickness_ratio.scalar(z) / (2.0 * half.max())
+    assert np.abs(yu - (camber + half + 0.5 * te * x)).max() < 5e-5
+    assert np.abs(yl - (camber - half - 0.5 * te * x)).max() < 5e-5
+    root = np.asarray(section_at(g, 0.0).contour_points(n))
+    assert np.hypot(root[:, 0] - g.pivot(0.0), root[:, 1]) == pytest.approx(0.5, abs=1e-5)
 
 
 def test_stations_include_the_law_knots_and_topology_events(params: ModelParams, blade) -> None:  # type: ignore[no-untyped-def]
