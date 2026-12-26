@@ -88,6 +88,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- The suite moves to laminate-constitutive-model 0.13.0, the first release with the exposure of each failure mode, to plybook 0.3.0, and to 1d-fem main after its #293, which accepts both (#94).
 - `docs/boundaries.md` says who owns the stresses at a laminate's edge and at a ply drop: laminate-constitutive-model where no mesh in the plane is needed (its decision 0005), shell-fem's solids for tapered drops, small holes and corners (#93).
 - plybook sets the thickness of a windIO blade's layers (its decision 0005): a layer whose material gives a ply thickness (`ply_t`) has the nearest whole number of plies at each station, on the shell mesh and on every wall, and `BladeLayers.whole_plies` reports how far that is from the file. Layers without one keep the file's thickness. Results of such blades move by up to half a ply per layer. `BladeLayers.wall_plies`, which had no caller, is removed. plybook moves to main after its #71 (#90).
 - The parametric blade's sections are the kernel's aerofoils (`geometry/outer_shape.py`): the CST shape, its thickness, blunt trailing edge and root circle blend. `blade.airfoil.BladeGeometry` is now `blade.planform.BladePlanform` and holds only the span laws and CST weights. Mesh nodes move by at most 0.022 mm on the 12 m default blade, and its mass by 1.1e-5 of itself, because the kernel's surfaces are smooth where the old ones were polygons (#89).
