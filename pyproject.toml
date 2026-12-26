@@ -29,9 +29,9 @@ suite = [
     # tests/test_suite_contracts.py checks the installed ones.
     # v0.12.0
     "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model.git@9cf6f74d60e862bbe5724032aa08b9421a6cad55",
-    # main after #413: the section that deforms in its own plane (#382) and distorts where the blade
-    # changes shape (#398, #406, #413); no release has them yet
-    "anisotropic-section-model @ git+https://github.com/samhughes-fea/anisotropic-section-model.git@071d2e1cd1e2501991ede3192b6f50a7f105fdb3",
+    # main after #416: the section that deforms in its own plane (#382) and distorts where the blade
+    # changes shape (#398, #406, #413, #416); no release has them yet
+    "anisotropic-section-model @ git+https://github.com/samhughes-fea/anisotropic-section-model.git@b751cb6945400ddba9dd975cd1c2d46352796617",
     # onedfem needs pandas with no upper bound; pandas 3 needs numpy 2, but pyNastran 1.4.1
     # (validation) needs numpy < 2. Without this cap, an install done in steps can leave
     # pandas 3 on numpy 1.26, and then importing pandas (and so onedfem) fails.

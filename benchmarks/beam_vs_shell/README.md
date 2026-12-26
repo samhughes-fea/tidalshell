@@ -121,6 +121,5 @@ end and can be printed again from the files alone:
 python -m benchmarks.beam_vs_shell.whole_blade.compare SHELL.npz BEAM.npz [BEAM.npz ...]
 ```
 
-A shell and one beam take about five minutes on one core for a 60 m blade. Section distortion with
-the junction rule waits for anisotropic-section-model: that beam is reported as not solved, the
-others are compared, and the command exits with 1.
+A shell and one beam take about five minutes on one core for a 60 m blade. A beam that a
+package refuses is reported as not solved, the others are compared, and the command exits with 1.

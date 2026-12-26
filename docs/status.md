@@ -89,8 +89,7 @@ from the same geometry and laminates, so their results can be compared one to on
 
 * One command compares beams with a shell of any whole windIO blade (2026-12-26, #74), with the
   junction rule and section distortion each on or off and the raw results kept outside the
-  repository ([benchmark](../benchmarks/beam_vs_shell/README.md#whole-blade)). Both options
-  together wait on anisotropic-section-model.
+  repository ([benchmark](../benchmarks/beam_vs_shell/README.md#whole-blade)).
 
 ## In progress
 

@@ -20,8 +20,8 @@ exists is reused, so another option costs one more beam and no new shell; a new 
 setting or package makes a new file and leaves the old one. A package run from a checkout with
 uncommitted changes is marked ``+changes``, and its results are always solved again.
 
-A beam that a package refuses (both options together, while anisotropic-section-model has no such
-section) is named with the reason; the rest are solved and compared, and the command exits with 1.
+A beam that a package refuses is named with the reason; the rest are solved and compared, and the
+command exits with 1.
 
 ``compare.py`` prints the comparison from the stored files alone.
 """
@@ -117,7 +117,7 @@ def run_blade(blade: Blade, out: Path, options: Sequence[beam.BeamOptions],
         try:
             beams.append(stored(folder, f"beam_{o.label}", settings,
                                 lambda _path, o=o: beam.solve(blade, o, modes), fresh))
-        except NotImplementedError as error:
+        except (NotImplementedError, ValueError) as error:
             print(f"  beam {o.label}: not solved, {error}", flush=True)
             refused.append(o.label)
     return made, beams, refused

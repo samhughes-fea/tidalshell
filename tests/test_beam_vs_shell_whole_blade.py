@@ -25,8 +25,8 @@ from benchmarks.beam_vs_shell.whole_blade.blade import (
 from tests.test_windio_kernel_reader import _doc
 
 LENGTH = 10.0
-PLAIN, JUNCTIONS, DISTORTION = (beam.BeamOptions(elements=10), beam.BeamOptions(True, elements=10),
-                                beam.BeamOptions(distortion=True, elements=10, walls_around=40))
+OPTIONS = [beam.BeamOptions(junctions, distortion, elements=10, walls_around=40)
+           for junctions in (False, True) for distortion in (False, True)]
 
 
 @pytest.fixture(scope="module")
@@ -112,7 +112,9 @@ def test_a_stored_result_is_reused_until_a_setting_changes(tmp_path):
     assert sorted(tmp_path.glob("*.partial.npz")) == []
 
 
-def test_every_combination_is_run_and_a_refused_beam_is_named(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("refusal", [NotImplementedError, ValueError])
+def test_every_combination_is_run_and_a_refused_beam_is_named(
+        tmp_path, monkeypatch, capsys, refusal):
     """A beam that a package refuses does not lose the others."""
     path = tmp_path / "any.yaml"
     path.write_text("{}", encoding="utf-8")
@@ -123,7 +125,7 @@ def test_every_combination_is_run_and_a_refused_beam_is_named(tmp_path, monkeypa
 
     def beam_solve(blade: Blade, options: beam.BeamOptions, modes: int) -> dict[str, np.ndarray]:
         if options.junctions and options.distortion:
-            raise NotImplementedError("no such section")
+            raise refusal("no such section")
         return {**results, "mass": np.array(4.0)}
 
     monkeypatch.setattr(run, "revisions", lambda packages: dict.fromkeys(packages, "abc"))
@@ -197,7 +199,7 @@ def test_the_shell_is_stored_as_arrays_and_as_a_mesh_file(model, shell_results, 
         np.testing.assert_allclose(got, np.nan_to_num(shell_results[f"u_{name}"]))
 
 
-@pytest.mark.parametrize("options", [PLAIN, JUNCTIONS, DISTORTION], ids=lambda o: o.label)
+@pytest.mark.parametrize("options", OPTIONS, ids=lambda o: o.label)
 def test_beams_follow_the_shell(blade, shell_results, options):
     """Mass, deflection and the first modes of each beam: one geometry, layup and loading."""
     pytest.importorskip("onedfem")
