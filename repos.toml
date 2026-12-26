@@ -205,7 +205,7 @@ owns = [
   "optional writers, runners and readers of the external section codes its own local checks use (BECAS, PreComp, SONATA, ANBA4, VABS, OpenSG), with their recorded numbers and provenance (G-0024)",
 ]
 never = [
-  "anything along the span: a span coordinate, a second station, beam elements, beam solves, buckling half-wavelengths or signature curves, solver load cases (1d-fem); two exceptions: the frozen reference beams, for tests and examples, and the neighbouring sections 1d-fem hands over for the distortion of a GBT section that changes shape the other",
+  "anything along the span: a span coordinate, a second station, beam elements, beam solves, buckling half-wavelengths or signature curves, solver load cases (1d-fem); two exceptions: the frozen reference beams, for tests and examples, and the neighbouring sections 1d-fem hands over for the distortion of a GBT section that changes shape",
   "blade or section geometry: cutting a blade, placing plies in metres, wall curvature, the beam-axis rates or differentiating geometry along the span (implicit-geometry-kernel's section jet and cuts, read by duck typing)",
   "ply or laminate constitutive behaviour: Q, ABD, transverse shear stiffness, 3D ply stiffness and rotation, free thermal and hygral strains, failure criteria (laminate-constitutive-model)",
   "ply books or layups, or choosing a wall's laminate (plybook; it takes plybook's laminates through its laminates map, without importing it)",
