@@ -51,13 +51,14 @@ def _materials(mats) -> str:
     """CalculiX materials; the strip runs along global ``x`` = the ply's direction 2 (chordwise),
     ``y`` = direction 1 (the fibres, spanwise), ``z`` through the wall."""
     out = ""
-    for name, m in mats.items():
-        nu21 = m.nu12 * m.E2 / m.E1
+    for name, card in mats.items():
+        m = card.elastic
+        nu21 = m.v12 * m.E2 / m.E1
         nu23 = m.E2 / (2.0 * m.G23) - 1.0
         out += (
             f"*MATERIAL, NAME={name}\n*ELASTIC, TYPE=ENGINEERING CONSTANTS\n"
             f"{m.E2:.8g},{m.E1:.8g},{m.E2:.8g},{nu21:.8g},{nu23:.8g},{nu21:.8g},{m.G12:.8g},{m.G23:.8g},\n"
-            f"{m.G13:.8g}\n*DENSITY\n{m.rho:.8g}\n"
+            f"{m.G13:.8g}\n*DENSITY\n{card.density:.8g}\n"
         )
     return out
 
@@ -196,15 +197,15 @@ def sandwich_beam(L, layup, mats):
     z = -H / 2
     A = B = D = m = 0.0
     for t, name in layup:
-        mat = mats[name]
+        mat = mats[name].elastic
         A += mat.E2 * t
         B += mat.E2 * ((z + t) ** 2 - z**2) / 2
         D += mat.E2 * ((z + t) ** 3 - z**3) / 3
-        m += mat.rho * t
+        m += mats[name].density * t
         z += t
     D -= B * B / A
     i = int(np.argmax([t for t, _ in layup]))  # the core
-    c, core = layup[i][0], mats[layup[i][1]]
+    c, core = layup[i][0], mats[layup[i][1]].elastic
     d = c + 0.5 * (layup[i - 1][0] + layup[i + 1][0])
     S_ = core.G23 * d * d / c
     fb = (np.pi / L) ** 2 * np.sqrt(D / m) / (2 * np.pi)
