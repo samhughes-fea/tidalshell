@@ -77,19 +77,19 @@ whose chord points the added-mass plates use, and removes the ruled mesher): ker
 make the partition mesher, which tidalshell uses, honour partial-span webs and one owning
 station per element.
 
-`bem` and `rotor-dynamics` are dependencies of this package, pinned to
-`dcdffb942692c84aa262dbdf39041ada2a8cc6d7` and
-`253f79b8a1fe4a0cf10ad92648e9744249cb4fec`. `pip install -e .` fetches them.
+`bem`, `rotor-dynamics`, `laminate-constitutive-model` (v0.12.0) and `plybook` (main after
+#37) are dependencies of this package, pinned to the commits in `suite_manifest.toml`.
+`pip install -e .` fetches them. plybook gives the layups and laminate-constitutive-model
+the laminate theory of every blade.
 The design loop calls them for one blade and one load case and does not
 recompute blade modes.
 
-The optional `suite` extra pins `shell-fem`, `onedfem` and `plybook` (main after #37, the ply book of a windIO blade's layers) (shell-fem main after #193, 1d-fem main after #283) to the commits
-in `suite_manifest.toml`. It also pins `laminate-constitutive-model` (v0.12.0) and
+The optional `suite` extra pins `shell-fem` (main after #193) and `onedfem` (main after #283) to the commits
+in `suite_manifest.toml`. It also pins
 `anisotropic-section-model` (main after #413: the section that deforms in its own plane and distorts where the blade changes shape;
-sections in the kernel's blade frame B), because 1d-fem and shell-fem declare them by
-version range and neither is on PyPI. A benchmark-only install
-omits `[suite]`. The same file also
-locks `implicit-geometry-kernel`, `bem` and `rotor-dynamics`. A matrix run records any revision mismatch in
+sections in the kernel's blade frame B), because 1d-fem declares it by
+version range and it is not on PyPI. A benchmark-only install
+omits `[suite]`. The same file also locks `implicit-geometry-kernel`. A matrix run records any revision mismatch in
 `run_header.suite_mismatch` and continues.
 
 The kernel is not on PyPI, so install it from the submodule first. It loads GEOS

@@ -7,10 +7,11 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from laminate_constitutive_model import integrate_abd
 
+from tidalshell.composite.laminates import laminate_of, reduced_stiffness
+from tidalshell.composite.layups import LayupLibrary
 from tidalshell.composite.materials import (
-    CLT,
-    LayupLibrary,
     NonStructuralMaterial,
     OrthotropicMaterial,
     Ply,
@@ -170,7 +171,7 @@ def _qbar(angle: float) -> np.ndarray:
     """Q-bar from the stress transformation (independent of the recovery's strain path)."""
     t = _stress_transform(angle)
     r = np.diag([1.0, 1.0, 2.0])
-    return np.linalg.inv(t) @ UD.q_matrix() @ r @ t @ np.linalg.inv(r)
+    return np.linalg.inv(t) @ reduced_stiffness(UD) @ r @ t @ np.linalg.inv(r)
 
 
 @pytest.fixture(scope="module")
@@ -198,8 +199,8 @@ def test_strip_ply_stresses_match_clt(strip_run) -> None:  # type: ignore[no-unt
     stresses (bottom, mid, top) match CLT for the free narrow strip (Nx = 0, My = Mxy = 0,
     Mx = P (L - z) / B) within 2 % of the largest ply stress."""
     mesh, axes, plies, _ = strip_run
-    lam = CLT(LayupLibrary({"ud": UD}, {})).laminate(LAYUP)
-    abd_inv = np.linalg.inv(np.block([[lam.a, lam.b], [lam.b, lam.d]]))
+    abd = integrate_abd(laminate_of(LAYUP, {"ud": UD}))
+    abd_inv = np.linalg.inv(abd)
     cen = mesh.centroids()
     inner = np.nonzero((cen[:, 2] > 0.35) & (cen[:, 2] < 0.65)
                        & (np.abs(cen[:, 0] - 0.5 * B) < 0.3 * B))[0]
@@ -288,7 +289,7 @@ def test_ply_level_biax_and_mode_classes() -> None:
     plies = PlyResults(np.arange(n), np.zeros(n, int), np.zeros(n, int), np.zeros(n),
                        np.zeros(n, int), ("biax",), strain, np.zeros((n, 3)))
     fr = ev.evaluate(plies)
-    q = UD.q_matrix()
+    q = reduced_stiffness(UD)
     sub = np.array([2e-3, -2e-3, 0.0]) @ q.T  # +45 ply under pure shear strain 4e-3
     # the -45 ply sees the mirror strain: fibre compression of the same magnitude, so the
     # governing sub-ply is the one rated against the lower of Xt and Xc
@@ -305,10 +306,5 @@ def test_ply_level_biax_and_mode_classes() -> None:
 def test_non_structural_ply_adds_mass_not_stiffness() -> None:
     db = OrthotropicMaterial("db", 10e9, 10e9, 0.3, 8e9, 1800.0)
     lib = LayupLibrary({"db": db, "gel": NonStructuralMaterial("gel", 1600.0)}, {})
-    bare = CLT(lib).laminate([Ply("db", 2e-3)])
-    coated = CLT(lib).laminate([Ply("gel", 1e-3), Ply("db", 2e-3)])
-    assert coated.a == pytest.approx(bare.a)  # membrane stiffness unchanged
-    assert coated.areal_mass == pytest.approx(bare.areal_mass + 1.6)
-    assert coated.thickness == pytest.approx(3e-3)
     plies, nsm = _structural(lib, (Ply("db", 2e-3), Ply("gel", 1e-3)))
     assert plies == (Ply("db", 2e-3),) and nsm == pytest.approx(1.6)

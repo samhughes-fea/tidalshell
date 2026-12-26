@@ -18,7 +18,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from laminate_constitutive_model.laminate_mechanics import strain_transformation
 
+from ..composite.laminates import reduced_stiffness
 from ..composite.materials import IsotropicMaterial, Material, Ply
 from ..composite.properties import ElementProperties
 from ..core.types import AnyArray, FloatArray, IntArray
@@ -114,11 +116,7 @@ def midsurface_strains(mesh: ShellMesh, axes: MaterialAxes,
 
 def _strain_to_ply(strain: FloatArray, angle_deg: float) -> FloatArray:
     """Engineering strains (ex, ey, gxy) in the laminate axes -> ply axes (rotated by angle)."""
-    c, s = np.cos(np.radians(angle_deg)), np.sin(np.radians(angle_deg))
-    t = np.array([[c * c, s * s, c * s],
-                  [s * s, c * c, -c * s],
-                  [-2 * c * s, 2 * c * s, c * c - s * s]])
-    return np.asarray(strain @ t.T)
+    return np.asarray(strain @ strain_transformation(angle_deg).T)
 
 
 class PlyStressRecovery:
@@ -155,7 +153,7 @@ class PlyStressRecovery:
         eps0, kap = mid.eps0[elems], mid.kappa[elems]
         for k, ply in enumerate(plies):
             mat = self.materials[ply.material]
-            q = mat.q_matrix()
+            q = reduced_stiffness(mat)
             for j, frac in enumerate((0.0, 0.5, 1.0)):
                 zeta = z0 + frac * ply.thickness
                 lam = eps0 + zeta * kap

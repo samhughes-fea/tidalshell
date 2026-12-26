@@ -31,7 +31,7 @@ from typing import Any
 import numpy as np
 
 from ..blade.airfoil import BladeGeometry as PlanformGeometry
-from ..composite.materials import LayupLibrary
+from ..composite.layups import LayupLibrary
 from ..core.errors import ParameterError
 from ..core.laws import ZLaw
 from ..core.types import FloatArray

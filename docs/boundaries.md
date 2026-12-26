@@ -506,8 +506,7 @@ does not, the gap is filed in the tool first. Progress is kept in
 | tidalshell code | Belongs to |
 |---|---|
 | `src/blade/airfoil.py` (own parametric aerofoil and planform) | implicit-geometry-kernel |
-| `src/composite/` (own CLT, materials and properties) | laminate-constitutive-model |
-| Layups and ply drops in `src/composite/materials.py` (`PlyRun`, `PlyGroup`, `LayupDefinition`), `src/geometry/stacks.py` (parametric stacks, `install_stacks`) | plybook (ply book); implicit-geometry-kernel (where each ply lies) |
+| `src/geometry/stacks.py` (one plybook stack per wall kind on the parametric blade, `install_stacks`) | implicit-geometry-kernel (where each ply lies), once the parametric blade's plies are layer extents like a windIO blade's |
 | `src/mesh/shell.py` tags and `src/geometry/production.py` (`_side`, `_feature_id`) | implicit-geometry-kernel (element surface, partition, bay, side, root and tip node sets) |
 | `src/strength/criteria.py` (own Max stress, Tsai-Hill, Tsai-Wu, Hashin) | laminate-constitutive-model |
 | `src/strength/recovery.py` (own ply strain and stress recovery from a shell solution) | shell-fem (recovery on its model), laminate-constitutive-model (ply stress from strain) |

@@ -255,14 +255,16 @@ def _kernel_shell(path: Path, element_edge: float, hub_radius: float,
         PcompAssignment,
     )
 
-    from ..composite.materials import LayupLibrary, OrthotropicMaterial
+    from ..composite.laminates import material_card
+    from ..composite.layups import LayupLibrary
+    from ..composite.materials import OrthotropicMaterial
     from ..design_loop import distributed_forces
     from ..geometry.blade import kernel_blade_from_windio
     from ..geometry.kernel import KernelShellGeometry
     from ..geometry.production import _structural, element_stations
     from ..io.windio import read_windio
     from ..reference.materials import material_from_windio
-    from ..solvers.shellfem import _material_card, kinematics_model
+    from ..solvers.shellfem import kinematics_model
 
     wind = read_windio(path)
     kernel = kernel_blade_from_windio(wind)
@@ -275,7 +277,7 @@ def _kernel_shell(path: Path, element_edge: float, hub_radius: float,
     def card_of(name: str) -> Any:
         found = cards.get(name)
         if found is None:
-            found = _material_card(library.material(name))
+            found = material_card(library.material(name))
             cards[name] = found
         return found
 

@@ -26,6 +26,6 @@ anisotropic-section-model = "071d2e1cd1e2501991ede3192b6f50a7f105fdb3"
 implicit-geometry-kernel = "d6173f3a8414f32c8dee533f3be082f7dab02b4f"
 bem = "dcdffb942692c84aa262dbdf39041ada2a8cc6d7"
 rotor-dynamics = "253f79b8a1fe4a0cf10ad92648e9744249cb4fec"
-# plybook main after #37 (ply_table): the ply book of a windIO blade's layers
+# plybook main after #37 (ply_table): the parametric layups and the ply book of a windIO blade's layers
 plybook = "52fff49b98a75b56454270c1539f683329b9fd34"
 

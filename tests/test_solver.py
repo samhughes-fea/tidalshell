@@ -8,11 +8,11 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from laminate_constitutive_model import integrate_abd
 
+from tidalshell.composite.laminates import laminate_of
 from tidalshell.composite.materials import (
-    CLT,
     IsotropicMaterial,
-    LayupLibrary,
     OrthotropicMaterial,
     Ply,
 )
@@ -79,13 +79,12 @@ def strip_mesh(nz: int = 40, nx: int = 4, across: bool = False) -> ShellMesh:
 
 def run_strip(tmp: Path, mesh: ShellMesh, material: object, ply_angle: float,
               dialect: SolverDialect) -> float:
-    lib = LayupLibrary({"m": material}, {})  # type: ignore[dict-item]
     axes = MaterialAxisCalculator(None, FeatureTable()).compute(mesh)  # type: ignore[arg-type]
     homo = isinstance(material, IsotropicMaterial)
     props = ElementProperties(
         np.ones(mesh.n_elements, np.int32), axes.theta_deg, np.full(mesh.n_elements, T),
         np.zeros(mesh.n_elements), (ShellProperty(1, "strip", (Ply("m", T, ply_angle),), homo),),
-        (MaterialCard(1, lib.material("m")),))
+        (MaterialCard(1, material),))  # type: ignore[arg-type]
     tip = tuple(int(i) + 1 for i in np.nonzero(np.isclose(mesh.xyz[:, 2], L))[0])
     deck = BdfDeck(extra_params=dialect.extra_params)
     deck.write(ExportModel(mesh, props), tmp, [TipForce(tip, P)])
@@ -108,8 +107,8 @@ UD = OrthotropicMaterial("m", 41.8e9, 14.0e9, 0.28, 5.47e9, 1915.0)
 def _strip_flexibility(fibre_angle: float) -> float:
     """Tip deflection from CLT with the fibres at ``fibre_angle`` from the span: a narrow strip
     is free of transverse moment, so its bending stiffness is b / d11 with d = D^-1."""
-    lam = CLT(LayupLibrary({"m": UD}, {})).laminate([Ply("m", T, fibre_angle)])
-    d11 = np.linalg.inv(lam.d)[0, 0]
+    abd = integrate_abd(laminate_of([Ply("m", T, fibre_angle)], {"m": UD}))
+    d11 = np.linalg.inv(abd[3:, 3:])[0, 0]
     return P * L**3 / (3 * B / d11)
 
 
@@ -128,9 +127,9 @@ def test_off_axis_ply_within_clt_bounds(tmp_path: Path) -> None:
     """A 30 deg ply couples bending and twist (D16 != 0). The clamped root restrains the
     coupled twist, so the strip lies between the free-twist limit (b / d11) and the fully
     restrained limit (b D11) - and well away from both principal orientations."""
-    lam = CLT(LayupLibrary({"m": UD}, {})).laminate([Ply("m", T, 30.0)])
-    free = P * L**3 / (3 * B / np.linalg.inv(lam.d)[0, 0])
-    restrained = P * L**3 / (3 * B * lam.d[0, 0])
+    abd = integrate_abd(laminate_of([Ply("m", T, 30.0)], {"m": UD}))
+    free = P * L**3 / (3 * B / np.linalg.inv(abd[3:, 3:])[0, 0])
+    restrained = P * L**3 / (3 * B * abd[3:, 3:][0, 0])
     delta = run_strip(tmp_path, strip_mesh(across=True), UD, 30.0, MYSTRAN_DIALECT)
     assert restrained < delta < free
     assert _strip_flexibility(0.0) * 1.2 < delta < _strip_flexibility(90.0) * 0.8
@@ -211,12 +210,11 @@ def test_linear_buckling_matches_euler(tmp_path: Path) -> None:
         pytest.skip("MYSTRAN not available")
     mesh = strip_mesh()
     mat = IsotropicMaterial("m", 70e9, 0.0, 2700.0)
-    lib = LayupLibrary({"m": mat}, {})
     axes = MaterialAxisCalculator(None, FeatureTable()).compute(mesh)  # type: ignore[arg-type]
     props = ElementProperties(
         np.ones(mesh.n_elements, np.int32), axes.theta_deg, np.full(mesh.n_elements, T),
         np.zeros(mesh.n_elements), (ShellProperty(1, "strip", (Ply("m", T, 0.0),), True),),
-        (MaterialCard(1, lib.material("m")),))
+        (MaterialCard(1, mat),))
     tip = tuple(int(i) + 1 for i in np.nonzero(np.isclose(mesh.xyz[:, 2], L))[0])
     deck = BdfDeck(extra_params=MYSTRAN_DIALECT.extra_params, buckling_load=7, n_buckling=2)
     deck.write(ExportModel(mesh, props), tmp_path, [TipCompression(tip, P)])

@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 import yaml
 
-from tidalshell.composite.materials import LayupLibrary
+from tidalshell.composite.layups import LayupLibrary
 from tidalshell.core.features import FeatureTable
 from tidalshell.core.types import FeatureClass
 from tidalshell.export.bdf import ExportModel, PropertyCards
