@@ -92,6 +92,10 @@ from the same geometry and laminates, so their results can be compared one to on
   repository ([benchmark](../benchmarks/beam_vs_shell/README.md#whole-blade)). Both options
   together wait on anisotropic-section-model.
 
+* The boundary record re-checked against the tools' code and releases (2026-12-26, #44): stale
+  hand-off states corrected, missing overlaps listed, no boundary moved
+  ([boundaries](boundaries.md#hand-offs-between-the-tools)).
+
 ## In progress
 
 * Thin-walled sections that deform in their own plane by default, with the section model's

@@ -145,10 +145,11 @@ summary = "The ply book of a blade: plies, materials, angles, stacking and drop 
 owns = [
   "ply definitions: material card, ply thickness, fibre angle about e1 of E, stacking sequence",
   "ply groups and drop design rules (stagger, ramp ratio, plies per step), producing named ply extents",
-  "plies built from the material and fibre-orientation half of a windIO layer table it is handed, and parametric ply books",
+  "plies built from the material, fibre orientation and thickness of a windIO layer table it is handed, and parametric ply books",
+  "every layer thickness the kernel places, as whole plies (plybook decision 0005)",
   "the laminate of each kernel element and wall, as laminate maps and callbacks for the tools",
   "ply tables and drop reports",
-  "fibre angle rules (constant, law of span, fixed to a reference direction, geodesic tow), handed to the kernel with each ply's extent",
+  "fibre angles (constant or a law of span) and fibre rules (fixed to a reference direction, geodesic tow); the rules are handed to the kernel with each ply's extent",
   "binding laminates per element, per wall segment and per point along a wall, built on the kernel's layer intervals",
   "the design variables of a ply book and the layup parameters (thickness or angle of a layer key) each one moves",
 ]
@@ -201,7 +202,7 @@ owns = [
   "section elements on the kernel's solid mesh or on a given mesh, and verification builders for idealised sections (rectangles, mapped patches, thin-walled wall sets)",
   "BeamDyn and windIO export of section tables",
   "the versioned section contract (SECTION_API) read by 1d-fem",
-  "optional writers, runners and readers of the external section codes its own local checks use (BECAS, PreComp, SONATA, ANBA4, VABS), with their recorded numbers and provenance (G-0024)",
+  "optional writers, runners and readers of the external section codes its own local checks use (BECAS, PreComp, SONATA, ANBA4, VABS, OpenSG), with their recorded numbers and provenance (G-0024)",
 ]
 never = [
   "anything along the span: a span coordinate, a second station, beam elements, beam solves, buckling half-wavelengths or signature curves, solver load cases (1d-fem); the frozen reference beams are the one exception, for tests and examples",
