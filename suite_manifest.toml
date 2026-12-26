@@ -4,13 +4,15 @@
 # Bump a pin here, in pyproject.toml, and in docs/setup.md together.
 
 [packages]
-shell-fem = "e10a76ff977ed32d0a19ae54aeb99e49550d0285"
-# 1d-fem main after #283 (beam jobs on the section that deforms in its plane, #266, and GBT elements that follow the
-# blade's change of shape, #276, #278, and the junction rule of a job's sections, #283), LCM v0.12.0 and ASM main after #416 (the deformable section, #386, and the
-# distortion of a section that changes shape, #398, #406, #413, #416; neither is in a release yet); shell-fem main after #109 (build_layered, LCM v0.8.0)
-"1d-fem" = "6540f0a13a795245783d4ad896870057d592e821"
-laminate-constitutive-model = "9cf6f74d60e862bbe5724032aa08b9421a6cad55"
-anisotropic-section-model = "b751cb6945400ddba9dd975cd1c2d46352796617"
+shell-fem = "ab29d63d0d79df35f8945498f0d7c5a9d433ce41"
+# 1d-fem main after #289 (added mass and buoyancy coefficients from the caller, #289, beam jobs on the section that deforms in its plane, #266, and GBT elements that follow the
+# blade's change of shape, #276, #278, and the junction rule of a job's sections, #283), LCM v0.12.0 and ASM main after #413 (the deformable section, #386, and the
+# distortion of a section that changes shape, #398, #406, #413; neither is in a release yet); shell-fem main after #203 (one CalculiX writer for every deck, #193 and #203, in
+# plane stress; built against the v0.9.17 kernel and LCM v0.12.0)
+"1d-fem" = "f51e13d47a2df7c08983e2545c3a2017c7f1f7a6"
+# main after #141 (the exposure of each failure mode); v0.12.0 before it
+laminate-constitutive-model = "d234c1436c2634352ab38d38f6cf650463ec9447"
+anisotropic-section-model = "071d2e1cd1e2501991ede3192b6f50a7f105fdb3"
 # Submodule pin: kernel main after v0.9.17 (decision 0052 shell sizing; #491, #493, #496, #501, #503, #505: BG-129 to
 # BG-142, windIO layer extents, anchor widths, web ends and the partition mesher; #514 to #534: BG-143 to BG-151); the v0.9.15 release (#413 trailing-edge shapes, #418 trailing_edge="medial" as the
 # default, #416 layered solid, the API freeze renames); v0.9.14 (#322 section-jet sensitivities, #324 section_normal_at and
@@ -21,10 +23,10 @@ anisotropic-section-model = "b751cb6945400ddba9dd975cd1c2d46352796617"
 # #272 write_vtu cell_data; v0.9.11 (#261 blade_from_windio cap_id/skin_id; #263 thin walls). On top of v0.9.9
 # (#195 chord_point and oml_area; #182 chord_directions; #173, #174, #185 partition
 # mesher; #196 windIO reader; #197 layer extents; ruled mesher removed, #208) it adds
-# v0.9.10 (#251 web layer extents, #253 cut layer keys, #255). shell-fem pins v0.9.9.
+# v0.9.10 (#251 web layer extents, #253 cut layer keys, #255). shell-fem pins v0.9.17.
 implicit-geometry-kernel = "d6173f3a8414f32c8dee533f3be082f7dab02b4f"
-bem = "dcdffb942692c84aa262dbdf39041ada2a8cc6d7"
+bem = "6c42ab667dd0a4a97438d0fe8d0fbc19a7892be7"
 rotor-dynamics = "253f79b8a1fe4a0cf10ad92648e9744249cb4fec"
-# plybook main after #37 (ply_table): the ply book of a windIO blade's layers
-plybook = "52fff49b98a75b56454270c1539f683329b9fd34"
+# plybook main after #71 (whole plies of a windIO layer): the parametric layups and the ply book of a windIO blade's layers
+plybook = "6f71489415bda28db7da74a7c133c01d77cff818"
 

@@ -10,7 +10,7 @@ the two models share one geometry and one layup.
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -57,41 +57,6 @@ def windio_file(blade: str | Path) -> tuple[str, Path]:
     raise ValueError(f"the catalogue lists no windIO file for {blade}")
 
 
-def plane_stress_cards(materials: tuple[Mapping[str, Any], ...]) -> dict[str, Any]:
-    """Cards of the materials that plybook refuses because they are not admissible in 3D.
-
-    Shells and thin walls use a ply's plane-stress constants and its transverse shear moduli
-    only. Some files give Poisson's ratios that are fine for those but not for a 3D solid
-    (0.5 for a coating, large through-thickness ratios for a fabric). Such a card keeps
-    every constant the models read and takes zero for the two through-thickness ratios.
-    A material that is not admissible in plane stress either is still refused.
-    """
-    from laminate_constitutive_model.laminate_materials import MaterialCard
-    from laminate_constitutive_model.laminate_materials_3d import ElasticProperties3D
-    from plybook.windio import material_card
-
-    def values(entry: Any) -> list[float]:
-        return [float(v) for v in np.atleast_1d(entry)]
-
-    cards: dict[str, Any] = {}
-    for m in materials:
-        try:
-            material_card(m)
-        except ValueError:
-            if "E" not in m or "nu" not in m or "rho" not in m:
-                raise
-            e, nu = values(m["E"]), values(m["nu"])
-            if len(e) == 3:
-                g12, g13, g23 = values(m["G"])
-            else:
-                e = e[:1] * 3
-                g12 = g13 = g23 = values(m["G"])[0] if "G" in m else e[0] / (2 * (1 + nu[0]))
-            elastic = ElasticProperties3D(*e, nu[0], 0.0, 0.0, g12, g23, g13)
-            cards[str(m["name"])] = MaterialCard(str(m["name"]), elastic, None,
-                                                 density=float(m["rho"]))
-    return cards
-
-
 @dataclass(frozen=True)
 class Blade:
     """One windIO blade: the kernel's geometry with the file's layers, and their ply book."""
@@ -122,14 +87,8 @@ class Blade:
         return float(self.geometry.stations[-1].z)
 
     @cached_property
-    def replaced_cards(self) -> dict[str, Any]:
-        used = {str(layer["material"]) for layer in self.layers.layers}
-        return plane_stress_cards(
-            tuple(m for m in self.layers.materials if str(m["name"]) in used))
-
-    @cached_property
     def book(self) -> Any:
-        return self.layers.book(cards=self.replaced_cards)
+        return self.layers.book()
 
     def axis(self, z: Any) -> np.ndarray:
         """The reference (pitch) axis at ``z``, ``(n, 2)`` in the kernel's ``(x, y)``."""
@@ -138,16 +97,7 @@ class Blade:
 
     def layers_for(self) -> Callable[[Any], Any]:
         """``layers_for(cut)`` of ``blade_beam_job``: the layers on each segment of a cut."""
-        from implicit_geometry_kernel.blade import BladeField, probe, reference_axis
-
-        field = BladeField(self.geometry, refine=False)
-        axis, extents = reference_axis(self.geometry), self.layers.extents_for()
-
-        def layers(cut: Any) -> Any:
-            s = float(np.ravel(axis.arc_length([float(cut.z)]))[0])
-            return probe(field, s).layer_assignment(extents)
-
-        return layers
+        return self.layers.segment_layers(self.geometry)
 
 
 def line_load(case: str, z: Any, length: float) -> np.ndarray:

@@ -37,9 +37,10 @@ def test_stiff_core_laminates_scale_only_the_core():
     for kind in ("skin", "web"):
         for a, b in zip(base[kind].plies, stiff[kind].plies, strict=True):
             if a.material == core:
-                g13, g23 = b.material.G13 / a.material.G13, b.material.G23 / a.material.G23
+                ea, eb = a.material.elastic, b.material.elastic
+                g13, g23 = eb.G13 / ea.G13, eb.G23 / ea.G23
                 assert (g13, g23) == pytest.approx((run.STIFF_CORE, run.STIFF_CORE))
-                assert b.material.E1 == a.material.E1
+                assert eb.E1 == ea.E1
             else:
                 assert b.material == a.material
 

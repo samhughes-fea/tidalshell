@@ -255,7 +255,7 @@ class MeshParams:
     #: the most an element may be refined relative to uniform spacing along its branch
     curvature_angle_deg: float = 0.0
     max_grading: float = 2.0
-    #: curvature drives the wall's element density (core.geometry.curvature_sizes): around
+    #: curvature drives the wall's element density: around
     #: each section an element edge departs from the wall curve by at most this [m], and
     #: (with curvature_angle_deg > 0) turns through at most that angle; the chord element
     #: size becomes the upper bound and max_grading no longer applies (0 = off: uniform or

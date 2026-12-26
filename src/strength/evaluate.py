@@ -6,7 +6,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
+from laminate_constitutive_model.laminate_mechanics import strain_transformation
 
+from ..composite.laminates import reduced_stiffness
 from ..composite.materials import Material, OrthotropicMaterial
 from ..core.types import AnyArray, FloatArray, IntArray
 from .criteria import Allowables, FailureCriterion, default_criteria
@@ -75,12 +77,7 @@ class PlyLevel:
 
 def rotate_strain(strain: FloatArray, angle_deg: float) -> FloatArray:
     """Engineering strains (eps1, eps2, gamma12) into axes turned by ``angle_deg``."""
-    t = np.radians(angle_deg)
-    c, s = np.cos(t), np.sin(t)
-    e1, e2, g = strain.T
-    return np.column_stack([c * c * e1 + s * s * e2 + c * s * g,
-                            s * s * e1 + c * c * e2 - c * s * g,
-                            2 * c * s * (e2 - e1) + (c * c - s * s) * g])
+    return np.asarray(strain @ strain_transformation(angle_deg).T)
 
 
 class FailureEvaluator:
@@ -135,7 +132,7 @@ class FailureEvaluator:
         if name not in self.ply_level:
             return [plies.stress[rows]]
         spec = self.ply_level[name]
-        q = spec.ply.q_matrix()
+        q = reduced_stiffness(spec.ply)
         return [rotate_strain(plies.strain[rows], a) @ q.T for a in spec.angles]
 
     def evaluate(self, plies: PlyResults) -> FailureResults:

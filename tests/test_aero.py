@@ -66,7 +66,7 @@ def test_adapter_reads_rotor_plane_loads_and_totals() -> None:
 @pytest.fixture(scope="module")
 def hydro(model: BladeModel):  # type: ignore[no-untyped-def]
     pipe = HydroLoadPipeline(AnalyticPolarSource(), ThinAerofoilCpProvider())
-    return pipe.run(model.geometry, model.dag.table, model.mesh, model.params.aero)
+    return pipe.run(model.geometry, model.features, model.mesh, model.params.aero)
 
 
 def test_pressure_integrates_to_bem_thrust(model: BladeModel, hydro) -> None:  # type: ignore[no-untyped-def]

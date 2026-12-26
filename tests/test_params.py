@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from tidalshell.core.errors import ParameterError
@@ -68,3 +69,22 @@ def test_cyclic_layup_base_is_rejected() -> None:
     b = LayupSpec("b", (PlyGroupSpec("biax_glass", 0.001),), base="a")
     with pytest.raises(ParameterError, match="cyclic"):
         library_from_params(replace(p, layups=(*p.layups, a, b)))
+
+
+def test_layup_order_and_drops() -> None:
+    """Plies come outer face first, the base layup outside, and drops leave the inner face."""
+    p = ModelParams()
+    groups = (PlyGroupSpec("ud_glass", 0.001, 0.0, 3, 0.0, 9.0, 1),
+              PlyGroupSpec("biax_glass", 0.002, 45.0, 0, 0.0, 9.0))  # an empty group is skipped
+    skin = LayupSpec("skin", (PlyGroupSpec("biax_glass", 0.002, 45.0, 1, 0.0, 1e3),))
+    cap = LayupSpec("spar_cap", groups, base="skin")
+    named = {"skin": skin, "spar_cap": cap}
+    lib = library_from_params(replace(p, layups=tuple(named.get(s.name, s) for s in p.layups)))
+    lay = lib.layup("spar_cap")
+    assert [q.material for q in lay.plies_at(0.0)] == ["biax_glass"] + 3 * ["ud_glass"]
+    # two drops, evenly spaced inside 0 to 9 m; a ply stops at its own end station
+    assert [len(lay.plies_at(z)) - 1 for z in (2.9, 3.0, 5.9, 6.0, 8.9, 9.0)] == [3, 2, 2, 1, 1, 0]
+    assert lay.thickness(np.array([0.0, 7.0])) == pytest.approx([0.005, 0.003])
+    lib_inside = library_from_params(replace(p, layups=tuple(
+        replace(named.get(s.name, s), base_inside=True) for s in p.layups)))
+    assert lib_inside.layup("spar_cap").plies_at(0.0)[-1].material == "biax_glass"

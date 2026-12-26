@@ -28,7 +28,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from visualize import INK2, SERIES, save
+from figure_style import INK2, SERIES, save
 
 from tidalshell.app import BladeModel
 from tidalshell.design_loop import CM_PLACEHOLDER

@@ -6,8 +6,8 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 
-from ..core.laws import ConstantLaw, ZLaw
-from ..core.types import FloatArray
+from .laws import ZLaw
+from .types import FloatArray
 
 
 def section_x_axis(path: SweepPath, z: FloatArray) -> FloatArray:
@@ -59,10 +59,3 @@ class LawPath(SweepPath):
 
     def frame(self, z: FloatArray) -> tuple[FloatArray, FloatArray, FloatArray]:
         return self.origin_x(z), self.origin_y(z), self.angle(z)
-
-
-class IdentityPath(LawPath):
-    """The blade frame itself."""
-
-    def __init__(self) -> None:
-        super().__init__(ConstantLaw(0.0), ConstantLaw(0.0), ConstantLaw(0.0))

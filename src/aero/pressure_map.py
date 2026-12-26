@@ -26,14 +26,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
-from bem import CpCurve, CpProvider, XfoilAnalysis, XfoilCpProvider
+from bem import CpCurve, CpProvider, XfoilAnalysis, XfoilCpProvider, cavitation_margin
 
-from ..blade.airfoil import BladeGeometry
+from ..blade.planform import BladePlanform
+from ..core.features import FeatureTable
 from ..core.types import AnyArray, FeatureClass, FloatArray
+from ..geometry.outer_shape import unit_coordinates
 from ..loads.cards import rotor_to_blade
 from ..mesh.shell import ShellMesh
 from ..params import AeroParams
-from ..structure import FeatureTable
 from .rotor import RotorBem
 
 
@@ -46,7 +47,7 @@ class CpSource(ABC):
     """
 
     @abstractmethod
-    def provider(self, geometry: BladeGeometry, aero: AeroParams, z: FloatArray,
+    def provider(self, geometry: BladePlanform, aero: AeroParams, z: FloatArray,
                  labels: Sequence[str]) -> CpProvider: ...
 
 
@@ -56,9 +57,9 @@ class XfoilCpSource(CpSource):
     def __init__(self, analysis: XfoilAnalysis | None = None) -> None:
         self.analysis = analysis or XfoilAnalysis()
 
-    def provider(self, geometry: BladeGeometry, aero: AeroParams, z: FloatArray,
+    def provider(self, geometry: BladePlanform, aero: AeroParams, z: FloatArray,
                  labels: Sequence[str]) -> CpProvider:
-        sections = {name: geometry.unit_section(float(zk))
+        sections = {name: unit_coordinates(geometry, float(zk))
                     for name, zk in zip(labels, z, strict=True)}
         return XfoilCpProvider(sections, aero.ncrit, self.analysis)
 
@@ -69,7 +70,7 @@ class FixedCpSource(CpSource):
     def __init__(self, cp: CpProvider) -> None:
         self.cp = cp
 
-    def provider(self, geometry: BladeGeometry, aero: AeroParams, z: FloatArray,
+    def provider(self, geometry: BladePlanform, aero: AeroParams, z: FloatArray,
                  labels: Sequence[str]) -> CpProvider:
         return self.cp
 
@@ -105,7 +106,7 @@ class PressureMappingError(ValueError):
 
 
 class PressureMapper:
-    def __init__(self, geometry: BladeGeometry, aero: AeroParams, table: FeatureTable) -> None:
+    def __init__(self, geometry: BladePlanform, aero: AeroParams, table: FeatureTable) -> None:
         self.geometry = geometry
         self.aero = aero
         self.table = table
@@ -192,11 +193,12 @@ class PressureMapper:
         # cavitation: blade at top dead centre (shallowest)
         rr = g.radius(aero_z)
         depth = np.maximum(self.aero.hub_depth - rr, 0.0)
-        p_static = self.aero.p_atm + self.aero.rho * self.aero.gravity * depth
-        w_st = np.interp(rr, rq, bem.w)
-        sigma = (p_static - self.aero.p_vapour) / (0.5 * self.aero.rho * w_st**2)
         cpmin = np.array([c.cp_min for c in curves])
-        return PressureMapResult(sk.astype(np.int64) + 1, p, scale, sigma + cpmin, cpmin,
+        margin = np.asarray(cavitation_margin(
+            cpmin, np.interp(rr, rq, bem.w), depth, density_kg_m3=self.aero.rho,
+            vapour_pressure_pa=self.aero.p_vapour, surface_pressure_pa=self.aero.p_atm,
+            gravity_m_s2=self.aero.gravity), dtype=float)
+        return PressureMapResult(sk.astype(np.int64) + 1, p, scale, margin, cpmin,
                                  nodes, forces, band_traction,
                                  np.asarray(crossing, dtype=np.int64))
 

@@ -91,6 +91,26 @@ from the same geometry and laminates, so their results can be compared one to on
   junction rule and section distortion each on or off and the raw results kept outside the
   repository ([benchmark](../benchmarks/beam_vs_shell/README.md#whole-blade)).
 
+* The coupled 6x6 sections of a windIO blade carry each wall segment's own layers, and its
+  materials need to be admissible in plane stress only (2026-12-26, #66, #67).
+
+* CalculiX decks in plane stress (2026-12-26): walls no longer stiffen where the thickness
+  or normal changes between elements, in the whole-blade deck and
+  in the beam-against-shell study's (shell-fem #193).
+* One CalculiX writer (2026-12-26): the whole-blade deck is shell-fem's, so CalculiX takes the
+  blade's triangles and offset walls, and the default blade runs in it for the first time.
+* The boundary record re-checked against the tools' code and releases (2026-12-26, #44): stale
+  hand-off states corrected, missing overlaps listed, and one exception recorded:
+  section distortion may compare neighbouring stations (owner)
+  ([boundaries](boundaries.md#hand-offs-between-the-tools)).
+* Water loads come from bem (2026-12-26): the added mass, pitch added inertia and buoyancy
+  per length and the cavitation margin are bem's functions, and 1d-fem takes the
+  coefficients (`loads/water.py`). The parked modes in water agree with the earlier ones
+  to rounding ([boundaries](boundaries.md#known-overlaps-in-the-water-loads)).
+
+* plybook sets the layer thickness of a windIO blade (2026-12-26, #81): a layer whose material
+  gives a ply thickness has whole plies on meshes and walls; the others keep the file's.
+
 ## In progress
 
 * Thin-walled sections that deform in their own plane by default, with the section model's
@@ -107,6 +127,14 @@ from the same geometry and laminates, so their results can be compared one to on
   sections take each element's (or wall's) own layers; the partition stacks and
   tidalshell's own windIO loft are gone, so a blade another format's adapter builds
   must be converted to windIO in the blade database.
+  Step 3: elements are tagged from a plain feature table (`blade/features.py`), and the
+  signed-distance kernel, the structure model, the wing box, the wall footprints and the
+  section integrals are gone (#81). The sector-layup converter
+  moved to the blade database, and `io/windio.py` reads only materials, polars and the
+  published layers. The parametric layups
+  are plybook stacks with its drop schedule, and laminate theory and the failure criteria
+  are laminate-constitutive-model's. The parametric sections are the kernel's aerofoils
+  (`geometry/outer_shape.py`), and plybook sets the thickness of windIO layers.
 
 ## To do (in order)
 
@@ -118,7 +146,8 @@ from the same geometry and laminates, so their results can be compared one to on
 * A boundary moves only by four rules: the owner builds first and the consumer pins it
   and adapts; upstream ships before downstream; the pull request that moves a line
   updates `docs/boundaries.md` and `repos.toml` in the same round; the section model
-  takes values at one station only (owner, 2026-12-11;
+  takes values at one station only, except the neighbouring sections that section
+  distortion compares (owner, 2026-12-11 and 2026-12-26;
   [boundaries](boundaries.md#how-a-boundary-moves)).
 
 * Per-material Tsai-Wu and Puck criterion settings live in laminate-constitutive-model;

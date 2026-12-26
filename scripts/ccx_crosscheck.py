@@ -9,7 +9,6 @@ Compared quantities:
 * support reactions against the applied loads (both solvers);
 * mean tip translation per load case and the section rotation under the moments (applied
   as nodal force couples, no rigid fixture);
-* the shell / beam bending compliance along the span;
 * the first ten natural frequencies and their mode types.
 
 CalculiX reports RF as the internal force at the supports, so load that its consistent
@@ -46,9 +45,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
-from convergence import case_params
-from solver_report import M0, classify_shapes, span_compliance_u
-from visualize import INK2, SERIES, save
+from blade_cases import M0, case_params, classify_shapes
+from figure_style import INK2, SERIES, save
 
 from tidalshell.app import BladeModel, CcxExporter, create_builder, create_exporter, default_loads
 from tidalshell.composite.materials import Ply
@@ -83,7 +81,7 @@ def hydro_load(model: BladeModel, xfoil: bool) -> list[Any]:
                                  XfoilCpSource(analysis))
     else:
         pipe = HydroLoadPipeline(AnalyticPolarSource(), ThinAerofoilCpProvider())
-    return pipe.run(model.geometry, model.dag.table, model.mesh,
+    return pipe.run(model.geometry, model.features, model.mesh,
                     model.params.aero).load_cases()
 
 
@@ -268,7 +266,7 @@ def compare(model: BladeModel, loads: list[Any], my: dict[str, Any], cx: dict[st
         }
     out["static"] = statics
 
-    # tip moments: section rotation two stations below the loaded tip, span compliance
+    # tip moments: section rotation two stations below the loaded tip
     disp = op2.displacements
     nid = disp[subcase["MX"]].node_gridtype[:, 0]
     valid = nid <= m.n_nodes
@@ -282,8 +280,6 @@ def compare(model: BladeModel, loads: list[Any], my: dict[str, Any], cx: dict[st
                                        for k, u in u_my.items()},
                            "calculix": {k: section_rotation(m.xyz, u, z_rot)
                                         for k, u in u_cx.items()}}
-    out["span_mystran"] = span_compliance_u(model, xyz_my, u_my["MX"], u_my["MY"])
-    out["span_calculix"] = span_compliance_u(model, m.xyz, u_cx["MX"], u_cx["MY"])
 
     # modes
     f_my = my["modal"].eigenfrequencies()
@@ -305,24 +301,6 @@ def compare(model: BladeModel, loads: list[Any], my: dict[str, Any], cx: dict[st
 
 
 # ----------------------------------------------------------------------------- figures
-def fig_span(res: dict[str, Any], out: Path, tag: str) -> str:
-    fig, ax = plt.subplots(figsize=(10, 3.6))
-    for j, (solver, key) in enumerate((("MYSTRAN", "span_mystran"),
-                                       ("CalculiX", "span_calculix"))):
-        z = [r["z"] for r in res[key]]
-        for kind, ls in (("flap", "-"), ("edge", "--")):
-            ax.plot(z, [r[kind] for r in res[key]], color=SERIES[j], ls=ls, marker="o",
-                    ms=2.5, label=f"{solver} {kind}wise")
-    ax.axhline(1.0, color=INK2, lw=1, ls=":")
-    ax.set_yscale("log")
-    ax.set_xlabel("z [m]")
-    ax.set_ylabel("shell / beam compliance")
-    ax.legend(fontsize=8, ncol=2)
-    ax.set_title("Bending compliance along the span: MYSTRAN (CQUAD4) vs CalculiX (S8R)")
-    fig.tight_layout()
-    return save(fig, out, f"crosscheck_span_{tag}")
-
-
 def fig_modes(res: dict[str, Any], out: Path, tag: str) -> str:
     fig, ax = plt.subplots(figsize=(8, 3.2))
     k = np.arange(1, N_MODES + 1)
@@ -347,7 +325,7 @@ def fig_modes(res: dict[str, Any], out: Path, tag: str) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--case", default="x1", help="mesh case, as in convergence.py")
+    ap.add_argument("--case", default="x1", help="mesh case, as in blade_cases.py")
     ap.add_argument("--out", default="runs/crosscheck")
     ap.add_argument("--xfoil", action="store_true", help="XFOIL loads (default: analytic)")
     ap.add_argument("--uniform", action="store_true",
@@ -365,10 +343,8 @@ def main() -> None:
     res = compare(model, loads, my, cx)
     res["case"] = tag
     (out / f"crosscheck_{tag}.json").write_text(json.dumps(res, indent=1))
-    fig_span(res, out, tag)
     fig_modes(res, out, tag)
-    brief = {k: v for k, v in res.items() if not k.startswith("span_")}
-    print(json.dumps(brief, indent=1))
+    print(json.dumps(res, indent=1))
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import pytest
 
 from tidalshell.composite.materials import IsotropicMaterial, Ply
 from tidalshell.composite.properties import ElementProperties, MaterialCard, ShellProperty
+from tidalshell.export.abaqus import AbaqusDeckWriter
 from tidalshell.export.bdf import ExportModel, PropertyCards, ShellElementCards
 from tidalshell.export.ccx import CcxDeckWriter
 from tidalshell.export.fields import format_float
@@ -124,17 +125,19 @@ def test_nastran_writes_the_triangle_and_an_offset_z0(tmp_path) -> None:  # type
     assert format_float(z0) in cards
 
 
-def test_abaqus_accepts_triangles_and_calculix_refuses(tmp_path) -> None:  # type: ignore[no-untyped-def]
+def test_abaqus_and_calculix_accept_triangles(tmp_path) -> None:  # type: ignore[no-untyped-def]
     mesh, props, axes = _tri_mesh()
-    path = CcxDeckWriter(dialect="abaqus").write(
+    path = AbaqusDeckWriter().write(
         tmp_path / "tri.inp", mesh, props, axes, [], modal=False)
     text = path.read_text(encoding="utf-8")
     assert "*ELEMENT,TYPE=S3R,ELSET=EALL" in text
     assert "*ELEMENT,TYPE=S4R,ELSET=EALL" in text
     assert "*ELEMENT,TYPE=S8R" not in text
-    with pytest.raises(ValueError, match="triangles are not supported"):
-        CcxDeckWriter(dialect="calculix").write(
-            tmp_path / "ccx.inp", mesh, props, axes, [], modal=False)
+    pytest.importorskip("shell_fem")
+    text = CcxDeckWriter().write(
+        tmp_path / "ccx.inp", mesh, props, axes, [], modal=False).read_text(encoding="utf-8")
+    assert "*ELEMENT, TYPE=S8R, ELSET=EALL" in text
+    assert "*ELEMENT, TYPE=S6, ELSET=EALL" in text
 
 
 # --------------------------------------------------------------------------- inside the cell

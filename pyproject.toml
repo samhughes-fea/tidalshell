@@ -12,33 +12,34 @@ license = "MIT"
 license-files = ["LICENSE"]
 # implicit-geometry-kernel is not on PyPI: install it from the external/ submodule first
 # (pip install -e external/implicit-geometry-kernel); see docs/setup.md
-dependencies = ["numpy>=1.26", "scipy>=1.11", "pyyaml>=6", "numba>=0.59", "gmsh==4.15.2",
+dependencies = ["numpy>=1.26", "scipy>=1.11", "pyyaml>=6", "gmsh==4.15.2",
                 "implicit-geometry-kernel>=0.9.17,<0.9.18",
-                "bem @ git+https://github.com/samhughes-fea/bem.git@dcdffb942692c84aa262dbdf39041ada2a8cc6d7",
-                "rotor-dynamics @ git+https://github.com/samhughes-fea/rotor-dynamics.git@253f79b8a1fe4a0cf10ad92648e9744249cb4fec"]
+                "bem @ git+https://github.com/samhughes-fea/bem.git@6c42ab667dd0a4a97438d0fe8d0fbc19a7892be7",
+                "rotor-dynamics @ git+https://github.com/samhughes-fea/rotor-dynamics.git@253f79b8a1fe4a0cf10ad92648e9744249cb4fec",
+                # laminate theory and failure criteria (composite/laminates.py, strength/criteria.py);
+                # main after #141, no release with the exposure of each failure mode yet
+                "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model.git@d234c1436c2634352ab38d38f6cf650463ec9447",
+                # ply groups, drops and the ply book (composite/layups.py, geometry/layers.py);
+                # main after #37, no release with ply_table yet
+                "plybook @ git+https://github.com/samhughes-fea/plybook.git@6f71489415bda28db7da74a7c133c01d77cff818"]
 
 [project.optional-dependencies]
 validation = ["pyNastran>=1.4", "matplotlib>=3.7", "pypdf>=4"]  # pypdf: tables from report PDFs
 windio = ["pyyaml>=6"]  # reference blades in windIO format (tidalshell.io.windio)
 # Full reference-rotor suite. Benchmark-only installs omit this extra.
 suite = [
-    "shell-fem @ git+https://github.com/samhughes-fea/shell-fem.git@e10a76ff977ed32d0a19ae54aeb99e49550d0285",
-    "onedfem @ git+https://github.com/samhughes-fea/1d-fem.git@6540f0a13a795245783d4ad896870057d592e821",
-    # 1d-fem and shell-fem declare these two by version range, and neither is on PyPI, so the
-    # suite names their commits. suite_manifest.toml locks the same ones and
-    # tests/test_suite_contracts.py checks the installed ones.
-    # v0.12.0
-    "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model.git@9cf6f74d60e862bbe5724032aa08b9421a6cad55",
-    # main after #416: the section that deforms in its own plane (#382) and distorts where the blade
-    # changes shape (#398, #406, #413, #416); no release has them yet
-    "anisotropic-section-model @ git+https://github.com/samhughes-fea/anisotropic-section-model.git@b751cb6945400ddba9dd975cd1c2d46352796617",
+    "shell-fem @ git+https://github.com/samhughes-fea/shell-fem.git@ab29d63d0d79df35f8945498f0d7c5a9d433ce41",
+    "onedfem @ git+https://github.com/samhughes-fea/1d-fem.git@f51e13d47a2df7c08983e2545c3a2017c7f1f7a6",
+    # 1d-fem declares this one by version range, and it is not on PyPI, so the
+    # suite names its commit. suite_manifest.toml locks the same one and
+    # tests/test_suite_contracts.py checks the installed one.
+    # main after #413: the section that deforms in its own plane (#382) and distorts where the blade
+    # changes shape (#398, #406, #413); no release has them yet
+    "anisotropic-section-model @ git+https://github.com/samhughes-fea/anisotropic-section-model.git@071d2e1cd1e2501991ede3192b6f50a7f105fdb3",
     # onedfem needs pandas with no upper bound; pandas 3 needs numpy 2, but pyNastran 1.4.1
     # (validation) needs numpy < 2. Without this cap, an install done in steps can leave
     # pandas 3 on numpy 1.26, and then importing pandas (and so onedfem) fails.
     "pandas>=2,<3",
-    # the ply book of a windIO blade's layers (geometry/layers.py); main after #37, no
-    # release with ply_table yet
-    "plybook @ git+https://github.com/samhughes-fea/plybook.git@52fff49b98a75b56454270c1539f683329b9fd34",
 ]
 dev = ["pytest>=8", "ruff>=0.4", "mypy>=1.8", "matplotlib>=3.7"]  # tests and scripts/solver_report.py plot
 
@@ -56,10 +57,9 @@ packages = [
     "tidalshell", "tidalshell.aero", "tidalshell.blade", "tidalshell.composite",
     "tidalshell.core", "tidalshell.export", "tidalshell.geometry",
     "tidalshell.io",
-    "tidalshell.kernel", "tidalshell.loads", "tidalshell.mesh", "tidalshell.openfast",
-    "tidalshell.reference", "tidalshell.results", "tidalshell.section",
+    "tidalshell.loads", "tidalshell.mesh", "tidalshell.openfast",
+    "tidalshell.reference", "tidalshell.results",
     "tidalshell.solvers", "tidalshell.solvers.shell", "tidalshell.strength",
-    "tidalshell.structure", "tidalshell.wingbox",
 ]
 
 [tool.setuptools.package-data]
@@ -85,7 +85,7 @@ select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
 ignore = ["N803", "N806", "RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
-# Examples put scripts/ on sys.path first, to share the figure style in scripts/visualize.py.
+# Examples put scripts/ on sys.path first, to share scripts/figure_style.py.
 "examples/*" = ["E402"]
 
 [tool.ruff.lint.isort]
@@ -119,7 +119,7 @@ ignore_errors = true
 [[tool.mypy.overrides]]
 # Untyped or not installed in the lint job (requirements/lint.txt): the suite's packages
 # are not on PyPI, so the lint job sees them as Any; a full install checks them.
-module = ["numba.*", "scipy.*", "pyNastran.*", "matplotlib.*", "gmsh", "yaml",
+module = ["scipy.*", "pyNastran.*", "matplotlib.*", "gmsh", "yaml",
          "shell_fem", "shell_fem.*", "laminate_constitutive_model",
          "laminate_constitutive_model.*", "anisotropic_section_model",
          "anisotropic_section_model.*", "implicit_geometry_kernel", "implicit_geometry_kernel.*",

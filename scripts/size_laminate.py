@@ -45,7 +45,7 @@ from typing import Any
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from convergence import case_params
+from blade_cases import case_params
 from design_cases import run_matrix
 
 from tidalshell.app import BladeModel
@@ -99,7 +99,7 @@ def group_indices(model: BladeModel, results: dict[str, FailureResults], design:
                         axis=0)
     names = list(results)
     z = m.centroids()[:, 2]
-    t = model.dag.table
+    t = model.features
     skin = m.feature == t.by_name("skin").id
     caps = np.isin(m.feature, [s.id for s in t if s.name.startswith("cap")])
     webs = np.isin(m.feature, [s.id for s in t if s.name.startswith("web")])

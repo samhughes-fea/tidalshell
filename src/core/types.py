@@ -15,26 +15,6 @@ BoolArray = NDArray[np.bool_]
 #: Arrays whose dtype varies (index arrays, masks) where a precise dtype adds no safety.
 AnyArray = NDArray[Any]
 
-#: Metadata index meaning "no feature" (outside every structural region).
-NO_FEATURE: int = -1
-
-
-@dataclass(frozen=True, slots=True)
-class FieldSample:
-    """Result of evaluating an implicit node on a batch of points.
-
-    ``phi`` is the signed distance (negative inside), ``meta`` the winning feature index.
-    Both arrays have the same length as the evaluated point batch.
-    """
-
-    phi: FloatArray
-    meta: IntArray
-
-    def __post_init__(self) -> None:
-        if self.phi.shape != self.meta.shape:
-            raise ValueError(f"phi {self.phi.shape} and meta {self.meta.shape} shapes differ")
-
-
 class FeatureClass(StrEnum):
     """Structural feature taxonomy."""
 
@@ -61,7 +41,7 @@ class JunctionPolicy(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class FeatureSpec:
-    """Metadata propagated through the DAG for one structural feature."""
+    """One structural member: its id in the feature table, its class and its laminate."""
 
     id: int
     name: str

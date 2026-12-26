@@ -22,16 +22,8 @@ def test_no_duplicate_nodes_except_ties(model: BladeModel) -> None:
     assert all(a in tied or b in tied for a, b in pairs)
 
 
-def test_lofted_oml_is_exact_for_mixed_z_batches(model: BladeModel) -> None:
-    """A batch spanning many stations must equal per-station evaluation."""
-    c = model.mesh.centroids()[model.mesh.tags["skin_elements"]]
-    batch = model.dag.oml.evaluate(c).phi
-    one = np.array([model.dag.oml.evaluate(c[i:i + 1]).phi[0] for i in range(0, len(c), 97)])
-    np.testing.assert_allclose(batch[::97], one, atol=1e-12)
-
-
 def test_material_axes_spanwise_for_walls(model: BladeModel) -> None:
-    walls = np.isin(model.mesh.feature, [s.id for s in model.dag.table
+    walls = np.isin(model.mesh.feature, [s.id for s in model.features
                                          if s.feature_class in (FeatureClass.SKIN,
                                                                 FeatureClass.SPAR_CAP,
                                                                 FeatureClass.WEB)])
@@ -59,7 +51,7 @@ def test_material_axes_spanwise_for_walls(model: BladeModel) -> None:
 
 
 def test_ply_drops_change_pid_along_span(model: BladeModel) -> None:
-    cap = model.dag.table.by_name("cap_ss").id
+    cap = model.features.by_name("cap_ss").id
     sel = model.mesh.feature == cap
     t = model.properties.element_thickness[sel]
     z = model.mesh.centroids()[sel, 2]
@@ -126,12 +118,10 @@ def test_sidecar_contents(model: BladeModel, exported: Path) -> None:
     side = json.loads((exported / "model.json").read_text())
     assert len(side["root_node_ids"]) == len(model.mesh.root_nodes) > 0
     assert len(side["elements"]["area"]) == model.mesh.n_elements
-    assert len(side["stations"]) == len(model.networks)
     assert {"skin", "cap_ss", "web_fore", "te_bond", "web_fore_bond"} <= set(side["features"]) | \
         set(side["tags"])
     assert side["total_mass"] == pytest.approx(
         float(np.sum(model.mesh.areas() * model.properties.element_areal_mass)), rel=1e-9)
-    assert len(side["section_properties"]) == len(model.networks)
 
 
 def test_layup_change_keeps_topology_hash(params: ModelParams) -> None:

@@ -11,6 +11,11 @@ and thicknesses of the layers that cover it, innermost first, with the stack's
 outer face on the outer mould line. Each element's laminate is then
 ``book.laminate(keys, thicknesses, z)`` at its centroid.
 
+The ply book sets every layer's thickness (plybook decision 0005): a layer whose windIO
+material gives a ply thickness (``ply_t``) has the nearest whole number of plies at each
+station, and each change of the count is a step (:attr:`BladeLayers.whole_plies`). A layer
+with no ply thickness keeps the file's.
+
 These are a windIO blade's PCOMPs: :meth:`BladeLayers.plies` turns an element's keys
 and thicknesses into the plies the deck writer takes. They replaced the partition
 stacks, which stepped each windIO layer onto the whole partition that contains its
@@ -19,8 +24,9 @@ band. plybook is imported only when a book is asked for.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +46,8 @@ EDGES = "shares"
 class BladeLayers:
     """A blade's layers: kernel layer extents and the windIO tables they came from.
 
-    ``extents`` are the kernel's ``LayerExtent`` objects, keyed by windIO layer name;
+    ``extents`` are the kernel's ``LayerExtent`` objects at the file's thickness, keyed by
+    windIO layer name; meshes, walls and drop stations use :attr:`whole_plies` of them.
     ``skipped`` names the layers the kernel did not place (no thickness or arc
     window, or a web the section does not have). ``materials`` and ``layers`` are
     the file's tables, for the ply book. ``z_of_s`` maps the file's span grid to
@@ -66,17 +73,38 @@ class BladeLayers:
         """plybook's ``PlyBook``: one ply per windIO layer, named as the layer.
 
         ``cards`` replaces the material card of a windIO material by name;
-        ``non_structural`` names materials or layers that add mass only.
+        ``non_structural`` names materials or layers that add mass only. A layer's
+        material that is admissible in plane stress but not in 3D takes its
+        :func:`plane_stress_cards` card. One with no modulus (a gelcoat, say) adds mass
+        only: its card has a placeholder modulus of 1 Pa.
         """
         from plybook import book_from_windio
 
+        given = dict(cards or {})
+        used = {str(layer["material"]) for layer in self.layers} - set(given)
+        listed = [m for m in self.materials if str(m["name"]) in used]
+        mass_only = [m for m in listed if "E" not in m]
+        given = {**plane_stress_cards([m for m in listed if "E" in m]),
+                 **{str(m["name"]): _mass_only_card(m) for m in mass_only}, **given}
         return book_from_windio(
             self.materials,
             self.layers,
             s_of_z=self.s_of_z,
-            cards=cards,
-            non_structural=non_structural,
+            cards=given,
+            non_structural={*non_structural, *(str(m["name"]) for m in mass_only)},
         )
+
+    @cached_property
+    def whole_plies(self) -> Any:
+        """plybook's ``WholePlies``: ``extents`` at the thickness the ply book sets, and per
+        layer how far that is from the file's (``report``).
+
+        One extent per layer, not per ply: a mesh station at every drop of a cap of a
+        hundred plies would set the mesh size.
+        """
+        from plybook import whole_ply_extents
+
+        return whole_ply_extents(self.extents, self.book(), per_ply=False)
 
     def covers(self, keys: tuple[str, ...]) -> bool:
         """True when ``keys`` (an element's, as the mesh carries them) are all windIO layers:
@@ -100,17 +128,23 @@ class BladeLayers:
             if float(t) > 0.0
         )
 
-    def wall_plies(self, blade: Any, cut: Any, wall: Any, book: Any, t: float = 0.5
-                   ) -> tuple[Ply, ...]:
-        """The plies at ``t`` along one wall of ``cut`` (``blade.section_at(z)``), outer face
-        first: the layers the kernel places there (``point_layers``) as :meth:`plies`.
+    def segment_layers(self, blade: Any) -> Callable[[Any], Any]:
+        """``layers(cut)``: the layers on each mid-surface segment of ``cut``
+        (``blade.section_at(z)``), as the kernel's section jet assigns them.
 
-        Raises ``KeyError`` when the wall is not a loop or web run of the section.
+        The section model's ``segment_laminates`` and 1d-fem's ``blade_beam_job``
+        (``layers_for``) take the result.
         """
-        from implicit_geometry_kernel.blade import point_layers
+        from implicit_geometry_kernel.blade import BladeField, probe, reference_axis
 
-        at = point_layers(cut, blade, self.extents_for(), str(wall.label), [float(t)])
-        return self.plies(at.layers[0], at.layer_thicknesses[0], float(cut.z), book)
+        field = BladeField(blade, refine=False)
+        axis, extents = reference_axis(blade), self.extents_for()
+
+        def layers(cut: Any) -> Any:
+            s = float(np.ravel(axis.arc_length([float(cut.z)]))[0])
+            return probe(field, s).layer_assignment(extents)
+
+        return layers
 
     def element_plies(self, part: Any, blade: Any, book: Any = None
                       ) -> Callable[[int, float], tuple[Ply, ...]]:
@@ -165,7 +199,8 @@ class BladeLayers:
         """Span positions strictly inside ``(z0, z1)`` where a layer starts or stops."""
         from implicit_geometry_kernel.structure import drop_stations
 
-        return tuple(float(z) for z in drop_stations(self.extents, float(z0), float(z1)))
+        extents = self.whole_plies.extents
+        return tuple(float(z) for z in drop_stations(extents, float(z0), float(z1)))
 
     def shell_mesh(self, blade: Any, element_size: float, *, edges: str = EDGES) -> Any:
         """The kernel's partition mesh of ``blade`` with the layers applied.
@@ -187,11 +222,60 @@ class BladeLayers:
         return apply_layer_extents(mesh, blade, extents)
 
     def extents_for(self, edges: str = EDGES) -> list[Any]:
-        """The layer extents with their edges as ``edges`` asks (see :meth:`shell_mesh`)."""
+        """The layers in whole plies with their edges as ``edges`` asks (see :meth:`shell_mesh`)."""
         if edges not in EDGE_MODES:
             raise ValueError(f"edges must be one of {EDGE_MODES}, not {edges!r}")
         mode = {"shares": "span", "lines": "all"}[edges]
-        return [replace(e, mesh_lines=mode) for e in self.extents]
+        return [replace(e, mesh_lines=mode) for e in self.whole_plies.extents]
+
+
+def _mass_only_card(material: Mapping[str, Any]) -> Any:
+    """The card of a windIO material with no modulus: its density, and 1 Pa for stiffness,
+    since a laminate takes no ply of zero stiffness."""
+    from laminate_constitutive_model.laminate_materials import MaterialCard
+    from laminate_constitutive_model.laminate_materials_3d import ElasticProperties3D
+
+    return MaterialCard(str(material["name"]), ElasticProperties3D.isotropic(1.0, 0.3), None,
+                        density=float(material["rho"]))
+
+
+def plane_stress_cards(materials: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """Cards of the windIO ``materials`` that plybook refuses because they are not admissible in 3D.
+
+    Shells and thin walls use a ply's plane-stress constants and its transverse shear moduli
+    only. Some files give Poisson's ratios that are fine for those but not for a 3D solid
+    (0.5 for a coating, large through-thickness ratios for a fabric). Such a card keeps
+    every constant the models read and takes zero for the two through-thickness ratios. A
+    transverse shear modulus of zero (a file's way to leave it out) takes the in-plane one, as
+    the shell solver's cards do.
+    A material that is not admissible in plane stress either is still refused, and so is one
+    with no modulus.
+    """
+    from laminate_constitutive_model.laminate_materials import MaterialCard
+    from laminate_constitutive_model.laminate_materials_3d import ElasticProperties3D
+    from plybook.windio import material_card
+
+    def values(entry: Any) -> list[float]:
+        return [float(v) for v in np.atleast_1d(entry)]
+
+    cards: dict[str, Any] = {}
+    for m in materials:
+        try:
+            material_card(m)
+        except ValueError:
+            if "E" not in m or "nu" not in m or "rho" not in m:
+                raise
+            e, nu = values(m["E"]), values(m["nu"])
+            if len(e) == 3:
+                g12, *transverse = values(m["G"])
+                g13, g23 = (g if g > 0.0 else g12 for g in transverse)
+            else:
+                e = e[:1] * 3
+                g12 = g13 = g23 = values(m["G"])[0] if "G" in m else e[0] / (2 * (1 + nu[0]))
+            elastic = ElasticProperties3D(*e, nu[0], 0.0, 0.0, g12, g23, g13)
+            cards[str(m["name"])] = MaterialCard(str(m["name"]), elastic, None,
+                                                 density=float(m["rho"]))
+    return cards
 
 
 def windio_blade_layers(
@@ -248,6 +332,7 @@ __all__ = [
     "element_areas",
     "element_centroids",
     "layer_keys",
+    "plane_stress_cards",
     "windio_blade_layers",
     "write_mesh_vtu",
 ]

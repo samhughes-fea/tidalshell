@@ -16,7 +16,8 @@ import re
 from dataclasses import replace
 from typing import Any
 
-from ..composite.materials import LayupLibrary, Ply
+from ..composite.layups import LayupLibrary
+from ..composite.materials import Ply
 from ..params import StructureParams
 
 _SAMPLES = (0.05, 0.25, 0.50, 0.75, 0.95)

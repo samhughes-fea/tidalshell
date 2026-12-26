@@ -8,13 +8,13 @@ from dataclasses import dataclass
 import numpy as np
 from bem import CpCurve, CpProvider
 
-from ..blade.airfoil import BladeGeometry
+from ..blade.planform import BladePlanform
+from ..core.features import FeatureTable
 from ..core.interfaces import LoadCaseSource, PolarProvider
 from ..core.types import FloatArray
 from ..loads.cards import SID_TRACTION, NodalForceLoad, PressureLoad
 from ..mesh.shell import ShellMesh
 from ..params import AeroParams
-from ..structure import FeatureTable
 from .polars import PolarSource
 from .pressure_map import CpSource, FixedCpSource, PressureMapper, PressureMapResult
 from .rotor import OperatingPoint, RotorBem, rotor_from_edges, solve_rotor, station_labels
@@ -76,14 +76,14 @@ class HydroLoadPipeline:
         self.polar_source = polar_source
         self.cp_source = cp if isinstance(cp, CpSource) else FixedCpSource(cp)
 
-    def annulus_edges(self, geometry: BladeGeometry, n: int) -> FloatArray:
+    def annulus_edges(self, geometry: BladePlanform, n: int) -> FloatArray:
         """``n + 1`` cosine-spaced annulus edges from the end of the root transition to the
         tip; the aero stations are the annulus centres (never exactly on the tip)."""
         z0 = min(geometry.transition_end, 0.5 * geometry.span)
         u = 0.5 * (1 - np.cos(np.linspace(0.0, np.pi, n + 1)))
         return np.asarray(z0 + u * (geometry.span - z0))
 
-    def run(self, geometry: BladeGeometry, table: FeatureTable, mesh: ShellMesh,
+    def run(self, geometry: BladePlanform, table: FeatureTable, mesh: ShellMesh,
             aero: AeroParams, inflow: Callable[[FloatArray], FloatArray] | None = None,
             omega: float | None = None, polars: PolarProvider | None = None,
             tangential: Callable[[FloatArray], FloatArray] | None = None

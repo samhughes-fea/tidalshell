@@ -73,7 +73,7 @@ def main() -> int:
     precomp = _first(TOOLS / "precomp_v10003-zip.zip", TOOLS / "precomp")
     tool("PreComp 1.00.03", False, precomp, "tools/precomp_v10003-zip.zip or tools/precomp/")
 
-    for mod, required in (("numpy", True), ("scipy", True), ("numba", True), ("gmsh", True),
+    for mod, required in (("numpy", True), ("scipy", True), ("gmsh", True),
                           ("bem", True), ("rotor_dynamics", True),
                           ("pyNastran", True), ("matplotlib", True), ("yaml", True),
                           ("pytest", False), ("ruff", False), ("mypy", False)):

@@ -56,7 +56,7 @@ def _hydro(model: BladeModel, use_xfoil: bool, cache: Path | None) -> HydroLoadR
                                      XfoilCpSource(analysis))
     else:
         pipeline = HydroLoadPipeline(AnalyticPolarSource(), ThinAerofoilCpProvider())
-    return pipeline.run(m.blade, m.dag.table, m.mesh, m.params.aero)
+    return pipeline.run(m.blade, m.features, m.mesh, m.params.aero)
 
 
 def _runner(name: str) -> SolverRunner | None:
@@ -137,13 +137,12 @@ def main(argv: list[str] | None = None) -> int:
     params = _params(args.params, args.preset)
     if args.msh:
         raise SystemExit(
-            "the station-network Gmsh mesh is gone; Gmsh remains the comparison remesher")
-    builder = create_builder(args.cache or None, args.workers)
+            "there is no .msh output; Gmsh is only the comparison remesher")
+    builder = create_builder(args.workers)
     model = builder.build(params)
     print(f"mesh: {model.mesh.n_nodes} nodes, {model.mesh.n_elements} elements "
           f"({int(model.mesh.is_tri.sum())} tri), {len(model.mesh.stations)} stations, "
-          f"{len(model.properties.properties)} properties"
-          f"{' [cached mesh]' if model.from_cache else ''}")
+          f"{len(model.properties.properties)} properties")
     extra = []
     hydro_summary = None
     if args.loads != "none":

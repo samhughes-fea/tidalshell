@@ -111,7 +111,7 @@ def hub_radius(model: object) -> float:
 def outer_shape(model: object) -> OuterShape:
     """Chord, twist and aerofoil at the kernel blade stations already on ``model``.
 
-    ``z_m`` is the distance from the rotor axis: the station span coordinate
+    ``r_m`` is the distance from the rotor axis: the station span coordinate
     plus :func:`hub_radius`. Mesh nodes stay on the span coordinate. The
     operating point and the section polar are not read from the blade.
     """
@@ -120,20 +120,20 @@ def outer_shape(model: object) -> OuterShape:
     if not stations:
         raise SolverError("the design loop loads the kernel blade")
     hub = hub_radius(model)
-    z_m: list[float] = []
+    r_m: list[float] = []
     chord_m: list[float] = []
     twist_deg: list[float] = []
     aerofoil: list[str] = []
     for station in stations:
-        z_m.append(hub + float(station.z))
+        r_m.append(hub + float(station.z))
         chord_m.append(float(station.chord))
         twist_deg.append(float(station.twist))
         foil = station.airfoil
         name = foil if isinstance(foil, str) else str(getattr(foil, "name", ""))
         aerofoil.append(name)
     hub_m = hub if hub > 0.0 else None
-    tip_m = None if hub_m is None else z_m[-1]
-    return OuterShape(z_m=tuple(z_m), chord_m=tuple(chord_m), twist_deg=tuple(twist_deg),
+    tip_m = None if hub_m is None else r_m[-1]
+    return OuterShape(r_m=tuple(r_m), chord_m=tuple(chord_m), twist_deg=tuple(twist_deg),
                       aerofoil=tuple(aerofoil), hub_radius_m=hub_m, tip_radius_m=tip_m)
 
 
@@ -179,19 +179,19 @@ def distributed_forces(nodes: FloatArray, load: AerodynamicLoadCase,
                        hub_radius: float = 0.0) -> FloatArray:
     """Nodal forces (n, 3) for one bem load case on kernel node coordinates ``nodes``.
 
-    ``load.z_m`` is the distance from the rotor axis. Node ``z`` is the span
+    ``load.r_m`` is the distance from the rotor axis. Node ``z`` is the span
     coordinate, so the load stations are shifted by ``hub_radius`` before they
-    are interpolated. Each span station of the nodes takes ``force_x_n_per_m``
-    and ``force_y_n_per_m`` there, times the tributary length between station
-    midpoints. The section force is shared equally by the nodes at that
-    station. The pitch moment is a couple about the station centroid in the
-    same sense as bem's positive pitch (blade +x, leading edge to trailing
-    edge, rotates toward +y), so the couple adds no force.
+    are interpolated. Each span station of the nodes takes ``force_Y_n_per_m``
+    (edgewise, along x) and ``force_X_n_per_m`` (flapwise, along y) there, times
+    the tributary length between station midpoints. The section force is shared
+    equally by the nodes at that station. The pitch moment is a couple about the
+    station centroid in the same sense as bem's positive pitch (blade +x, leading
+    edge to trailing edge, rotates toward +y), so the couple adds no force.
     """
     xyz = np.asarray(nodes, dtype=np.float64)
     if xyz.ndim != 2 or xyz.shape[1] != 3 or xyz.shape[0] == 0:
         raise ValueError("kernel nodes are an (n, 3) array")
-    stations = np.asarray(load.z_m, dtype=np.float64) - float(hub_radius)
+    stations = np.asarray(load.r_m, dtype=np.float64) - float(hub_radius)
     z = xyz[:, 2]
     if (float(z.min()) + _SPAN_ATOL < float(stations[0])
             or float(z.max()) - _SPAN_ATOL > float(stations[-1])):
@@ -205,8 +205,8 @@ def distributed_forces(nodes: FloatArray, load: AerodynamicLoadCase,
     edges[1:-1] = 0.5 * (uniq[:-1] + uniq[1:])
     length = np.diff(edges)
     counts = np.bincount(inverse, minlength=uniq.size)
-    force_x = np.interp(uniq, stations, np.asarray(load.force_x_n_per_m, dtype=np.float64))
-    force_y = np.interp(uniq, stations, np.asarray(load.force_y_n_per_m, dtype=np.float64))
+    force_x = np.interp(uniq, stations, np.asarray(load.force_Y_n_per_m, dtype=np.float64))
+    force_y = np.interp(uniq, stations, np.asarray(load.force_X_n_per_m, dtype=np.float64))
     moment = np.interp(uniq, stations, np.asarray(load.pitch_moment_nm_per_m, dtype=np.float64))
     forces = np.zeros((xyz.shape[0], 3))
     forces[:, 0] = force_x[inverse] * length[inverse] / counts[inverse]

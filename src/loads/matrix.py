@@ -351,7 +351,7 @@ def _outer_shape(rows: Sequence[tuple[float, float, float, str]],
     hub = float(hub_radius) if hub_radius > 0.0 else None
     use_extents = loss_model in ("prandtl", "prandtl_buhl") and hub is not None
     return OuterShape(
-        z_m=z,
+        r_m=z,
         chord_m=tuple(row[1] for row in rows),
         twist_deg=tuple(row[2] for row in rows),
         aerofoil=tuple(row[3] for row in rows),
@@ -397,12 +397,12 @@ def _payload(load: AerodynamicLoadCase) -> dict[str, Any]:
         "rotor_speed_rad_s": point.rotor_speed_rad_s,
         "pitch_deg": point.pitch_deg,
         "n_blades": point.n_blades,
-        "z_m": [float(value) for value in load.z_m],
+        "z_m": [float(value) for value in load.r_m],
         "lift_n_per_m": [float(value) for value in load.lift_n_per_m],
         "drag_n_per_m": [float(value) for value in load.drag_n_per_m],
         "pitch_moment_nm_per_m": [float(value) for value in load.pitch_moment_nm_per_m],
-        "force_x_n_per_m": [float(value) for value in load.force_x_n_per_m],
-        "force_y_n_per_m": [float(value) for value in load.force_y_n_per_m],
+        "force_x_n_per_m": [float(value) for value in load.force_Y_n_per_m],
+        "force_y_n_per_m": [float(value) for value in load.force_X_n_per_m],
         "inflow_angle_rad": [float(value) for value in load.inflow_angle_rad],
         "angle_of_attack_rad": [float(value) for value in load.angle_of_attack_rad],
         "axial_induction": [float(value) for value in load.axial_induction],
@@ -410,7 +410,7 @@ def _payload(load: AerodynamicLoadCase) -> dict[str, Any]:
         "loss_model": load.loss_model,
         "loss_factor": None if factor is None else [float(value) for value in factor],
     }
-    if len(load.z_m) >= 2:
+    if len(load.r_m) >= 2:
         summary = summarise_load(load)
         out["thrust_n"] = summary["thrust_n"]
         out["power_w"] = summary["power_w"]

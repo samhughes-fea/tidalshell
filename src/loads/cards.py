@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..composite.materials import CLT, LayupLibrary
+from ..composite.laminates import axial_stiffness, laminate_of
 from ..composite.properties import ElementProperties
 from ..core.interfaces import LoadCaseSource, Subcase
 from ..core.types import AnyArray, FloatArray
@@ -153,14 +153,14 @@ class NodalForceLoad(LoadCaseSource):
 def end_axial_stiffness(mesh: ShellMesh, properties: ElementProperties,
                         nodes: AnyArray) -> FloatArray:
     """Tributary axial stiffness E_x t ds of each node in ``nodes`` (an end section): half of
-    every element edge lying in the node set, with the CLT membrane modulus of the element's
+    every element edge lying in the node set, with the membrane stiffness of the element's
     laminate along its material axis."""
     nodes = np.asarray(nodes)
     index = np.full(mesh.n_nodes, -1)
     index[nodes] = np.arange(len(nodes))
-    lib = LayupLibrary({c.material.name: c.material for c in properties.materials}, {})
-    clt = CLT(lib)
-    ea_t = {p.pid: clt.laminate(p.plies).e_x * p.thickness for p in properties.properties}
+    materials = {c.material.name: c.material for c in properties.materials}
+    ea_t = {p.pid: axial_stiffness(laminate_of(p.plies, materials))
+            for p in properties.properties}
     out = np.zeros(len(nodes))
     for e, quad in enumerate(mesh.quads):
         ring = [int(v) for v in quad if v >= 0]

@@ -9,8 +9,9 @@ A blade another format's adapter built has no windIO file, and is refused: conve
 format to windIO in the blade database.
 
 For a parametric blade the kernel owns the loft. ``BladeGeometry.from_section``
-refines stations until a linear loft of tidalshell's section lies within
-``OML_TOLERANCE``. Twist is tidalshell's number with ``twist_sense="nose_down"``.
+refines stations until a linear loft of the sections (:mod:`.outer_shape`, the kernel's
+aerofoils) lies within ``OML_TOLERANCE``. Twist is tidalshell's number with
+``twist_sense="nose_down"``.
 Webs and cap edges are metres from the pitch axis (``web_x_from_pitch``,
 ``cap_x_from_pitch``); a stringer's span laws are ``position_law`` and
 ``depth_law``. Each web and each cap side has its own thickness. ``wall_reference``
@@ -30,14 +31,15 @@ from typing import Any
 
 import numpy as np
 
-from ..blade.airfoil import BladeGeometry as PlanformGeometry
-from ..composite.materials import LayupLibrary
+from ..blade.planform import BladePlanform
+from ..composite.layups import LayupLibrary
 from ..core.errors import ParameterError
 from ..core.laws import ZLaw
 from ..core.types import FloatArray
 from ..params import LawSpec, ModelParams
 from .kernel import kernel_version
 from .layers import windio_blade_layers
+from .outer_shape import section_at, section_polygon
 from .stacks import ParametricStacks, install_stacks
 
 #: spanwise knots handed to the kernel loft (law knots and topology events are added)
@@ -46,7 +48,7 @@ N_STATIONS = 81
 N_AIRFOIL_POINTS = 161
 #: the same for a windIO blade, matching tidalshell's own windIO sections
 N_WINDIO_AIRFOIL_POINTS = 241
-#: largest departure [m] of the kernel's linear loft from tidalshell's section
+#: largest departure [m] of the kernel's linear loft from the section asked for
 OML_TOLERANCE = 1e-4
 #: how the kernel's windIO reader picks a file's spar caps: the one-sided bands between
 #: the outer web feet, whatever their names
@@ -57,7 +59,7 @@ def _knots(law: ZLaw) -> list[float]:
     return [float(z) for z in getattr(law, "z", ())]
 
 
-def planform_stations(g: PlanformGeometry, extra: Sequence[float] = (),
+def planform_stations(g: BladePlanform, extra: Sequence[float] = (),
                       n_stations: int = N_STATIONS) -> FloatArray:
     """Station z the loft must keep: ``n_stations`` evenly spaced, every law knot, the
     ends of the root-circle blend and ``extra`` (topology events), inside ``[0, span]``."""
@@ -66,24 +68,11 @@ def planform_stations(g: PlanformGeometry, extra: Sequence[float] = (),
                 g.prebend_x, g.prebend_y):
         zs.extend(_knots(law))
     zs.extend((g.root_cylinder_end, g.transition_end))
-    if g.station_shapes is not None:
-        zs.extend(g.station_shapes.z)
     zs.extend(float(z) for z in extra)
     span = float(g.span)
     tol = 1e-9 * max(1.0, span)
     kept = sorted({round(float(z), 9) for z in zs if -tol <= z <= span + tol})
     return np.clip(np.asarray(kept, dtype=np.float64), 0.0, span)
-
-
-def _station_frame(g: PlanformGeometry, z: float) -> tuple[FloatArray, float, float]:
-    """tidalshell's local section at z as a unit airfoil, its x extent and pitch fraction."""
-    local = g.local_section(z)
-    x0, x1 = float(local[:, 0].min()), float(local[:, 0].max())
-    extent = x1 - x0
-    if extent <= 0.0:
-        raise ParameterError(f"the section at z = {z:g} has no chordwise extent")
-    unit = np.column_stack([(local[:, 0] - x0) / extent, local[:, 1] / extent])
-    return unit, extent, -x0 / extent
 
 
 def polyline_gap(points: FloatArray, loop: FloatArray) -> float:
@@ -105,25 +94,22 @@ def polyline_gap(points: FloatArray, loop: FloatArray) -> float:
     return float(r.max())
 
 
-def oml_gap(g: PlanformGeometry, blade: Any, z: float) -> float:
-    """How far tidalshell's OML vertices at z lie from the kernel's OML there [m]."""
-    return polyline_gap(g.section_polygon(z), np.asarray(blade.oml_polyline(z))[:-1, :2])
+def oml_gap(g: BladePlanform, blade: Any, z: float) -> float:
+    """How far the section asked for at z lies from the loft's OML there [m]."""
+    return polyline_gap(section_polygon(g, z), np.asarray(blade.oml_polyline(z))[:-1, :2])
 
 
-def _planform_section(g: PlanformGeometry) -> Callable[[float], tuple[Any, ...]]:
-    """``section(z)`` for ``BladeGeometry.from_section``: tidalshell's blend, its twist."""
-    from implicit_geometry_kernel import Airfoil
-
+def _planform_section(g: BladePlanform) -> Callable[[float], tuple[Any, ...]]:
+    """``section(z)`` for ``BladeGeometry.from_section``."""
     def section(z: float) -> tuple[Any, ...]:
-        unit, chord, pivot = _station_frame(g, z)
         twist = float(g.twist_deg.scalar(z))
         offset = (float(g.prebend_x.scalar(z)), float(g.prebend_y.scalar(z)))
-        return (chord, twist, pivot, offset, Airfoil(unit, f"z={z:.6g}"))
+        return (g.chord.scalar(z), twist, g.pivot(z), offset, section_at(g, z))
 
     return section
 
 
-def _loft(g: PlanformGeometry, knots: Sequence[float], skin: Any, *,
+def _loft(g: BladePlanform, knots: Sequence[float], skin: Any, *,
           n_airfoil_points: int, tolerance: float, **kwargs: Any) -> Any:
     """The kernel loft of ``g`` to ``tolerance``, keeping ``knots``."""
     from implicit_geometry_kernel import BladeGeometry
@@ -172,7 +158,7 @@ def _thickness(library: LayupLibrary, name: str) -> Callable[[float], float]:
     return lambda z: float(layup.thickness(np.asarray([float(z)]))[0])
 
 
-def _pitch_metres(g: PlanformGeometry, fraction: ZLaw) -> Callable[[float], float]:
+def _pitch_metres(g: BladePlanform, fraction: ZLaw) -> Callable[[float], float]:
     """Metres from the pitch axis toward the trailing edge of a chord-fraction law."""
     return lambda z: ((float(fraction.scalar(z)) - float(g.pitch_axis.scalar(z)))
                       * float(g.chord.scalar(z)))
@@ -190,7 +176,7 @@ def _cap_extra(p: ModelParams, library: LayupLibrary, layup: str) -> Callable[[f
     return lambda z: total(z) - base(z)
 
 
-def _cap_metres(g: PlanformGeometry, center: LawSpec, width: LawSpec
+def _cap_metres(g: BladePlanform, center: LawSpec, width: LawSpec
                 ) -> Callable[[float], tuple[float, float]]:
     centre, wide = _law(center), _law(width)
 
@@ -275,9 +261,8 @@ def kernel_blade_from_params(p: ModelParams, library: LayupLibrary | None = None
     ordered.sort(key=lambda w: _pitch_metres(g, _law(w.position))(mid))
 
     def _fraction_at(metres: Callable[[float], float], z: float) -> float:
-        _unit, chord, pivot = _station_frame(g, z)
         from implicit_geometry_kernel.blade import chord_fraction_from_pitch
-        return chord_fraction_from_pitch(float(metres(z)), chord, pivot)
+        return chord_fraction_from_pitch(float(metres(z)), g.chord.scalar(z), g.pivot(z))
 
     fracs = tuple(_fraction_at(metres, mid) for _name, metres, _z0, _z1 in webs)
     if windows and (len(windows) == 1 or _same_window(*tuple(windows.values()), span)):
@@ -381,8 +366,7 @@ def kernel_blade_from_windio(w: Any, *,
     and the skin gauge is every layer that covers the whole loop
     (``skin_id="whole_loop"``). tidalshell adds the file's layers as the kernel's layer
     extents (``blade.blade_layers``, :class:`~tidalshell.geometry.layers.BladeLayers`),
-    which give each element of its shell mesh its plies. A blade that another format's
-    adapter built has no windIO file and is refused.
+    which give each element of its shell mesh its plies.
     """
     from implicit_geometry_kernel.blade import (
         blade_from_windio,
@@ -391,16 +375,8 @@ def kernel_blade_from_windio(w: Any, *,
         read_windio_outer_shape,
     )
 
-    from ..io.windio import read_windio
-
     kernel_version()
-    if not hasattr(w, "layers"):
-        w = read_windio(w)
-    if getattr(w, "source", None) is None:
-        raise ParameterError(
-            "kernel_blade_from_windio: the blade has no windIO file; convert the format "
-            "to windIO in the blade database and read that file")
-    doc = read_windio_document(w.source)
+    doc = read_windio_document(getattr(w, "source", w))
     shape = read_windio_outer_shape(doc)
     structure = doc["components"]["blade"].get("structure") or {}
     blade = blade_from_windio(doc, cap_id=CAP_ID, skin_id="whole_loop", span_interp="linear",
@@ -412,7 +388,7 @@ def kernel_blade_from_windio(w: Any, *,
     return blade
 
 
-__all__ = ["N_AIRFOIL_POINTS", "N_STATIONS", "OML_TOLERANCE", "PlanformGeometry",
+__all__ = ["N_AIRFOIL_POINTS", "N_STATIONS", "OML_TOLERANCE", "BladePlanform",
            "kernel_blade_from_params", "kernel_blade_from_windio", "oml_areas_b", "oml_gap",
            "planform_stations", "polyline_gap"]
 

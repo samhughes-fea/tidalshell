@@ -29,17 +29,17 @@ from typing import Any
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from solver_report import M0
+from blade_cases import M0
 
 from tidalshell.composite.materials import IsotropicMaterial, Ply
 from tidalshell.composite.properties import ElementProperties, MaterialCard, ShellProperty
+from tidalshell.core.features import FeatureTable
 from tidalshell.export.bdf import BdfDeck, ExportModel, node_masses
 from tidalshell.export.ccx import CcxDeckWriter, ccx_load_cases
 from tidalshell.loads.cards import GravityLoad, NodalForceLoad, PressureLoad
 from tidalshell.mesh.axes import MaterialAxisCalculator
 from tidalshell.mesh.shell import ShellMesh
 from tidalshell.solvers.runner import MYSTRAN_DIALECT, CcxRunner, MystranRunner
-from tidalshell.structure import FeatureTable
 
 E, NU, RHO, T = 70e9, 0.3, 2700.0, 0.004
 G = E / (2 * (1 + NU))

@@ -73,7 +73,9 @@ blade and one load case, one entry per solver that ran.
 | Adapter | Owner | tidalshell |
 |---|---|---|
 | Nastran and CalculiX writers, readers, runners; deck helpers; the shell-fem in-process adapter | shell-fem `simulation_runner/backends` | imports them; `src/solvers/shell/solvers.py` maps shell-fem's adapters onto `ShellCase` and `ShellResult`, and the writers and readers are re-exported from shell-fem |
-| Blade decks (BDF with includes, CCX/Abaqus, MYSTRAN) and runners | tidalshell `src/export/`, `src/solvers/runner.py` | stay for the whole blade (PCOMP, Z0, THETA, PLOAD4); move onto shell-fem's writers per program, keeping one writer per code |
+| Whole-blade CalculiX deck and results | shell-fem `CalculiXDeckWriter.write_steps`, `CalculiXResultReader.read_steps` | `src/export/ccx.py` hands them the blade as shell-fem's mesh, clamp and load cases (`src/export/shellfem_mesh.py`); `src/solvers/runner.py` starts `ccx` |
+| Whole-blade Nastran and MYSTRAN decks (BDF with includes) and runners | tidalshell `src/export/`, `src/solvers/runner.py` | stay for the whole blade (PCOMP, Z0, THETA, PLOAD4); the Nastran one moves onto shell-fem's writer, keeping one writer per code |
+| Whole-blade Abaqus deck and runner | tidalshell `src/export/abaqus.py`, `src/solvers/runner.py` | stays until shell-fem writes several load cases for Abaqus and both decks have been run with a licence |
 | shell-fem CalculiX cross-check examples 07, 25, 32 | shell-fem (local checks) | none |
 | BECAS writer, reader and MATLAB/Octave driver, recorded numbers with provenance | anisotropic-section-model `benchmarks/becas_same_mesh/` (never BECAS itself) | imports the adapter for section studies |
 | PreComp (through WISDEM), ANBA4, OpenSG | anisotropic-section-model `external.precomp`, `external.anba4`, `external.opensg` (V8, V9, V10 of its manual) | imports them; 1d-fem's `make_precomp_reference.py` imports PreComp's too |
