@@ -99,10 +99,10 @@ def test_a_stored_result_is_reused_until_a_setting_changes(tmp_path):
     assert sorted(tmp_path.glob("*.partial.npz")) == []
 
 
-@pytest.mark.parametrize("refusal", [NotImplementedError, ValueError])
+@pytest.mark.parametrize("refusal", [NotImplementedError, ValueError, RuntimeError])
 def test_every_combination_is_run_and_a_refused_beam_is_named(
         tmp_path, monkeypatch, capsys, refusal):
-    """A beam that a package refuses does not lose the others."""
+    """A beam that a package refuses, or whose solve fails, does not lose the others."""
     path = tmp_path / "any.yaml"
     path.write_text("{}", encoding="utf-8")
     z = np.linspace(0.0, 1.0, 5)

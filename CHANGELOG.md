@@ -87,6 +87,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Fixed
 
+- The whole-blade benchmark records a beam whose solve fails (a singular eigen solve, for one) as not solved and goes on to the next beam, as it does for a beam a package refuses. It used to stop, so the beams after it were never tried (#79).
 - The CalculiX deck writer (`export/ccx.py`) writes materials in plane stress (`nu13 = nu23 = 0`), as shells are. CalculiX joins neighbouring elements of different thickness or normal with a rigid node; with real through-thickness Poisson's ratios the wall could not thin there and was too stiff: 9 % for an isotropic strip (nu = 0.3) whose element thicknesses differ by 0.01 %, 3 % for a glass ply. Decks whose elements have very different layer counts no longer stop with "increase nk_". CalculiX results of a mesh with changing walls made before this need a re-run. The suite moves to shell-fem main after #193, which fixes the same faults in the writer that `benchmarks/beam_vs_shell/blade` uses for its modal and `NLGEOM` runs (#77).
 
 ### Changed

@@ -126,4 +126,4 @@ python -m benchmarks.beam_vs_shell.whole_blade.compare SHELL.npz BEAM.npz [BEAM.
 ```
 
 A shell and one beam take about five minutes on one core for a 60 m blade. A beam that a
-package refuses is reported as not solved, the others are compared, and the command exits with 1.
+package refuses, or whose solve fails, is reported as not solved, the others are compared, and the command exits with 1.
