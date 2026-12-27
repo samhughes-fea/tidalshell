@@ -163,7 +163,10 @@ def test_modes_are_paired_by_shape_and_other_blades_are_refused(tmp_path):
     assert [m for *_, m in pairs] == pytest.approx([1.0, 1.0])
     a = _stored(tmp_path / "a.npz", modes(0, 1))
     b = _stored(tmp_path / "b.npz", modes(1, 0), junctions=True, distortion=False)
-    assert "junctions" in compare.report(a, [b])
+    alone = "modes with no shell mode of the same shape, Hz"
+    assert f"junctions: {alone}: none" in compare.report(a, [b])
+    extra = _stored(tmp_path / "extra.npz", modes(1, 0, 2), junctions=False, distortion=True)
+    assert f"distortion: {alone}: 3.0000" in compare.report(a, [extra])
     c = _stored(tmp_path / "c.npz", modes(1, 0), windio_sha256="other")
     with pytest.raises(ValueError, match="another blade file"):
         compare.report(a, [c])

@@ -107,6 +107,12 @@ def report(shell_path: str | Path, beam_paths: Sequence[str | Path]) -> str:
             g = None if j is None else float(b["frequencies_hz"][j])
             cells += "  " + ("-" if g is None else f"{g:.4f} ({g / f:.3f})").rjust(22)
         lines.append(f"    {i + 1:3d}  {f:10.4f}{cells}")
+    # a beam mode with no shell mode of its shape is a finding, not a row to leave out
+    for b, same in zip(beams, pairs, strict=True):
+        alone = [f"{float(g):.4f}" for j, g in enumerate(b["frequencies_hz"])
+                 if j not in same.values()]
+        lines.append(f"  {label(b)}: modes with no shell mode of the same shape, Hz: "
+                     + (", ".join(alone) or "none"))
     return "\n".join(lines)
 
 
