@@ -9,6 +9,12 @@ One section per element, cut at its middle, with one laminate per wall segment
   ``taper="shape"``), so that a change of shape bends the walls. Off, Timoshenko elements
   whose sections keep the shape of their cut.
 
+The elements are equal in length, with a node moved or added where a web starts or ends, and
+where the section has no web no element is longer than half the chord: there the skins bend
+between the edges on their own, over a length of the order of the chord. A beam's twist is the
+twist unknown; ``turn`` is the mean turn of the section, which with distortion adds what each
+mode turns the walls by on average.
+
 ``blade_beam_job`` writes the job files; the sections are analysed once, and 1d-fem's static
 and eigen runners then solve every load case on them.
 """
@@ -20,6 +26,7 @@ import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
+from itertools import pairwise
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -34,6 +41,12 @@ LOAD_SAMPLES = 161
 #: Largest difference between a wall segment's layers and its laminate, as a fraction. A segment
 #: that a layer's edge crosses carries a share of the layer.
 THICKNESS_TOL = 0.05
+#: Longest element where the section has no web, as a fraction of the chord at its inboard end.
+OPEN_ELEMENT = 0.5
+#: A web end this near a node, as a fraction of the equal element length, moves that node.
+NEAR_NODE = 0.1
+#: The rule of ``span_nodes``, recorded with a result.
+MESH = "web ends, half chord"
 
 
 @dataclass(frozen=True)
@@ -54,10 +67,70 @@ class BeamOptions:
 
     def record(self) -> dict[str, Any]:
         """The settings that this model reads."""
-        out = asdict(self)
+        out = {**asdict(self), "mesh": MESH}
         if not self.distortion:
             del out["gbt_modes"], out["walls_around"]
         return out
+
+
+def web_ends(blade: Blade) -> np.ndarray:
+    """Span positions where a web starts or ends, from the layers the kernel places on webs."""
+    ends = {float(z) for extent in blade.layers.extents if str(extent.host).startswith("shear_web")
+            for z in extent.z_range}
+    return np.array(sorted(ends))
+
+
+def span_nodes(z0: float, z1: float, elements: int, webs: np.ndarray,
+               chord: Any) -> np.ndarray:
+    """The beam's nodes from ``z0`` to ``z1``: ``elements`` equal elements, a node at each web
+    end in ``webs`` (a node within ``NEAR_NODE`` of an element of it is moved there), and inboard
+    of the first and outboard of the last web end no element longer than ``OPEN_ELEMENT`` of
+    ``chord(z)`` at its inboard end. A blade with no web keeps the equal elements."""
+    z = np.linspace(z0, z1, elements + 1)
+    step = (z1 - z0) / elements
+    inside = [float(w) for w in webs if z0 + NEAR_NODE * step < w < z1 - NEAR_NODE * step]
+    for w in inside:
+        i = int(np.argmin(np.abs(z - w)))
+        if 0 < i < z.size - 1 and abs(z[i] - w) <= NEAR_NODE * step:
+            z[i] = w
+        else:
+            z = np.sort(np.append(z, w))
+    if not inside:
+        return z
+    out = [float(z[0])]
+    for a, b in pairwise(z):
+        parts = 1
+        if b <= inside[0] or a >= inside[-1]:
+            parts = max(1, int(np.ceil((b - a) / (OPEN_ELEMENT * float(chord(a))) - 1e-9)))
+        out += list(np.linspace(a, b, parts + 1)[1:])
+    return np.array(out)
+
+
+def mean_turn(moments: np.ndarray, warping: int, modes: int) -> np.ndarray:
+    """What one unit of ``[v, w, theta_x, a_1 .. a_modes]`` turns a section by about ``x`` on
+    average over its walls' length: ``0, 0, 1`` and each mode's own mean turn.
+
+    ``moments`` are the section model's ``SectionAnalysis.gbt_moments`` (the moments of each
+    field's three displacements over the walls, against 1, y, z, y y, y z, z z and higher
+    monomials of the scaled section coordinates), ``warping`` its ``gbt_sv_modes``; the fit is
+    the least-squares rigid motion of the section, as the shell's stations are read.
+    """
+    w = np.asarray(moments, dtype=float)
+    v = w.shape[1] // 3  # the columns of the second displacement; the third follows
+    z = 2 * v
+    length = w[1, v]
+    sy, sz, syy, _, szz = w[1, v + np.arange(1, 6)]
+    # y = cy + hy y', z = cz + hz z'; the row of theta_x holds (v, w) = (-z, y)
+    hy, cy = np.linalg.solve([[sy, length], [syy, sy]], [w[3, z], w[3, z + 1]])
+    hz, cz = np.linalg.solve([[sz, length], [szz, sz]], [-w[3, v], -w[3, v + 2]])
+    rows = np.r_[1, 2, 3, 6 + warping:6 + warping + modes]
+    d = w[rows]
+    a = np.array([d[:, v], d[:, z],
+                  cy * d[:, z] + hy * d[:, z + 1] - cz * d[:, v] - hz * d[:, v + 2]])
+    turn = np.asarray(np.linalg.solve(a[:, :3], a)[2], dtype=float)
+    if not np.allclose(turn[:3], (0.0, 0.0, 1.0), atol=1e-6):
+        raise ValueError(f"a rigid section does not turn as itself: {turn[:3]}")
+    return turn
 
 
 def write_job(blade: Blade, options: BeamOptions, folder: Path) -> Any:
@@ -70,7 +143,11 @@ def write_job(blade: Blade, options: BeamOptions, folder: Path) -> Any:
                     walls_around=options.walls_around)
     if options.junctions:
         kind["junctions"] = "faces"
-    return blade_beam_job(str(folder), blade.geometry, {}, options.elements,
+    stations = blade.geometry.stations
+    at, chords = [s.z for s in stations], [s.chord for s in stations]
+    nodes = span_nodes(float(at[0]), float(at[-1]), options.elements, web_ends(blade),
+                       lambda z: np.interp(z, at, chords))
+    return blade_beam_job(str(folder), blade.geometry, {}, z_nodes=nodes.tolist(),
                           laminate_for=blade.book.laminate, layers_for=blade.layers_for(),
                           thickness_tol=THICKNESS_TOL, **kind)
 
@@ -171,11 +248,29 @@ def _solve_job(job: Any, length: float, modes: int, work: Path) -> dict[str, np.
     shapes = np.asarray(free.mode_shapes, dtype=float)
     unknowns = {name: static(name) for name in CASES}
     unknowns |= {f"mode_{k + 1:02d}": shapes[:, k] for k in range(shapes.shape[1])}
+    turns = _mode_turns(sections, model.elements, z.size)
     for name, values in unknowns.items():
         nodal = values.reshape(out["z"].size, -1)
         out[f"u_{name}"] = nodal
         out[f"motion_{name}"] = np.array([b_to_job(row[:6]) for row in nodal])  # its own inverse
+        extra = 0.0 if turns is None else np.sum(turns * nodal[:, -turns.shape[1]:], axis=1)
+        out[f"turn_{name}"] = out[f"motion_{name}"][:, 5] - extra  # B's Z is the job's -x
     return out
+
+
+def _mode_turns(sections: Any, elements: dict[str, Any], nodes: int) -> np.ndarray | None:
+    """``(nodes, 2 modes)`` the mean turn about the job's ``x`` of each node's last unknowns
+    ``[a_1, a_1', ..]``, the mean of the elements at the node; ``None`` without section modes."""
+    counts = elements.get("gbt_modes")
+    modes = 0 if counts is None else int(np.max(counts))
+    if modes == 0:
+        return None
+    out, share = np.zeros((nodes, 2 * modes)), np.zeros(nodes)
+    for e, section in enumerate(sections):
+        turn = mean_turn(section.gbt_moments, section.gbt_sv_modes, modes)[3:]
+        out[e:e + 2, 0::2] += turn
+        share[e:e + 2] += 1.0
+    return out / share[:, None]
 
 
 def _read_job(folder: Path, work: Path) -> SimpleNamespace:
