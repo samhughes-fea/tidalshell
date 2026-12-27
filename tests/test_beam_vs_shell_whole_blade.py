@@ -118,7 +118,7 @@ def test_every_combination_is_run_and_a_refused_beam_is_named(
 
     monkeypatch.setattr(run, "revisions", lambda packages: dict.fromkeys(packages, "abc"))
     monkeypatch.setattr(run.shell, "build", lambda blade, size: None)
-    monkeypatch.setattr(run.shell, "solve", lambda model, modes: results)
+    monkeypatch.setattr(run.shell, "solve", lambda model, modes, order: results)
     monkeypatch.setattr(run.shell, "write_vtu", lambda model, results, path: None)
     monkeypatch.setattr(run.beam, "solve", beam_solve)
     out = tmp_path / "out"
@@ -131,6 +131,11 @@ def test_every_combination_is_run_and_a_refused_beam_is_named(
     assert "shell 2, plain 4, junctions 4, distortion 4" in text
     assert len(list((out / "any").glob("beam_*.npz"))) == 3
     assert len(list((out / "any").glob("shell_*.npz"))) == 1
+    assert run.main([str(path), "--out", str(out), "--shell-order", "both"]) == 0
+    assert "against the shell with quadratic elements" in capsys.readouterr().out
+    orders = sorted(compare.load(p)["settings"]["element_order"]
+                    for p in (out / "any").glob("shell_*.npz"))
+    assert orders == [1, 2]
 
 
 def test_a_change_to_tidalshells_own_code_makes_a_new_result(monkeypatch):
@@ -185,6 +190,22 @@ def test_the_shell_carries_the_line_loads_about_the_reference_axis(model):
         expected = {0: (0.0, total, 0.0), 1: (total, 0.0, 0.0), 5: (0.0, 0.0, -total)}[component]
         np.testing.assert_allclose((*load, moment), expected, atol=1e-8 * total)
     assert model.rings[-1].z == pytest.approx(nodes[:, 2].max())
+
+
+def test_quadratic_elements_keep_the_mesh_and_soften_it_a_little(model, shell_results):
+    """The same corner nodes, mass and loads; linear elements are the stiffer in bending."""
+    got = shell.solve(model, 4, order=2)
+    np.testing.assert_array_equal(got["nodes"], shell_results["nodes"])
+    for name in ("mass", "mass_centre_z"):
+        assert got[name] == pytest.approx(shell_results[name], rel=1e-12)
+    assert np.isfinite(got["u_qX"]).all()
+    ratio = got["frequencies_hz"][:2] / shell_results["frequencies_hz"][:2]
+    assert np.all((ratio > 0.97) & (ratio < 1.0)), ratio
+    for case in CASES:
+        tip = compare.deflection_ratios(shell_results, got, case, (0.95,))[0]
+        assert (0.97 if case == "mZ" else 1.0) < tip < 1.06, (case, tip)
+    with pytest.raises(ValueError, match="order"):
+        shell.solve(model, 4, order=3)
 
 
 def test_the_shell_is_stored_as_arrays_and_as_a_mesh_file(model, shell_results, tmp_path):

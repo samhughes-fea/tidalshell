@@ -111,6 +111,10 @@ Twist needs care. Thin noses and tails turn against the box under a torque, so s
 has no one twist: on the synthetic blade of the tests, going from 2.8 mm to 8 mm skins takes the
 beam's tip twist from 15 % above the shell's to within 1 % of it.
 
+`--shell-order 2` solves the shell mesh with quadratic elements on the same corner nodes, and
+`both` stores the two side by side (`element_order` in a file's settings). Linear elements are too
+stiff where a panel bends within a few elements, which shows in local movement and higher modes.
+
 `DIR/<blade>/` gets one file per model with the raw results: displacements at every node, each
 station's motion, frequencies, mass and its centre along the span, and the beams' 6 x 6 matrices,
 as `.npz`, and the shell also as `.vtu` for ParaView. The settings, the commit of every package and

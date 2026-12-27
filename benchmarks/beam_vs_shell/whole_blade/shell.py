@@ -1,9 +1,13 @@
 """The shell model: shell-fem on the kernel's partition mesh, one laminate per element.
 
 First-order shear elements, clamped at the root, the tip open (the beam has no tip closure
-either). Line loads act on each mesh station: a force is spread over the section's walls by
-their length, and a shear flow round the outer loop (Bredt) brings its line of action to the
-reference axis; a torque is that shear flow alone.
+either). The mesh is solved with linear elements (order 1) or, on the same corner nodes with a
+node at the middle of each edge, with quadratic ones (order 2): linear elements are too stiff
+where a panel bends within a few elements.
+
+Line loads act on each mesh station: a force is spread over the section's walls by their length,
+and a shear flow round the outer loop (Bredt) brings its line of action to the reference axis; a
+torque is that shear flow alone.
 """
 
 from __future__ import annotations
@@ -17,6 +21,8 @@ import numpy as np
 
 from .blade import CASES, GRAVITY, GRAVITY_CASES, Blade, line_load
 
+#: element orders of :func:`solve`: linear, quadratic
+ORDERS = (1, 2)
 #: tolerance in ``z`` for a node to lie on a mesh station, m
 ON_STATION = 1e-9
 
@@ -177,16 +183,48 @@ def build(blade: Blade, element_size: float) -> ShellModel:
     return ShellModel(shell, model, held, tuple(cases), tuple(at))
 
 
-def solve(model: ShellModel, modes: int) -> dict[str, np.ndarray]:
+def quadratic(model: ShellModel) -> tuple[Any, Any]:
+    """shell-fem's mesh and supports of ``model`` with quadratic elements: the same corner nodes
+    and laminates, and a node at the middle of each edge (the edges stay straight). The loads of
+    ``model.cases`` act on corner nodes and hold for it as they are."""
+    from laminate_constitutive_model import FSDTModel
+    from shell_fem import BoundaryConditions, FEAMesh
+
+    linear = model.mesh
+    mesh, middle, new = FEAMesh(), {}, max(linear.node_ids) + 1
+    for i in linear.node_ids:
+        mesh.add_node(i, linear.node_coordinates(i))
+    for e in linear.elements:
+        corners, extra = list(e.node_ids), []
+        for a, b in zip(corners, (*corners[1:], corners[0]), strict=True):
+            edge = (min(a, b), max(a, b))
+            if edge not in middle:
+                mesh.add_node(new, (linear.node_coordinates(a) + linear.node_coordinates(b)) / 2)
+                middle[edge] = new
+                new += 1
+            extra.append(middle[edge])
+        mesh.add_element(e.element_id, corners + extra, e.laminate, FSDTModel(),
+                         element_type="quad8_curved" if len(corners) == 4 else "tri6",
+                         material_axis=e.frame[0])
+    root = {i for i, _ in model.held.numeric_prescribed()}
+    between = {n for (a, b), n in middle.items() if a in root and b in root}
+    return mesh, BoundaryConditions().clamp(sorted(root | between))
+
+
+def solve(model: ShellModel, modes: int, order: int = 1) -> dict[str, np.ndarray]:
     """The raw results: nodal displacements and mode shapes (kernel order), frequencies, mass and
-    its centre along the span, and each station's motion in B."""
+    its centre along the span, and each station's motion in B. ``order`` 2 solves the mesh with
+    quadratic elements (:func:`quadratic`); the results stay on the kernel mesh's nodes."""
     from shell_fem import StructuralGlobalSolver, vibration_modes
 
+    if order not in ORDERS:
+        raise ValueError(f"order must be one of {ORDERS}, not {order!r}")
     shell, at = model.shell, model.rings
-    solved = StructuralGlobalSolver().solve_many(model.mesh, model.held, list(model.cases))
-    free = vibration_modes(model.mesh, model.held, modes)
+    mesh, held = (model.mesh, model.held) if order == 1 else quadratic(model)
+    solved = StructuralGlobalSolver().solve_many(mesh, held, list(model.cases))
+    free = vibration_modes(mesh, held, modes)
 
-    ids = np.array(model.mesh.node_ids)
+    ids = np.array(mesh.node_ids)
     n = len(shell.nodes)
 
     def nodal(values: np.ndarray) -> np.ndarray:
@@ -207,7 +245,7 @@ def solve(model: ShellModel, modes: int) -> dict[str, np.ndarray]:
     shapes = np.asarray(free.modes, dtype=float)
     fields = {name: nodal(np.array([s.node_displacement(int(i))[:3] for i in ids]))
               for name, s in zip(CASES, solved, strict=True)}
-    fields |= {f"mode_{k + 1:02d}": nodal(_mode_translations(model.mesh, shapes, k))
+    fields |= {f"mode_{k + 1:02d}": nodal(_mode_translations(mesh, shapes, k))
                for k in range(shapes.shape[1])}
     for name, u in fields.items():
         out[f"u_{name}"] = u

@@ -83,8 +83,10 @@ def report(shell_path: str | Path, beam_paths: Sequence[str | Path]) -> str:
     for b, path in zip(beams, beam_paths, strict=True):
         if b["settings"]["windio_sha256"] != shell["settings"]["windio_sha256"]:
             raise ValueError(f"{path} is a beam of another blade file than {shell_path}")
-    lines = [f"  mass, kg: shell {float(shell['mass']):.0f}" + "".join(
-        f", {label(b)} {float(b['mass']):.0f}" for b in beams)]
+    order = shell["settings"].get("element_order", 1)  # not in results before 2026-12-27
+    lines = [f"  against the shell with {'quadratic' if order == 2 else 'linear'} elements",
+             f"  mass, kg: shell {float(shell['mass']):.0f}" + "".join(
+                 f", {label(b)} {float(b['mass']):.0f}" for b in beams)]
     if all("mass_centre_z" in r for r in (shell, *beams)):  # not in results before 2026-12-27
         lines.append(
             f"  centre of mass from the root, m: shell {_mass_centre(shell):.3f}"
