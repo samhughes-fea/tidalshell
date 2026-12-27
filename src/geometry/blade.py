@@ -2,9 +2,10 @@
 (``kernel_blade_from_params``) or a windIO file (``kernel_blade_from_windio``).
 
 A windIO file is read by the kernel (``blade_from_windio``): spar caps are the
-one-sided bands between the outer web feet (``cap_id="between_webs"``) and the skin
-gauge is every layer that covers the whole loop. tidalshell adds the file's layers as
-the kernel's layer extents (``blade.blade_layers``), which give each element its plies.
+layers named so, or else the one-sided unidirectional layers of the web box
+(``cap_id="between_webs"``), and the skin gauge is every layer that covers the whole
+loop. tidalshell adds the file's layers as the kernel's layer extents
+(``blade.blade_layers``), which give each element its plies.
 A blade another format's adapter built has no windIO file, and is refused: convert the
 format to windIO in the blade database.
 
@@ -44,14 +45,17 @@ from .stacks import ParametricStacks, install_stacks
 
 #: spanwise knots handed to the kernel loft (law knots and topology events are added)
 N_STATIONS = 81
-#: points per surface of each station airfoil
-N_AIRFOIL_POINTS = 161
-#: the same for a windIO blade, matching tidalshell's own windIO sections
+#: points per surface of each station airfoil. The kernel keeps the corners of a blunt
+#: trailing edge (its BG-160); on the round-to-aerofoil transition the points beside that
+#: corner set the distance to the section asked for. On the default blade it is 0.100 mm
+#: with 161 points and 0.072 mm with 201, against ``OML_TOLERANCE``
+N_AIRFOIL_POINTS = 201
+#: the same for a windIO blade
 N_WINDIO_AIRFOIL_POINTS = 241
 #: largest departure [m] of the kernel's linear loft from the section asked for
 OML_TOLERANCE = 1e-4
-#: how the kernel's windIO reader picks a file's spar caps: the one-sided bands between
-#: the outer web feet, whatever their names
+#: how the kernel's windIO reader picks a file's spar caps: the layers named as caps or, in a
+#: file that names none, the one-sided unidirectional layers of the web box
 CAP_ID = "between_webs"
 
 
@@ -362,8 +366,9 @@ def kernel_blade_from_windio(w: Any, *,
     file) as a kernel ``BladeGeometry``.
 
     The kernel's own reader builds it from the file (``blade_from_windio``): caps
-    are the one-sided bands between the outer web feet (``cap_id="between_webs"``)
-    and the skin gauge is every layer that covers the whole loop
+    are the layers named so or, in a file that names none, the one-sided unidirectional
+    layers of the web box (``cap_id="between_webs"``; a file whose web box has no
+    unidirectional layer has no caps), and the skin gauge is every layer that covers the whole loop
     (``skin_id="whole_loop"``). tidalshell adds the file's layers as the kernel's layer
     extents (``blade.blade_layers``, :class:`~tidalshell.geometry.layers.BladeLayers`),
     which give each element of its shell mesh its plies.
