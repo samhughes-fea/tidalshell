@@ -95,9 +95,11 @@ def test_thin_walled_and_2d_sections_of_a_synthetic_station():
     tw = res["thin_walled"]
     assert tw["EA"] > 0 and tw["EI_flap"] > 0 and tw["GJ"] > 0
     assert "shell" not in res  # no shell directory given
-    if "solid_2d" in res:  # the 2D sections hold a little more cap: within a few per cent
-        for q in run.QUANTITIES:
-            assert abs(res["ratios"]["solid_2d"][q]) < 0.1, q
+    # the 2D section's caps end at the webs' inner faces, so they hold a little less than the
+    # thin-walled ones: within a few per cent
+    assert "solid_2d" in res, res.get("solid_2d_error")
+    for q in run.QUANTITIES:
+        assert abs(res["ratios"]["solid_2d"][q]) < 0.1, q
 
 
 @pytest.mark.slow

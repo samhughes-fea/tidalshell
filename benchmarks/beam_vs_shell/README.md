@@ -40,7 +40,7 @@ comparison tests the mechanics, not the idealisation.
 with the kernel's curved shell mesh (`quadratic_shell_mesh`, caps stacked on the skin) and
 measures shell-fem's section properties over the middle fifth (`beam_section_properties`).
 `sections/run.py` computes 1d-fem's thin-walled (`thin_walled_from_cut`) and 2D
-(`section_mesh_from_cut`) sections of the same cut and writes `report.md` and
+(`section_mesh`, meshed by the kernel's `section_solid_mesh`) sections of the same cut and writes `report.md` and
 `summary.json`: each model's difference from the thin-walled section in EA, flap and edge
 bending, GJ and the tension and shear centres. The targets are 1 % in EA and bending, 3 % in
 GJ and 1 % of the chord for the centres.
