@@ -19,9 +19,9 @@ permissions:
 
 jobs:
   sync:
-    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-label-sync.yml@b51de1884cb0a4e38f76bd9fa25de92a8ac3ad2a # pinned by the sync
+    uses: samhughes-fea/repository-guidelines/.github/workflows/reusable-label-sync.yml@b823667b778d742f70b7d4df4bf680e1006a6ffb # pinned by the sync
     with:
-      guidelines-ref: "b51de1884cb0a4e38f76bd9fa25de92a8ac3ad2a"
+      guidelines-ref: "b823667b778d742f70b7d4df4bf680e1006a6ffb"
       areas: |
         {
           "cli": "Command line, composition root, parameters and factories (cli.py, app.py, params.py)",
