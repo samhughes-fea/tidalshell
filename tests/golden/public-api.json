@@ -677,7 +677,7 @@
   },
   "tidalshell.geometry.KERNEL_SERIES": {
    "kind": "constant",
-   "value": "((0, 9, 17), (0, 9, 18))"
+   "value": "((0, 9, 18), (0, 9, 19))"
   },
   "tidalshell.geometry.KernelShellGeometry": {
    "kind": "class",
@@ -698,7 +698,7 @@
   },
   "tidalshell.geometry.kernel_blade_from_params": {
    "kind": "function",
-   "signature": "(p: 'ModelParams', library: 'LayupLibrary | None' = None, *, n_stations: 'int' = 81, n_airfoil_points: 'int' = 161, oml_tolerance: 'float' = 0.0001) -> 'Any'"
+   "signature": "(p: 'ModelParams', library: 'LayupLibrary | None' = None, *, n_stations: 'int' = 81, n_airfoil_points: 'int' = 201, oml_tolerance: 'float' = 0.0001) -> 'Any'"
   },
   "tidalshell.geometry.kernel_blade_from_windio": {
    "kind": "function",
