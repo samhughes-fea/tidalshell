@@ -24,8 +24,8 @@ from benchmarks.beam_vs_shell.whole_blade.blade import (
 from tests.test_windio_kernel_reader import _doc
 
 LENGTH = 10.0
-PLAIN, JUNCTIONS, DISTORTION = (beam.BeamOptions(elements=10), beam.BeamOptions(True, elements=10),
-                                beam.BeamOptions(distortion=True, elements=10, walls_around=40))
+OPTIONS = [beam.BeamOptions(junctions, distortion, elements=10, walls_around=40)
+           for junctions in (False, True) for distortion in (False, True)]
 
 
 @pytest.fixture(scope="module")
@@ -99,23 +99,26 @@ def test_a_stored_result_is_reused_until_a_setting_changes(tmp_path):
     assert sorted(tmp_path.glob("*.partial.npz")) == []
 
 
-def test_every_combination_is_run_and_a_refused_beam_is_named(tmp_path, monkeypatch, capsys):
-    """A beam that a package refuses does not lose the others."""
+@pytest.mark.parametrize("refusal", [NotImplementedError, ValueError, RuntimeError])
+def test_every_combination_is_run_and_a_refused_beam_is_named(
+        tmp_path, monkeypatch, capsys, refusal):
+    """A beam that a package refuses, or whose solve fails, does not lose the others."""
     path = tmp_path / "any.yaml"
     path.write_text("{}", encoding="utf-8")
     z = np.linspace(0.0, 1.0, 5)
     motion = np.outer(z, np.ones(6))
-    results = {"z": z, "mass": np.array(2.0), "frequencies_hz": np.array([1.0]),
+    results = {"z": z, "mass": np.array(2.0), "mass_centre_z": np.array(0.25),
+               "frequencies_hz": np.array([1.0]),
                **{f"motion_{c}": motion for c in (*CASES, "mode_01")}}
 
     def beam_solve(blade: Blade, options: beam.BeamOptions, modes: int) -> dict[str, np.ndarray]:
         if options.junctions and options.distortion:
-            raise NotImplementedError("no such section")
+            raise refusal("no such section")
         return {**results, "mass": np.array(4.0)}
 
     monkeypatch.setattr(run, "revisions", lambda packages: dict.fromkeys(packages, "abc"))
     monkeypatch.setattr(run.shell, "build", lambda blade, size: None)
-    monkeypatch.setattr(run.shell, "solve", lambda model, modes: results)
+    monkeypatch.setattr(run.shell, "solve", lambda model, modes, order: results)
     monkeypatch.setattr(run.shell, "write_vtu", lambda model, results, path: None)
     monkeypatch.setattr(run.beam, "solve", beam_solve)
     out = tmp_path / "out"
@@ -124,9 +127,25 @@ def test_every_combination_is_run_and_a_refused_beam_is_named(tmp_path, monkeypa
     assert run.main([*command, "--junctions", "both"]) == 1
     text = capsys.readouterr().out
     assert "beam junctions+distortion: not solved, no such section" in text
+    assert "centre of mass from the root, m: shell 0.250, plain 0.250" in text
     assert "shell 2, plain 4, junctions 4, distortion 4" in text
     assert len(list((out / "any").glob("beam_*.npz"))) == 3
     assert len(list((out / "any").glob("shell_*.npz"))) == 1
+    assert run.main([str(path), "--out", str(out), "--shell-order", "both"]) == 0
+    assert "against the shell with quadratic elements" in capsys.readouterr().out
+    orders = sorted(compare.load(p)["settings"]["element_order"]
+                    for p in (out / "any").glob("shell_*.npz"))
+    assert orders == [1, 2]
+
+
+def test_a_change_to_tidalshells_own_code_makes_a_new_result(monkeypatch):
+    """The blade reader is not one of the packages whose commits are recorded."""
+    before = run.source_digest()
+    assert run.source_digest() == before
+    read, layers = Path.read_bytes, "layers.py"
+    monkeypatch.setattr(Path, "read_bytes",
+                        lambda p: read(p) + (b"# changed" if p.name == layers else b""))
+    assert run.source_digest() != before
 
 
 def test_modes_are_paired_by_shape_and_other_blades_are_refused(tmp_path):
@@ -144,7 +163,10 @@ def test_modes_are_paired_by_shape_and_other_blades_are_refused(tmp_path):
     assert [m for *_, m in pairs] == pytest.approx([1.0, 1.0])
     a = _stored(tmp_path / "a.npz", modes(0, 1))
     b = _stored(tmp_path / "b.npz", modes(1, 0), junctions=True, distortion=False)
-    assert "junctions" in compare.report(a, [b])
+    alone = "modes with no shell mode of the same shape, Hz"
+    assert f"junctions: {alone}: none" in compare.report(a, [b])
+    extra = _stored(tmp_path / "extra.npz", modes(1, 0, 2), junctions=False, distortion=True)
+    assert f"distortion: {alone}: 3.0000" in compare.report(a, [extra])
     c = _stored(tmp_path / "c.npz", modes(1, 0), windio_sha256="other")
     with pytest.raises(ValueError, match="another blade file"):
         compare.report(a, [c])
@@ -173,6 +195,22 @@ def test_the_shell_carries_the_line_loads_about_the_reference_axis(model):
     assert model.rings[-1].z == pytest.approx(nodes[:, 2].max())
 
 
+def test_quadratic_elements_keep_the_mesh_and_soften_it_a_little(model, shell_results):
+    """The same corner nodes, mass and loads; linear elements are the stiffer in bending."""
+    got = shell.solve(model, 4, order=2)
+    np.testing.assert_array_equal(got["nodes"], shell_results["nodes"])
+    for name in ("mass", "mass_centre_z"):
+        assert got[name] == pytest.approx(shell_results[name], rel=1e-12)
+    assert np.isfinite(got["u_qX"]).all()
+    ratio = got["frequencies_hz"][:2] / shell_results["frequencies_hz"][:2]
+    assert np.all((ratio > 0.97) & (ratio < 1.0)), ratio
+    for case in CASES:
+        tip = compare.deflection_ratios(shell_results, got, case, (0.95,))[0]
+        assert (0.97 if case == "mZ" else 1.0) < tip < 1.06, (case, tip)
+    with pytest.raises(ValueError, match="order"):
+        shell.solve(model, 4, order=3)
+
+
 def test_the_shell_is_stored_as_arrays_and_as_a_mesh_file(model, shell_results, tmp_path):
     from implicit_geometry_kernel.mesh import read_vtu_arrays
 
@@ -184,12 +222,14 @@ def test_the_shell_is_stored_as_arrays_and_as_a_mesh_file(model, shell_results, 
         np.testing.assert_allclose(got, np.nan_to_num(shell_results[f"u_{name}"]))
 
 
-@pytest.mark.parametrize("options", [PLAIN, JUNCTIONS, DISTORTION], ids=lambda o: o.label)
+@pytest.mark.parametrize("options", OPTIONS, ids=lambda o: o.label)
 def test_beams_follow_the_shell(blade, shell_results, options):
-    """Mass, deflection and the first modes of each beam: one geometry, layup and loading."""
+    """Mass and its centre, deflection and the first modes of each beam: one geometry, layup and
+    loading."""
     pytest.importorskip("onedfem")
     got = beam.solve(blade, options, 4)
-    ratio = {"mass": float(got["mass"] / shell_results["mass"])}
+    ratio = {"mass": float(got["mass"] / shell_results["mass"]),
+             "mass centre": float(got["mass_centre_z"] / shell_results["mass_centre_z"])}
     for case in CASES:
         ratio[case] = float(compare.deflection_ratios(shell_results, got, case, (0.95,))[0])
     for i, j, _ in compare.mode_pairs(shell_results, got)[:2]:

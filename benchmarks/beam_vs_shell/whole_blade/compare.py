@@ -67,6 +67,11 @@ def mode_pairs(shell: Mapping[str, Any], beam: Mapping[str, Any]) -> list[tuple[
     return sorted(pairs)
 
 
+def _mass_centre(result: Mapping[str, Any]) -> float:
+    """Distance of the centre of mass from the root along the span."""
+    return float(result["mass_centre_z"] - result["z"][0])
+
+
 def label(beam: Mapping[str, Any]) -> str:
     on = [name for name in ("junctions", "distortion") if beam["settings"][name]]
     return "+".join(on) or "plain"
@@ -78,8 +83,14 @@ def report(shell_path: str | Path, beam_paths: Sequence[str | Path]) -> str:
     for b, path in zip(beams, beam_paths, strict=True):
         if b["settings"]["windio_sha256"] != shell["settings"]["windio_sha256"]:
             raise ValueError(f"{path} is a beam of another blade file than {shell_path}")
-    lines = [f"  mass, kg: shell {float(shell['mass']):.0f}" + "".join(
-        f", {label(b)} {float(b['mass']):.0f}" for b in beams)]
+    order = shell["settings"].get("element_order", 1)  # not in results before 2026-12-27
+    lines = [f"  against the shell with {'quadratic' if order == 2 else 'linear'} elements",
+             f"  mass, kg: shell {float(shell['mass']):.0f}" + "".join(
+                 f", {label(b)} {float(b['mass']):.0f}" for b in beams)]
+    if all("mass_centre_z" in r for r in (shell, *beams)):  # not in results before 2026-12-27
+        lines.append(
+            f"  centre of mass from the root, m: shell {_mass_centre(shell):.3f}"
+            + "".join(f", {label(b)} {_mass_centre(b):.3f}" for b in beams))
     lines.append("  deflection (mZ: twist), beam over shell, at "
                  + ", ".join(f"{100 * s:g} %" for s in SPANS) + " of the span")
     for b in beams:
@@ -96,6 +107,12 @@ def report(shell_path: str | Path, beam_paths: Sequence[str | Path]) -> str:
             g = None if j is None else float(b["frequencies_hz"][j])
             cells += "  " + ("-" if g is None else f"{g:.4f} ({g / f:.3f})").rjust(22)
         lines.append(f"    {i + 1:3d}  {f:10.4f}{cells}")
+    # a beam mode with no shell mode of its shape is a finding, not a row to leave out
+    for b, same in zip(beams, pairs, strict=True):
+        alone = [f"{float(g):.4f}" for j, g in enumerate(b["frequencies_hz"])
+                 if j not in same.values()]
+        lines.append(f"  {label(b)}: modes with no shell mode of the same shape, Hz: "
+                     + (", ".join(alone) or "none"))
     return "\n".join(lines)
 
 
