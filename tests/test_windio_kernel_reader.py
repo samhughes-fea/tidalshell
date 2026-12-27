@@ -1,6 +1,6 @@
 """A windIO file's blade is built by the kernel's own reader (``blade_from_windio``).
 
-Caps are the one-sided bands between the outer web feet, whatever their names, and
+In a file that names no caps they are the one-sided unidirectional layers of the web box, and
 the skin gauge is every layer that covers the whole loop. tidalshell's own reader takes
 the materials, polars and layer names, and leaves the geometry to the kernel.
 """
@@ -25,9 +25,9 @@ def _curve(value: float) -> dict[str, list[float]]:
 
 
 def _layer(name: str, thickness: float, start: float, end: float,
-           web: str | None = None) -> dict[str, object]:
+           web: str | None = None, material: str = "glass") -> dict[str, object]:
     layer: dict[str, object] = {
-        "name": name, "material": "glass", "thickness": _curve(thickness),
+        "name": name, "material": material, "thickness": _curve(thickness),
         "fiber_orientation": _curve(0.0),
         "start_nd_arc": _curve(start), "end_nd_arc": _curve(end),
     }
@@ -59,8 +59,8 @@ def _doc() -> dict[str, object]:
                     "layers": [
                         _layer("gelcoat", GELCOAT, 0.0, 1.0),
                         _layer("skin", SKIN, 0.0, 1.0),
-                        _layer("box_ud_suction", CAP, 0.17, 0.33),
-                        _layer("box_ud_pressure", CAP, 0.67, 0.83),
+                        _layer("box_ud_suction", CAP, 0.17, 0.33, material="ud"),
+                        _layer("box_ud_pressure", CAP, 0.67, 0.83, material="ud"),
                         _layer("lining", LINING, 0.0, 1.0),
                         _layer("fore_skin", 0.004, 0.0, 1.0, "fore"),
                         _layer("aft_skin", 0.004, 0.0, 1.0, "aft")]}}},
@@ -68,7 +68,9 @@ def _doc() -> dict[str, object]:
             "name": "ell", "rthick": 0.2,
             "coordinates": {"x": (0.5 + 0.5 * np.cos(phi)).tolist(),
                             "y": (0.1 * np.sin(phi)).tolist()}}],
-        "materials": [{"name": "glass", "orth": 0, "E": 20.0e9, "nu": 0.3, "rho": 1900.0}],
+        "materials": [{"name": "glass", "orth": 0, "E": 20.0e9, "nu": 0.3, "rho": 1900.0},
+                      {"name": "ud", "orth": 1, "E": [40.0e9, 10.0e9, 10.0e9],
+                       "G": [4.0e9, 4.0e9, 4.0e9], "nu": [0.3, 0.3, 0.3], "rho": 1900.0}],
     }
 
 
@@ -85,7 +87,7 @@ def test_the_file_is_read_by_the_kernel_with_place_named_caps(blade_file) -> Non
     blade = kernel_blade_from_windio(w)
     windows = blade._cap_windows_fn(5.0)
     assert set(windows) == {"suction", "pressure"}
-    assert blade._inputs["spar_cap_thickness"](5.0) == pytest.approx(CAP)
+    assert blade._inputs["spar_cap_thickness"](5.0) == pytest.approx((CAP, CAP))
     # every whole-loop layer places the skin's mid-surface, not only the one named "skin"
     assert blade._inputs["skin_thickness"](5.0) == pytest.approx(GELCOAT + SKIN + LINING)
     assert {e.layer for e in blade.blade_layers.extents}
@@ -128,15 +130,15 @@ def test_a_version_1_file_is_refused(tmp_path) -> None:  # type: ignore[no-untyp
 
 def test_a_layer_with_a_ply_thickness_is_in_whole_plies_on_mesh_and_walls(tmp_path: Path) -> None:
     """The ply book sets the thickness (plybook decision 0005): a cap that tapers from 20 to 10 mm
-    in plies of 4 mm has 5, 4 and then 3."""
+    in plies of 4 mm has 5, 4 and then 3. An element the cap covers in part carries that share of
+    the plies, so each bay holds the cap's own width of them."""
     from tidalshell.geometry.layers import element_centroids
 
     ply = 0.004
     doc = _doc()
-    doc["materials"].append({**doc["materials"][0], "name": "ud", "ply_t": ply})  # type: ignore[index,attr-defined]
+    doc["materials"][1]["ply_t"] = ply  # type: ignore[index]
     for layer in doc["components"]["blade"]["structure"]["layers"]:  # type: ignore[index]
         if layer["name"].startswith("box_ud"):
-            layer["material"] = "ud"
             layer["thickness"] = {"grid": [0.0, 1.0], "values": [0.020, 0.010]}
     path = tmp_path / "plies.yaml"
     path.write_text(yaml.safe_dump(doc), encoding="utf-8")
@@ -152,15 +154,28 @@ def test_a_layer_with_a_ply_thickness_is_in_whole_plies_on_mesh_and_walls(tmp_pa
 
     mesh = layers.shell_mesh(blade, 1.0, edges="lines")
     z = element_centroids(mesh)[:, 2]
+    nodes = np.asarray(mesh.nodes)
     counts = set()
-    for keys, thicknesses, at in zip(mesh.layers, mesh.layer_thicknesses, z, strict=True):
+    widths: dict[float, float] = {}
+    for conn, keys, thicknesses, at in zip(mesh.elements, mesh.layers, mesh.layer_thicknesses, z,
+                                          strict=True):
         for key, t in zip(keys, thicknesses, strict=True):
             if key == "box_ud_suction":
-                counts.add(round(t / ply, 9))
-                assert t == pytest.approx(ply * np.floor((0.020 - 0.001 * at) / ply + 0.5))
+                plies = np.floor((0.020 - 0.001 * at) / ply + 0.5)
+                share = t / (plies * ply)
+                assert 0.0 < share <= 1.0 + 1e-9
+                if share > 1.0 - 1e-9:
+                    counts.add(round(t / ply, 9))
+                corners = nodes[list(conn)]
+                area = 0.5 * np.linalg.norm(np.cross(corners[2] - corners[0],
+                                                     corners[3] - corners[1]))
+                bay = round(float(at), 6)
+                widths[bay] = widths.get(bay, 0.0) + share * area / np.ptp(corners[:, 2])
             elif key == "gelcoat":
                 assert t == pytest.approx(GELCOAT)
     assert counts == {5.0, 4.0, 3.0}
+    lo, hi = blade._cap_windows_fn(5.0)["suction"]
+    assert list(widths.values()) == pytest.approx([1.5 * (hi - lo)] * len(widths), rel=0.01)
 
     wall = layers.segment_layers(blade)(blade.section_at(4.0))
     caps = [t for keys, ts in zip(wall.layers, wall.layer_thicknesses, strict=True)
