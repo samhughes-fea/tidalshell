@@ -89,7 +89,9 @@ from the same geometry and laminates, so their results can be compared one to on
 
 * One command compares beams with a shell of any whole windIO blade (2026-12-26, #74), with the
   junction rule and section distortion each on or off and the raw results kept outside the
-  repository ([benchmark](../benchmarks/beam_vs_shell/README.md#whole-blade)).
+  repository ([benchmark](../benchmarks/beam_vs_shell/README.md#whole-blade)). Both options
+  can be on together, and the shell can be solved with quadratic elements on the same mesh
+  (2026-12-27, #103).
 
 * The coupled 6x6 sections of a windIO blade carry each wall segment's own layers, and its
   materials need to be admissible in plane stress only (2026-12-26, #66, #67).
