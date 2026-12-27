@@ -7,17 +7,17 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from laminate_constitutive_model.laminate_materials import MaterialCard
-from laminate_constitutive_model.laminate_materials_3d import (
+from laminate_constitutive_model import (
+    CLPTModel,
     ElasticProperties3D,
+    Laminate,
+    MaterialCard,
     StrengthProperties3D,
 )
 from shell_fem import (
     DOF,
     BoundaryConditions,
-    CLPTModel,
     FEAMesh,
-    Laminate,
     LoadCase,
     ResultsExtractor,
     StructuralGlobalSolver,

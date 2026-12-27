@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from laminate_constitutive_model.laminate_mechanics import strain_transformation
+from laminate_constitutive_model import strain_transformation
 
 from ..composite.laminates import reduced_stiffness
 from ..composite.materials import IsotropicMaterial, Material, Ply

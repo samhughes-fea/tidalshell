@@ -73,7 +73,7 @@ def kinematics_model(options: ModelOptions | None = None) -> object:
     """
     chosen = options if options is not None else ModelOptions()
     rung = chosen.require_stage("shell_kinematics")
-    from shell_fem import FSDTModel, RefinedZigZagModel
+    from laminate_constitutive_model import FSDTModel, RefinedZigZagModel
 
     if rung == "condensed_refined_zigzag":
         return RefinedZigZagModel(condensed=True)
@@ -92,7 +92,7 @@ class ShellFemRunner:
                 "shell-fem solves the kernel production mesh; the Gmsh comparison remesh "
                 "stays on Nastran, MYSTRAN and CalculiX")
         try:
-            from laminate_constitutive_model.laminate_mechanics import Ply as ShellPly
+            from laminate_constitutive_model import Ply as ShellPly
             from shell_fem import (
                 BladeBuilder,
                 BoundaryConditions,

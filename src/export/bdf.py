@@ -27,10 +27,10 @@ import numpy as np
 from .. import __version__
 from ..composite.materials import IsotropicMaterial, OrthotropicMaterial
 from ..composite.properties import ElementProperties
+from ..core.fields import large_card, small_card, write_lines
 from ..core.interfaces import LoadCaseSource, Subcase
 from ..core.types import AnyArray
 from ..mesh.shell import ShellMesh
-from .fields import large_card, small_card, write_lines
 
 SPC_SET = 1
 BLADE_CID = 1

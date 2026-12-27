@@ -11,18 +11,18 @@ from anisotropic_section_model.thin_walled import (
     MidlineWall,
     WallLaminate,
 )
-from laminate_constitutive_model.laminate_materials import MaterialCard
-from laminate_constitutive_model.laminate_materials_3d import (
+from laminate_constitutive_model import (
+    CLPTModel,
     ElasticProperties3D,
+    Laminate,
+    MaterialCard,
+    Ply,
     StrengthProperties3D,
 )
-from laminate_constitutive_model.laminate_mechanics import Ply
 from shell_fem import (
     DOF,
     BoundaryConditions,
-    CLPTModel,
     FEAMesh,
-    Laminate,
     LoadCase,
     ResultsExtractor,
     StructuralGlobalSolver,

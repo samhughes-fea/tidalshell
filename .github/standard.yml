@@ -9,6 +9,7 @@ owner: samhughes-fea
 private: false # public: codeql.yml and private-words.yml are rendered
 profile: python-package # type: orchestrator (SCOPE.md)
 package: tidalshell
+api: {doors: [tidalshell]} # nothing imports tidalshell; its use is the command line
 version-file: src/__init__.py # the package folder is src/ itself (package-dir)
 python: ["3.11", "3.12"]
 pypi: false

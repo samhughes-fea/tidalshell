@@ -3,20 +3,15 @@
 from __future__ import annotations
 
 import pytest
-from laminate_constitutive_model.laminate_materials import MaterialCard
-from laminate_constitutive_model.laminate_materials_3d import (
+from laminate_constitutive_model import (
     ElasticProperties3D,
-    StrengthProperties3D,
-)
-from shell_fem import (
-    DOF,
-    BoundaryConditions,
-    FEAMesh,
     FSDTModel,
     Laminate,
-    LoadCase,
+    MaterialCard,
     RefinedZigZagModel,
+    StrengthProperties3D,
 )
+from shell_fem import DOF, BoundaryConditions, FEAMesh, LoadCase
 
 from tidalshell.composite.materials import OrthotropicMaterial
 from tidalshell.model_options import ModelOptions

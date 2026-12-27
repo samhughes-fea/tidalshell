@@ -23,8 +23,8 @@ from tidalshell.composite.properties import (
 )
 from tidalshell.core.features import FeatureTable
 from tidalshell.core.interfaces import LoadCaseSource, Subcase
+from tidalshell.export import small_card
 from tidalshell.export.bdf import BdfDeck, ExportModel
-from tidalshell.export.fields import small_card
 from tidalshell.mesh.axes import MaterialAxisCalculator
 from tidalshell.mesh.shell import ShellMesh
 from tidalshell.solvers.runner import MYSTRAN_DIALECT, MystranRunner, SolverDialect
