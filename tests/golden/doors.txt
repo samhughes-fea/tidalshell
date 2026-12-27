@@ -222,7 +222,6 @@ sibling solvers/shell/__init__.py -> shell_fem.simulation_runner.backends
 sibling solvers/shell/base.py -> shell_fem.pre_processing.containers.boundary_conditions
 sibling solvers/shell/base.py -> shell_fem.pre_processing.containers.mesh
 sibling solvers/shell/base.py -> shell_fem.pre_processing.load_library.load_case
-sibling solvers/shell/base.py -> shell_fem.verification.benchmark_stress
 sibling solvers/shell/solvers.py -> shell_fem.simulation_runner.backends
 two-way .: (modules) <-> aero
 two-way .: (modules) <-> blade

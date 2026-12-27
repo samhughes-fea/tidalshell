@@ -84,7 +84,11 @@ def sections(record: SectionRecord, index: int) -> dict:
     from onedfem.interfaces.blade.thin_walled_sections import thin_walled_from_cut
 
     cut = record.geometry(index).section_at(0.5)
-    lams = record.laminates(record.station_model(index))
+    by_kind = record.laminates(record.station_model(index))
+
+    def lams(wall):
+        return by_kind[wall.kind]
+
     t0 = time.time()
     tw = thin_walled_from_cut(cut, lams).analysis()
     _ = tw.stiffness
