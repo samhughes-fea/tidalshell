@@ -140,12 +140,15 @@ def test_every_combination_is_run_and_a_refused_beam_is_named(
 
 def test_a_change_to_tidalshells_own_code_makes_a_new_result(monkeypatch):
     """The blade reader is not one of the packages whose commits are recorded."""
-    before = run.source_digest()
-    assert run.source_digest() == before
-    read, layers = Path.read_bytes, "layers.py"
+    before = {model: run.source_digest(model) for model in ("shell", "beam")}
+    assert run.source_digest("shell") == before["shell"] != before["beam"]
+    read, changed = Path.read_bytes, ["layers.py"]
     monkeypatch.setattr(Path, "read_bytes",
-                        lambda p: read(p) + (b"# changed" if p.name == layers else b""))
-    assert run.source_digest() != before
+                        lambda p: read(p) + (b"# changed" if p.name in changed else b""))
+    assert all(run.source_digest(model) != was for model, was in before.items())
+    changed[0] = "beam.py"  # a change to the beam leaves a stored shell as it is
+    assert run.source_digest("shell") == before["shell"]
+    assert run.source_digest("beam") != before["beam"]
 
 
 def test_modes_are_paired_by_shape_and_other_blades_are_refused(tmp_path):
@@ -222,12 +225,33 @@ def test_the_shell_is_stored_as_arrays_and_as_a_mesh_file(model, shell_results, 
         np.testing.assert_allclose(got, np.nan_to_num(shell_results[f"u_{name}"]))
 
 
+def test_beam_nodes_meet_the_web_ends_and_shorten_where_no_web_is():
+    """Equal elements, a node at each web end, and beyond the webs no element longer than half
+    the chord; a web end close to a node moves it, and a blade without webs keeps equal ones."""
+    def chord(z: float) -> float:
+        return 2.0 - 0.01 * z
+
+    z = beam.span_nodes(0.0, 100.0, 10, np.array([0.0, 20.5, 93.0]), chord)
+    assert {20.5, 93.0} <= set(z) and 20.0 not in z and 90.0 in z
+    inboard, outboard = z[z <= 20.5], z[z >= 93.0]
+    assert np.all(np.diff(inboard) <= 0.5 * chord(0.0) + 1e-9)
+    assert np.all(np.diff(outboard) <= 0.5 * np.array([chord(a) for a in outboard[:-1]]) + 1e-9)
+    between = z[(z >= 20.5) & (z <= 93.0)]
+    assert np.allclose(np.diff(between)[1:-1], 10.0) and np.all(np.diff(z) > 0.0)
+    assert np.allclose(beam.span_nodes(0.0, 100.0, 10, np.array([]), chord),
+                       np.linspace(0.0, 100.0, 11))
+
+
 @pytest.mark.parametrize("options", OPTIONS, ids=lambda o: o.label)
 def test_beams_follow_the_shell(blade, shell_results, options):
     """Mass and its centre, deflection and the first modes of each beam: one geometry, layup and
     loading."""
     pytest.importorskip("onedfem")
     got = beam.solve(blade, options, 4)
+    twist = got["motion_mZ"][:, 5]
+    assert np.allclose(got["turn_mZ"], twist, rtol=0.0 if not options.distortion else 0.05,
+                       atol=1e-12 * np.abs(twist).max() if not options.distortion
+                       else 0.05 * np.abs(twist).max())
     ratio = {"mass": float(got["mass"] / shell_results["mass"]),
              "mass centre": float(got["mass_centre_z"] / shell_results["mass_centre_z"])}
     for case in CASES:

@@ -30,12 +30,20 @@ def load(path: str | Path) -> dict[str, Any]:
 
 
 def deflection_ratios(shell: Mapping[str, Any], beam: Mapping[str, Any], case: str,
-                      spans: Sequence[float] = SPANS) -> np.ndarray:
-    """Beam over shell in the case's own direction at each span fraction."""
+                      spans: Sequence[float] = SPANS, unknown: bool = False) -> np.ndarray:
+    """Beam over shell in the case's own direction at each span fraction.
+
+    A twist is the section's mean turn (``turn_<case>`` of a beam, the fitted rigid motion of a
+    shell); ``unknown`` takes the beam's twist unknown instead, which leaves out what its section
+    modes turn the walls by.
+    """
     at, k = np.asarray(spans) * beam["z"][-1], RESPONSE[case]
 
     def sample(model: Mapping[str, Any]) -> np.ndarray:
-        return np.interp(at, model["z"], model[f"motion_{case}"][:, k])
+        values = model[f"motion_{case}"][:, k]
+        if k == 5 and not unknown and f"turn_{case}" in model:  # not in beams before 2026-12-27
+            values = model[f"turn_{case}"]
+        return np.interp(at, model["z"], values)
 
     return sample(beam) / sample(shell)
 
@@ -97,6 +105,10 @@ def report(shell_path: str | Path, beam_paths: Sequence[str | Path]) -> str:
         for case in CASES:
             ratios = " ".join(f"{r:6.3f}" for r in deflection_ratios(shell, b, case))
             lines.append(f"    {label(b):22s} {case}  {ratios}")
+            if RESPONSE[case] == 5 and b["settings"]["distortion"] and f"turn_{case}" in b:
+                ratios = " ".join(
+                    f"{r:6.3f}" for r in deflection_ratios(shell, b, case, unknown=True))
+                lines.append(f"    {'  its twist unknown':22s} {case}  {ratios}")
     lines.append("  frequency, Hz: shell, then each beam's mode of the same shape (over shell)")
     pairs = [{i: j for i, j, _ in mode_pairs(shell, b)} for b in beams]
     lines.append(" " * 14 + "shell" + "".join(f"  {label(b):>22s}" for b in beams))

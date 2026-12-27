@@ -71,14 +71,16 @@ def revisions(packages: Sequence[str]) -> dict[str, str]:
     return out
 
 
-def source_digest() -> str:
-    """A digest of tidalshell's own code behind a result: the modules that turn a windIO file into a
-    blade with its layers, and this study's models. The packages' code is in ``revisions``."""
+def source_digest(model: str) -> str:
+    """A digest of tidalshell's own code behind a result of ``model`` (``"shell"`` or ``"beam"``):
+    the modules that turn a windIO file into a blade with its layers, and that model of this
+    study, so that a change to the beam leaves a stored shell as it is. The packages' code is in
+    ``revisions``."""
     import tidalshell.geometry
     import tidalshell.io
 
     here = Path(__file__).parent
-    files = [here / f"{name}.py" for name in ("blade", "shell", "beam")]
+    files = [here / f"{name}.py" for name in ("blade", model)]
     for package in (tidalshell.geometry, tidalshell.io):
         files += sorted(Path(str(package.__file__)).parent.glob("*.py"))
     digest = hashlib.sha256()
@@ -119,7 +121,7 @@ def run_blade(blade: Blade, out: Path, options: Sequence[beam.BeamOptions],
     """Solve what ``out`` lacks for ``blade``: one file per shell element order, one file per beam,
     and the labels of the beams that a package refused."""
     folder = output_dir(out / blade.name)
-    common = {"source": source_digest(), "blade": blade.name, "windio_sha256": blade.digest,
+    common = {"blade": blade.name, "windio_sha256": blade.digest,
               "modes": modes,
               # the BLAS kernels numpy was told to use: results differ in the last digits only
               "openblas_coretype": os.environ.get("OPENBLAS_CORETYPE", "")}
@@ -134,13 +136,15 @@ def run_blade(blade: Blade, out: Path, options: Sequence[beam.BeamOptions],
         return results
 
     made = [stored(folder, SHELL_STEMS[order],
-                   {**common, "model": "shell", "element_size": element_size,
-                    "element_order": order, "packages": revisions(SHELL_PACKAGES)},
+                   {**common, "source": source_digest("shell"), "model": "shell",
+                    "element_size": element_size, "element_order": order,
+                    "packages": revisions(SHELL_PACKAGES)},
                    lambda path, order=order: solve_shell(path, order), fresh) for order in orders]
     packages = revisions(BEAM_PACKAGES)
     beams, refused = [], []
     for o in options:
-        settings = {**common, "model": "beam", **o.record(), "packages": packages}
+        settings = {**common, "source": source_digest("beam"), "model": "beam", **o.record(),
+                    "packages": packages}
         try:
             beams.append(stored(folder, f"beam_{o.label}", settings,
                                 lambda _path, o=o: beam.solve(blade, o, modes), fresh))

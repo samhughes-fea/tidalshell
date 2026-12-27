@@ -90,7 +90,10 @@ the file's layup: the shell takes each element's layers (a layer's edge inside a
 counts as a share), the beam's thin-walled sections take each wall segment's.
 
 - **Models.** shell-fem first-order shear shell, clamped at the root, tip open. 1d-fem beam of
-  40 equal Timoshenko elements, one section each.
+  40 equal Timoshenko elements, one section each, with a node where each web starts and ends.
+  Where the section has no web (inboard of the first web, outboard of the last) no element is
+  longer than half the chord, because the skins there bend between the edges on their own, over
+  a length of the order of the chord. A blade without webs keeps the equal elements.
 - **`--junctions`.** Walls end at the faces of the walls they meet, so overlapping material counts
   once (anisotropic-section-model's `junctions="faces"`). The shell still runs its webs to the
   skin's mid-surface, so it is no referee for this option.
@@ -106,6 +109,10 @@ counts as a share), the beam's thin-walled sections take each wall segment's.
   deflection. Modes are paired by shape.
 - **Materials.** A card that is not admissible in 3D (a coating with Poisson's ratio 0.5) keeps
   its plane-stress constants, which is all that these models read (#66).
+
+A beam's twist is compared as the mean turn of its section, which is how the shell's is read.
+With `--distortion` that is the twist unknown plus what each section mode turns the walls by on
+average (stored as `turn_<case>`); the report gives the twist unknown on a second line.
 
 Twist needs care. Thin noses and tails turn against the box under a torque, so such a section
 has no one twist: on the synthetic blade of the tests, going from 2.8 mm to 8 mm skins takes the
