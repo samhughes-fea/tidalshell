@@ -123,6 +123,10 @@ def _job(seg: Segment, name, work, model, n, prismatic=False, **kw):
     from onedfem.interfaces.blade.blade_beam_job import blade_beam_job
 
     kind, et = MODELS[model]
+    if kind == "2d":
+        from implicit_geometry_kernel.mesh import section_solid_mesh
+
+        kw.setdefault("section_mesher", section_solid_mesh)
     laminates = _stiff_core_laminates(seg) if kw.pop("stiff_core", False) else seg.laminates()
     job = blade_beam_job(
         os.path.join(work, "jobs", name),

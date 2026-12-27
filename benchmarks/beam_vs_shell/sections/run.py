@@ -4,7 +4,7 @@ A cross-tool study (G-0024: more than one tool makes the number). Stations of a 
 record (``station_record.py``), cut by implicit-geometry-kernel, are analysed by:
 
 - **1d-fem thin-walled** (``thin_walled_from_cut``, the baseline);
-- **1d-fem 2D** (layered ``Q8`` sections, ``section_mesh_from_cut``);
+- **1d-fem 2D** (layered ``Q8`` sections, ``section_mesh`` with the geometry kernel's mesher);
 - **shell-fem** shell segments of the same loft, ``shell_<i>.json`` in the shell directory
   (``make_shell_reference.py``).
 
@@ -80,7 +80,8 @@ def load_shell(shell_dir: str | Path | None, index: int) -> dict | None:
 def sections(record: SectionRecord, index: int) -> dict:
     """1d-fem thin-walled and 2D analyses of one station (2D is ``None`` where the mesher fails)."""
     from anisotropic_section_model.solid.section_analysis import SolidSectionAnalysis
-    from onedfem.interfaces.blade.solid_sections import section_mesh_from_cut
+    from implicit_geometry_kernel.mesh import section_solid_mesh
+    from onedfem.interfaces.blade.solid_sections import section_mesh
     from onedfem.interfaces.blade.thin_walled_sections import thin_walled_from_cut
 
     cut = record.geometry(index).section_at(0.5)
@@ -100,7 +101,7 @@ def sections(record: SectionRecord, index: int) -> dict:
     }
     t0 = time.time()
     try:
-        sa = SolidSectionAnalysis(section_mesh_from_cut(cut, lams))
+        sa = SolidSectionAnalysis(section_mesh(cut, lams, section_solid_mesh))
         _ = sa.stiffness
         out["solid_2d"] = sa
     except ValueError as exc:  # the layered mesher cannot fit this section
