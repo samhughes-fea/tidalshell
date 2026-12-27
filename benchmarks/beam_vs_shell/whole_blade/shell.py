@@ -177,8 +177,8 @@ def build(blade: Blade, element_size: float) -> ShellModel:
 
 
 def solve(model: ShellModel, modes: int) -> dict[str, np.ndarray]:
-    """The raw results: nodal displacements and mode shapes (kernel order), frequencies, mass,
-    and each station's motion in B."""
+    """The raw results: nodal displacements and mode shapes (kernel order), frequencies, mass and
+    its centre along the span, and each station's motion in B."""
     from shell_fem import StructuralGlobalSolver, vibration_modes
 
     shell, at = model.shell, model.rings
@@ -194,11 +194,14 @@ def solve(model: ShellModel, modes: int) -> dict[str, np.ndarray]:
         full[ids[ids <= n] - 1] = values[ids <= n]
         return full
 
+    weight = np.array([e.area * e.laminate.areal_density() for e in model.mesh.elements])
+    height = np.array([e.centroid[2] for e in model.mesh.elements])
     out: dict[str, np.ndarray] = {
         "z": np.array([ring.z for ring in at]),
         "nodes": np.asarray(shell.nodes, dtype=float),
         "frequencies_hz": np.asarray(free.frequencies_hz, dtype=float),
-        "mass": np.array(sum(e.area * e.laminate.areal_density() for e in model.mesh.elements)),
+        "mass": np.array(weight.sum()),
+        "mass_centre_z": np.array(weight @ height / weight.sum()),
     }
     shapes = np.asarray(free.modes, dtype=float)
     fields = {name: nodal(np.array([s.node_displacement(int(i))[:3] for i in ids]))

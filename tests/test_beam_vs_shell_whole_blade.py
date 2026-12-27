@@ -107,7 +107,8 @@ def test_every_combination_is_run_and_a_refused_beam_is_named(
     path.write_text("{}", encoding="utf-8")
     z = np.linspace(0.0, 1.0, 5)
     motion = np.outer(z, np.ones(6))
-    results = {"z": z, "mass": np.array(2.0), "frequencies_hz": np.array([1.0]),
+    results = {"z": z, "mass": np.array(2.0), "mass_centre_z": np.array(0.25),
+               "frequencies_hz": np.array([1.0]),
                **{f"motion_{c}": motion for c in (*CASES, "mode_01")}}
 
     def beam_solve(blade: Blade, options: beam.BeamOptions, modes: int) -> dict[str, np.ndarray]:
@@ -126,6 +127,7 @@ def test_every_combination_is_run_and_a_refused_beam_is_named(
     assert run.main([*command, "--junctions", "both"]) == 1
     text = capsys.readouterr().out
     assert "beam junctions+distortion: not solved, no such section" in text
+    assert "centre of mass from the root, m: shell 0.250, plain 0.250" in text
     assert "shell 2, plain 4, junctions 4, distortion 4" in text
     assert len(list((out / "any").glob("beam_*.npz"))) == 3
     assert len(list((out / "any").glob("shell_*.npz"))) == 1
@@ -198,10 +200,12 @@ def test_the_shell_is_stored_as_arrays_and_as_a_mesh_file(model, shell_results, 
 
 @pytest.mark.parametrize("options", OPTIONS, ids=lambda o: o.label)
 def test_beams_follow_the_shell(blade, shell_results, options):
-    """Mass, deflection and the first modes of each beam: one geometry, layup and loading."""
+    """Mass and its centre, deflection and the first modes of each beam: one geometry, layup and
+    loading."""
     pytest.importorskip("onedfem")
     got = beam.solve(blade, options, 4)
-    ratio = {"mass": float(got["mass"] / shell_results["mass"])}
+    ratio = {"mass": float(got["mass"] / shell_results["mass"]),
+             "mass centre": float(got["mass_centre_z"] / shell_results["mass_centre_z"])}
     for case in CASES:
         ratio[case] = float(compare.deflection_ratios(shell_results, got, case, (0.95,))[0])
     for i, j, _ in compare.mode_pairs(shell_results, got)[:2]:

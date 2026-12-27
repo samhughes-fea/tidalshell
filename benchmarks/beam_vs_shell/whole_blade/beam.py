@@ -77,7 +77,8 @@ def write_job(blade: Blade, options: BeamOptions, folder: Path) -> Any:
 
 def solve(blade: Blade, options: BeamOptions, modes: int) -> dict[str, np.ndarray]:
     """Raw results of one beam: the nodes' motion in B under each case and in each mode, every
-    nodal unknown, the frequencies, the mass and each element's 6 x 6 matrices."""
+    nodal unknown, the frequencies, the mass and its centre along the span, and each element's
+    6 x 6 matrices."""
     with tempfile.TemporaryDirectory() as tmp, _quiet_logs():
         job = write_job(blade, options, Path(tmp) / "job")
         return _solve_job(job, blade.length, modes, Path(tmp) / "results")
@@ -148,12 +149,22 @@ def _solve_job(job: Any, length: float, modes: int, work: Path) -> dict[str, np.
     }, "modes")
     free = eigen.run()
 
-    span = uniform(2)
+    span, z = uniform(2), np.asarray(job.z, dtype=float)
+    total = sum(span @ m @ span for m in mass)
+
+    def moment(m: np.ndarray, ends: np.ndarray) -> float:
+        """An element's mass times ``z``: the span field times each node's own height."""
+        at = np.zeros_like(span)
+        at[:6], at[6:12] = ends[0] * span[:6], ends[1] * span[6:12]
+        return float(span @ m @ at)
+
     sections = model.elements["section_analysis_per_element"]
     out: dict[str, np.ndarray] = {
-        "z": np.asarray(job.z, dtype=float),
+        "z": z,
         "frequencies_hz": np.asarray(free.frequencies_hz, dtype=float),
-        "mass": np.array(sum(span @ m @ span for m in mass)),
+        "mass": np.array(total),
+        "mass_centre_z": np.array(
+            sum(moment(m, z[i:i + 2]) for i, m in enumerate(mass)) / total),
         "section_stiffness": np.array([np.asarray(s.stiffness, dtype=float) for s in sections]),
         "section_mass": np.array([np.asarray(s.mass_matrix(), dtype=float) for s in sections]),
     }

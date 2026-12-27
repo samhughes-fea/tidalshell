@@ -67,6 +67,11 @@ def mode_pairs(shell: Mapping[str, Any], beam: Mapping[str, Any]) -> list[tuple[
     return sorted(pairs)
 
 
+def _mass_centre(result: Mapping[str, Any]) -> float:
+    """Distance of the centre of mass from the root along the span."""
+    return float(result["mass_centre_z"] - result["z"][0])
+
+
 def label(beam: Mapping[str, Any]) -> str:
     on = [name for name in ("junctions", "distortion") if beam["settings"][name]]
     return "+".join(on) or "plain"
@@ -80,6 +85,10 @@ def report(shell_path: str | Path, beam_paths: Sequence[str | Path]) -> str:
             raise ValueError(f"{path} is a beam of another blade file than {shell_path}")
     lines = [f"  mass, kg: shell {float(shell['mass']):.0f}" + "".join(
         f", {label(b)} {float(b['mass']):.0f}" for b in beams)]
+    if all("mass_centre_z" in r for r in (shell, *beams)):  # not in results before 2026-12-27
+        lines.append(
+            f"  centre of mass from the root, m: shell {_mass_centre(shell):.3f}"
+            + "".join(f", {label(b)} {_mass_centre(b):.3f}" for b in beams))
     lines.append("  deflection (mZ: twist), beam over shell, at "
                  + ", ".join(f"{100 * s:g} %" for s in SPANS) + " of the span")
     for b in beams:
