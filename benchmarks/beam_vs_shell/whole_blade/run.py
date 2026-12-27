@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -116,7 +117,9 @@ def run_blade(blade: Blade, out: Path, options: Sequence[beam.BeamOptions],
     of the beams that a package refused."""
     folder = output_dir(out / blade.name)
     common = {"source": source_digest(), "blade": blade.name, "windio_sha256": blade.digest,
-              "modes": modes}
+              "modes": modes,
+              # the BLAS kernels numpy was told to use: results differ in the last digits only
+              "openblas_coretype": os.environ.get("OPENBLAS_CORETYPE", "")}
 
     def solve_shell(path: Path) -> dict[str, np.ndarray]:
         model = shell.build(blade, element_size)
