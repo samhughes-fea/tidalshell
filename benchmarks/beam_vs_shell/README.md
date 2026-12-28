@@ -129,7 +129,11 @@ stiff where a panel bends within a few elements, which shows in local movement a
 `DIR/<blade>/` gets one file per model with the raw results: displacements at every node, each
 station's motion, frequencies, mass and its centre along the span, and the beams' 6 x 6 matrices,
 as `.npz`, and the shell also as `.vtu` for ParaView. The settings, the commit of every package and
-a digest of tidalshell's own code are stored in the file, and their digest is in its name, so a result that exists is reused. The comparison is printed at the
+a digest of tidalshell's own code are stored in the file, and their digest is in its name, so a result that exists is reused.
+The settings also name the beam's node rule (`mesh`). A beam file without `ply drops` in it was
+solved before nodes went at ply drops (#111): its frequencies and mass can move by more than 1 %
+with `--elements`, and it is not comparable number for number with a beam solved since. Solve it
+again before comparing the two. The shells do not depend on the rule. The comparison is printed at the
 end and can be printed again from the files alone:
 
 ```

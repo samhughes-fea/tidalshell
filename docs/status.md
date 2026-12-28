@@ -96,6 +96,8 @@ from the same geometry and laminates, so their results can be compared one to on
   the section's wall, the quantity a rigid fit to the shell measures (2026-12-27, #104). A
   node also goes where a ply drop changes its wall's stiffness by a tenth or more, so the
   results no longer move with where the elements fall on the drops (2026-12-28, #111).
+  Beams stored before #111 predate this node rule and have not been solved again yet; that is
+  to be done once, with the shells, on the next kernel release that moves the shell mesh.
 
 * The coupled 6x6 sections of a windIO blade carry each wall segment's own layers, and its
   materials need to be admissible in plane stress only (2026-12-26, #66, #67).
