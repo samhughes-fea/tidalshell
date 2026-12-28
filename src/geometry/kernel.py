@@ -8,8 +8,9 @@ import numpy as np
 
 from ..core.interfaces import PartitionedShellMesh, ShellGeometry
 
-#: The kernel release this adapter is written against: 0.9.18 (decision 0052's shell
-#: sizing; a windIO blade's cap gauge as a (suction, pressure) pair and its caps from
+#: The kernel release this adapter is written against: 0.9.19 (blunt aerofoil
+#: noses that don't fold, #608; overlays that keep every region, #617); 0.9.18 (decision 0052's
+#: shell sizing; a windIO blade's cap gauge as a (suction, pressure) pair and its caps from
 #: the file's unidirectional layers; #540, #588, #598); 0.9.15 (the medial trailing edge
 #: as the default, which this adapter turns down by asking for the pinch; the API freeze
 #: renames; #413, #418); 0.9.14 (section-jet sensitivities,
@@ -21,7 +22,7 @@ from ..core.interfaces import PartitionedShellMesh, ShellGeometry
 #: the partition-mesher fixes (#173, #174, #185), ``chord_point`` and ``oml_area``
 #: (#195) and the windIO reader (#196). The series stops before the next release
 #: until that release is checked here.
-KERNEL_SERIES = ((0, 9, 18), (0, 9, 19))
+KERNEL_SERIES = ((0, 9, 19), (0, 9, 20))
 
 
 def _version_tuple(text: str) -> tuple[int, ...]:

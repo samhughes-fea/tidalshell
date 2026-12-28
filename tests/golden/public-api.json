@@ -677,7 +677,7 @@
   },
   "tidalshell.geometry.KERNEL_SERIES": {
    "kind": "constant",
-   "value": "((0, 9, 18), (0, 9, 19))"
+   "value": "((0, 9, 19), (0, 9, 20))"
   },
   "tidalshell.geometry.KernelShellGeometry": {
    "kind": "class",
