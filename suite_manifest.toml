@@ -7,13 +7,14 @@
 # v0.3.0, with the solver code of its main after #235: a blade's laminates read at the root end of each mesh bay (#206),
 # the mass of curved elements with offset laminates (#195), and one CalculiX writer for every deck (#193, #203).
 shell-fem = "a392a9348d0b6c5f09a1e45d590bd84c6f31caac"
-# 1d-fem main after #335: blade 2D sections on the kernel's mesher (#297), the junction rule of a job's sections (#283)
-# and GBT elements that follow the blade's change of shape (#276, #278); it needs the section model's v0.24.0
-"1d-fem" = "4a13add6d461780225390a507a21dd9f11f63883"
+# 1d-fem main after #346: blade 2D sections on the kernel's mesher (#297), the junction rule of a job's sections (#283)
+# and GBT elements that follow the blade's change of shape (#276, #278); it needs the section model's v0.25.0
+"1d-fem" = "93c05fd8daf6ce4e5950757e6670e4c9afabaef1"
 # main after v0.14.0: a Poisson's ratio of exactly 0.5 is refused on every machine (#174)
 laminate-constitutive-model = "8cd14a69ace8bbde3e65649d500d400aed5e3e47"
-# v0.24.0 (sections with walls far shorter than the rest, #499, #501; the Benscoter warping stiffness of thick walls, #467)
-anisotropic-section-model = "8402f93342a00740627990ad3c9401709df2cb9e"
+# v0.25.0 (distortional modes of neighbouring sections joined exactly, #490; sections with walls far shorter than the
+# rest, #499, #501; the Benscoter warping stiffness of thick walls, #467)
+anisotropic-section-model = "dd1c518612f3880adf4c7679db228954ee646544"
 # Submodule pin: the v0.9.19 release (blunt noses that don't fold, #608; overlays that keep every region on each GEOS
 # version, #617); the v0.9.18 release (decision 0052 shell sizing; windIO layer extents, cap gauges per side and rthick
 # between aerofoils, #598; shell mesh lines at close ply edges, #540, #588; the 2D section mesher, #567, #578); the v0.9.15 release (#413 trailing-edge shapes, #418 trailing_edge="medial" as the

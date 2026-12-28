@@ -29,14 +29,15 @@ windio = ["pyyaml>=6"]  # reference blades in windIO format (tidalshell.io.windi
 # Full reference-rotor suite. Benchmark-only installs omit this extra.
 suite = [
     "shell-fem @ git+https://github.com/samhughes-fea/shell-fem.git@a392a9348d0b6c5f09a1e45d590bd84c6f31caac",
-    "onedfem @ git+https://github.com/samhughes-fea/1d-fem.git@4a13add6d461780225390a507a21dd9f11f63883",
+    "onedfem @ git+https://github.com/samhughes-fea/1d-fem.git@93c05fd8daf6ce4e5950757e6670e4c9afabaef1",
     # 1d-fem declares this one by version range, and it is not on PyPI, so the
     # suite names its commit. suite_manifest.toml locks the same one and
     # tests/test_suite_contracts.py checks the installed one.
-    # v0.24.0: the section that deforms in its own plane (#382) and distorts where the blade
-    # changes shape (#398, #406, #413), with walls bending where the twist rate changes (#453),
-    # and right results where one wall is far shorter than the rest (#499, #501)
-    "anisotropic-section-model @ git+https://github.com/samhughes-fea/anisotropic-section-model.git@8402f93342a00740627990ad3c9401709df2cb9e",
+    # v0.25.0: the section that deforms in its own plane (#382) and distorts where the blade
+    # changes shape (#398, #406, #413), its modes joined exactly to the next section's (#490),
+    # with walls bending where the twist rate changes (#453), and right results where one wall
+    # is far shorter than the rest (#499, #501)
+    "anisotropic-section-model @ git+https://github.com/samhughes-fea/anisotropic-section-model.git@dd1c518612f3880adf4c7679db228954ee646544",
     # onedfem needs pandas with no upper bound; pandas 3 needs numpy 2, but pyNastran 1.4.1
     # (validation) needs numpy < 2. Without this cap, an install done in steps can leave
     # pandas 3 on numpy 1.26, and then importing pandas (and so onedfem) fails.
