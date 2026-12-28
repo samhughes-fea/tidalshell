@@ -66,8 +66,8 @@ pip install -e .[validation,windio,dev,suite]
 It is not on PyPI. Install the locked suite with `pip install -e .[suite]`, or clone
 [shell-fem](https://github.com/samhughes-fea/shell-fem) beside this repository for an editable
 checkout. Nastran, MYSTRAN, CalculiX and Gmsh stay the benchmark set. CalculiX decks are written and
-read by shell-fem; the others do not need it. The geometry kernel pin is the submodule at its `v0.9.18` release
-(`de9a24c51c0a01270b7faf545839be7d512d04a5`): the shell mesh sizing rules of the kernel's decision 0052, windIO layer extents whose every shell element carries its layers, a windIO blade's sections at the file's relative thickness between aerofoils (BG-180), its cap thickness as a (suction, pressure) pair (BG-181) and its caps from the file's unidirectional layers (BG-208), and mesh lines at ply edges that stand close to another line (BG-162). Before it, `v0.9.15` (`ba3a97f`): `trailing_edge="medial"` becomes the kernel's default, and tidalshell asks for `trailing_edge="pinch"` by name until the suite's solvers take the bond, #413 and #418; `v0.9.14` brought the CR17 removals of `section_normal_at` and `cut_layer_assignment` and the section-jet sensitivities, #322 and #324; `v0.9.13` brought section jet regions, wall-gauge rates and the GEOS validity fix, #309 to #316; `v0.9.12` brought the blade field with its section probe and jet,
+read by shell-fem; the others do not need it. The geometry kernel pin is the submodule at its `v0.9.19` release
+(`409af5f466dd0f915c2b24a73293fd9b9ab2617e`): the shell mesh sizing rules of the kernel's decision 0052, windIO layer extents whose every shell element carries its layers, a windIO blade's sections at the file's relative thickness between aerofoils (BG-180), its cap thickness as a (suction, pressure) pair (BG-181) and its caps from the file's unidirectional layers (BG-208), and mesh lines at ply edges that stand close to another line (BG-162). Before it, `v0.9.15` (`ba3a97f`): `trailing_edge="medial"` becomes the kernel's default, and tidalshell asks for `trailing_edge="pinch"` by name until the suite's solvers take the bond, #413 and #418; `v0.9.14` brought the CR17 removals of `section_normal_at` and `cut_layer_assignment` and the section-jet sensitivities, #322 and #324; `v0.9.13` brought section jet regions, wall-gauge rates and the GEOS validity fix, #309 to #316; `v0.9.12` brought the blade field with its section probe and jet,
 the mesh probe and node records, #297 to #306, and the strip loft removed, #303; before it
 #261 and #263, #267, the cap offset fix, #272, `write_vtu` cell data; #274, #278 and #280,
 windIO layer edges on the partition mesher); tidalshell reads
@@ -77,14 +77,14 @@ whose chord points the added-mass plates use, and removes the ruled mesher): ker
 make the partition mesher, which tidalshell uses, honour partial-span webs and one owning
 station per element.
 
-`bem`, `rotor-dynamics`, `laminate-constitutive-model` (v0.14.0) and `plybook`
-(v0.3.0) are dependencies of this package, pinned to the commits in `suite_manifest.toml`.
+`bem`, `rotor-dynamics`, `laminate-constitutive-model` (main after v0.14.0) and `plybook`
+(main after v0.3.0) are dependencies of this package, pinned to the commits in `suite_manifest.toml`.
 `pip install -e .` fetches them. plybook gives the layups and laminate-constitutive-model
 the laminate theory and failure criteria of every blade.
 The design loop calls them for one blade and one load case and does not
 recompute blade modes.
 
-The optional `suite` extra pins `shell-fem` (main after #193) and `onedfem` (main after #293) to the commits
+The optional `suite` extra pins `shell-fem` (v0.3.0) and `onedfem` (main after #293) to the commits
 in `suite_manifest.toml`. It also pins
 `anisotropic-section-model` (main after #413: the section that deforms in its own plane and distorts where the blade changes shape;
 sections in the kernel's blade frame B), because 1d-fem declares it by

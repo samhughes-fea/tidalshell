@@ -363,7 +363,7 @@ def test_the_loop_calls_the_published_packages_and_does_not_recompute_modes() ->
     pins = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert 'numpy>=1.26' in pins and 'scipy>=1.11' in pins
     assert 'gmsh==4.15.2' in pins
-    assert 'implicit-geometry-kernel>=0.9.18,<0.9.19' in pins
+    assert 'implicit-geometry-kernel>=0.9.19,<0.9.20' in pins
     assert f"bem.git@{_BEM_PIN}" in pins
     assert f"rotor-dynamics.git@{_ROTOR_PIN}" in pins
     gate = (ROOT / "scripts" / "kernel_convergence.py").read_text(encoding="utf-8")

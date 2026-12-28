@@ -4,17 +4,18 @@
 # Bump a pin here, in pyproject.toml, and in docs/setup.md together.
 
 [packages]
-# shell-fem main after #235: a blade's laminates read at the root end of each mesh bay (#206), the mass of curved
-# elements with offset laminates (#195), and one CalculiX writer for every deck (#193, #203).
-shell-fem = "a8e5fd7a2dbe41d3f7174f34d48f98a4fb960f81"
+# v0.3.0, with the solver code of its main after #235: a blade's laminates read at the root end of each mesh bay (#206),
+# the mass of curved elements with offset laminates (#195), and one CalculiX writer for every deck (#193, #203).
+shell-fem = "a392a9348d0b6c5f09a1e45d590bd84c6f31caac"
 # 1d-fem main after #306: blade 2D sections on the kernel's mesher (#297), the junction rule of a job's sections (#283)
 # and GBT elements that follow the blade's change of shape (#276, #278); it needs the section model's v0.23.0
 "1d-fem" = "ff5fc34c0b8096753858b02a9849c3366e1844e8"
-# v0.14.0 (the public names written out, #168; the exposure of each failure mode is from v0.13.0, #141)
-laminate-constitutive-model = "fbe5ae3157a69a01ae4c4d0783e42e7ecbf071f4"
+# main after v0.14.0: a Poisson's ratio of exactly 0.5 is refused on every machine (#174)
+laminate-constitutive-model = "8cd14a69ace8bbde3e65649d500d400aed5e3e47"
 # v0.23.0 (walls that bend where the twist rate changes, #453; tapered sections that turn, #457)
 anisotropic-section-model = "c069a891a493edceebdc119aeeee53b715cc1f25"
-# Submodule pin: the v0.9.18 release (decision 0052 shell sizing; windIO layer extents, cap gauges per side and rthick
+# Submodule pin: the v0.9.19 release (blunt noses that don't fold, #608; overlays that keep every region on each GEOS
+# version, #617); the v0.9.18 release (decision 0052 shell sizing; windIO layer extents, cap gauges per side and rthick
 # between aerofoils, #598; shell mesh lines at close ply edges, #540, #588; the 2D section mesher, #567, #578); the v0.9.15 release (#413 trailing-edge shapes, #418 trailing_edge="medial" as the
 # default, #416 layered solid, the API freeze renames); v0.9.14 (#322 section-jet sensitivities, #324 section_normal_at and
 # cut_layer_assignment removed); v0.9.13 (#309 GEOS validity, #310 solid regions, #312 gauge rates,
@@ -25,9 +26,10 @@ anisotropic-section-model = "c069a891a493edceebdc119aeeee53b715cc1f25"
 # (#195 chord_point and oml_area; #182 chord_directions; #173, #174, #185 partition
 # mesher; #196 windIO reader; #197 layer extents; ruled mesher removed, #208) it adds
 # v0.9.10 (#251 web layer extents, #253 cut layer keys, #255). shell-fem pins v0.9.17.
-implicit-geometry-kernel = "de9a24c51c0a01270b7faf545839be7d512d04a5"
+implicit-geometry-kernel = "409af5f466dd0f915c2b24a73293fd9b9ab2617e"
 bem = "6c42ab667dd0a4a97438d0fe8d0fbc19a7892be7"
 rotor-dynamics = "253f79b8a1fe4a0cf10ad92648e9744249cb4fec"
-# plybook v0.3.0 (whole plies of a windIO layer, #71): the parametric layups and the ply book of a windIO blade's layers
-plybook = "f60167178dc5ef5ed182aaf63295232ebe0ec2ba"
+# plybook main after v0.3.0, on kernel v0.9.18 (#83): the parametric layups and the ply book of a windIO blade's layers
+# in whole plies (#71)
+plybook = "38476cf125a7e8216aedc4642c22e1302a42ec6a"
 
