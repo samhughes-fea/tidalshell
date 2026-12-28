@@ -68,14 +68,33 @@ def case_params(h: float) -> ModelParams:
                                       field_resolution=0.004, chordal_tolerance=0.002))
 
 
+def tip_edge(part: Any) -> tuple[np.ndarray, np.ndarray]:
+    """The nodes of the skin and web walls at the tip, and the wall length each stands for.
+
+    The length is half of each wall edge that ends at the node. The load and the rigid
+    fit at the tip are weighted by it, so neither depends on how the nodes are spaced.
+    """
+    nodes = np.asarray(part.nodes, dtype=np.float64)
+    at_tip = np.isclose(nodes[:, 2], nodes[:, 2].max())
+    edges = {(min(a, b), max(a, b))
+             for e, s in zip(part.elements, part.surface, strict=True) if s in ("skin", "web")
+             for a, b in zip(e, (*e[1:], e[0]), strict=True) if at_tip[a] and at_tip[b]}
+    length = np.zeros(len(nodes))
+    for a, b in edges:
+        half = 0.5 * float(np.linalg.norm(nodes[a] - nodes[b]))
+        length[a] += half
+        length[b] += half
+    tip = np.nonzero(length > 0.0)[0]
+    return tip, length[tip]
+
+
 def _tip_moments(model: BladeModel) -> list[NodalForceLoad]:
-    """Two pure couples on the kernel tip nodes: M0 about global x, then about global y."""
+    """Two pure couples on the tip's walls: M0 about global x, then about global y."""
     nodes = np.asarray(model.kernel_shell.nodes)  # type: ignore[attr-defined]
-    tip_z = float(nodes[:, 2].max())
-    tip = np.nonzero(np.isclose(nodes[:, 2], tip_z))[0]
+    tip, length = tip_edge(model.kernel_shell)
     out = []
     for k, (mx, my) in enumerate(((M0, 0.0), (0.0, M0))):
-        forces = NodalForceLoad.pure_moment(nodes, tip, mx, my)
+        forces = NodalForceLoad.pure_moment(nodes, tip, mx, my, weights=length)
         out.append(NodalForceLoad(tip, forces, 90 + k, f"TIP_M{'XY'[k]}", 90 + k))
     return out
 
@@ -130,9 +149,10 @@ def _tip_compliance(model: BladeModel, run: Any) -> dict[str, float]:
     """
     nodes = np.asarray(model.kernel_shell.nodes)  # type: ignore[attr-defined]
     tip_z = float(nodes[:, 2].max())
-    tip = np.nonzero(np.isclose(nodes[:, 2], tip_z))[0]
-    r = nodes[tip] - nodes[tip].mean(axis=0)
-    # u_i = t + theta x r_i, least squares over the tip nodes
+    tip, length = tip_edge(model.kernel_shell)
+    r = nodes[tip] - np.average(nodes[tip], axis=0, weights=length)
+    root_w = np.repeat(np.sqrt(length), 3)
+    # u_i = t + theta x r_i, least squares over the tip's walls
     a = np.zeros((3 * tip.size, 6))
     a[0::3, 0] = a[1::3, 1] = a[2::3, 2] = 1.0
     a[0::3, 4], a[0::3, 5] = r[:, 2], -r[:, 1]
@@ -143,7 +163,7 @@ def _tip_compliance(model: BladeModel, run: Any) -> dict[str, float]:
     for j, case in enumerate(run.cases):
         d = case.displacements
         u = np.concatenate([np.asarray(d[int(i) + 1], dtype=np.float64)[:3] for i in tip])
-        x, *_ = np.linalg.lstsq(a, u, rcond=None)
+        x, *_ = np.linalg.lstsq(a * root_w[:, None], u * root_w, rcond=None)
         disp[:, j], rot[:, j] = x[:2] / M0, x[3:5] / M0
     c = KernelShellGeometry(model.kernel_blade).chord_directions(np.array([tip_z]))[0, :2]
     n = np.array([-c[1], c[0]])
