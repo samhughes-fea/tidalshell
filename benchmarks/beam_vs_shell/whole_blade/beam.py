@@ -11,7 +11,10 @@ One section per element, cut at its middle, with one laminate per wall segment
 
 The elements are equal in length, with a node moved or added where a web starts or ends, and
 where the section has no web no element is longer than half the chord: there the skins bend
-between the edges on their own, over a length of the order of the chord. A beam's twist is the
+between the edges on their own, over a length of the order of the chord. A node also goes where
+a ply drop changes its wall's membrane stiffness by a tenth or more (``ply_drops``): an element
+takes the plies at its middle, so a drop inside it would count for the whole element or not at
+all, and the result would move with the number of elements. A beam's twist is the
 twist unknown; ``turn`` is the mean turn of the section, which with distortion adds what each
 mode turns the walls by on average.
 
@@ -45,8 +48,14 @@ THICKNESS_TOL = 0.05
 OPEN_ELEMENT = 0.5
 #: A web end this near a node, as a fraction of the equal element length, moves that node.
 NEAR_NODE = 0.1
+#: A ply drop that changes the membrane stiffness of its wall by this share or more gets a node.
+DROP_SHARE = 0.1
+#: Ply drops nearer each other than this, as a fraction of the equal element length, share a node.
+DROP_MERGE = 0.25
+#: Two entries of a thickness table this near in span, m, are one step.
+STEP = 1e-6
 #: The rule of ``span_nodes``, recorded with a result.
-MESH = "web ends, half chord"
+MESH = "web ends, half chord, ply drops"
 
 
 @dataclass(frozen=True)
@@ -80,12 +89,87 @@ def web_ends(blade: Blade) -> np.ndarray:
     return np.array(sorted(ends))
 
 
+def ply_drops(blade: Blade) -> np.ndarray:
+    """``(n, 2)`` span positions where the thickness of a layer steps, in whole plies, and the
+    share of its wall's membrane stiffness along the span that the step changes.
+
+    A layer's thickness steps where its table repeats a span position with another value, and
+    where the layer starts or stops. Its wall is every layer on the same host; a layer's stiffness
+    is that of its ply at the thickness, which the ply book gives."""
+    from laminate_constitutive_model import integrate_abd
+
+    book, extents = blade.book, blade.layers.whole_plies.extents
+
+    def thickness(extent: Any, z: float) -> float:
+        a, b = extent.z_range if extent.z_range is not None else (-np.inf, np.inf)
+        if not a <= z <= b:
+            return 0.0
+        law = extent.thickness
+        return float(law.at(z)) if hasattr(law, "at") else float(law)
+
+    def stiffness(extent: Any) -> float:
+        """Membrane stiffness along the span of the layer's ply, per metre of thickness."""
+        ply = book.laminate([extent.layer], [1e-3], float(np.mean(extent.z_range)))
+        return float(integrate_abd(ply)[0, 0]) / 1e-3
+
+    unit = {id(e): stiffness(e) for e in extents if e.z_range is not None}
+    found: set[tuple[float, str]] = set()
+    for e in extents:
+        if e.z_range is None:
+            continue
+        found |= {(float(z), str(e.host)) for z in e.z_range}
+        table = np.asarray(getattr(e.thickness, "z", ()), dtype=float)
+        values = np.asarray(getattr(e.thickness, "values", ()), dtype=float)
+        for i in np.flatnonzero(np.diff(table) < STEP):
+            if values[i] != values[i + 1]:
+                found.add((float(table[i]), str(e.host)))
+    out = []
+    for z, host in sorted(found):
+        wall = [e for e in extents if str(e.host) == host and id(e) in unit]
+        before, after = (sum(unit[id(e)] * thickness(e, z + side * 2.0 * STEP) for e in wall)
+                         for side in (-1.0, 1.0))
+        if max(before, after) > 0.0:
+            out.append((z, abs(after - before) / max(before, after)))
+    return np.array(out).reshape(-1, 2)
+
+
+def with_drops(z: np.ndarray, drops: np.ndarray, step: float, keep: np.ndarray) -> np.ndarray:
+    """The nodes ``z`` with one at each ply drop of ``drops`` (``ply_drops``) whose share is
+    ``DROP_SHARE`` or more. Drops within ``DROP_MERGE`` of ``step`` (the equal element length) of
+    the one before share a node at their mean, weighted by share. A node within ``NEAR_NODE`` of
+    ``step`` of it is moved there, unless it is one of ``keep`` or an end, which then stands for
+    the drop."""
+    groups: list[list[tuple[float, float]]] = []
+    for at, share in sorted((float(a), float(s)) for a, s in drops if s >= DROP_SHARE):
+        if groups and at - groups[-1][-1][0] < DROP_MERGE * step:
+            groups[-1].append((at, share))
+        else:
+            groups.append([(at, share)])
+    nodes = [float(x) for x in z]
+    for group in groups:
+        at = sum(a * s for a, s in group) / sum(s for _, s in group)
+        i = int(np.argmin(np.abs(np.array(nodes) - at)))
+        if abs(nodes[i] - at) > NEAR_NODE * step:
+            nodes = sorted([*nodes, at])
+        elif 0 < i < len(nodes) - 1 and not np.any(np.abs(np.asarray(keep) - nodes[i]) < STEP):
+            nodes[i] = at
+    return np.array(nodes)
+
+
 def span_nodes(z0: float, z1: float, elements: int, webs: np.ndarray,
-               chord: Any) -> np.ndarray:
+               chord: Any, drops: np.ndarray | None = None) -> np.ndarray:
     """The beam's nodes from ``z0`` to ``z1``: ``elements`` equal elements, a node at each web
     end in ``webs`` (a node within ``NEAR_NODE`` of an element of it is moved there), and inboard
     of the first and outboard of the last web end no element longer than ``OPEN_ELEMENT`` of
-    ``chord(z)`` at its inboard end. A blade with no web keeps the equal elements."""
+    ``chord(z)`` at its inboard end. A blade with no web keeps the equal elements. Then a node
+    at each ply drop of ``drops`` that counts (``with_drops``)."""
+    z = _web_nodes(z0, z1, elements, webs, chord)
+    if drops is None or len(drops) == 0:
+        return z
+    return with_drops(z, drops, (z1 - z0) / elements, np.asarray(webs, dtype=float))
+
+
+def _web_nodes(z0: float, z1: float, elements: int, webs: np.ndarray, chord: Any) -> np.ndarray:
     z = np.linspace(z0, z1, elements + 1)
     step = (z1 - z0) / elements
     inside = [float(w) for w in webs if z0 + NEAR_NODE * step < w < z1 - NEAR_NODE * step]
@@ -146,7 +230,7 @@ def write_job(blade: Blade, options: BeamOptions, folder: Path) -> Any:
     stations = blade.geometry.stations
     at, chords = [s.z for s in stations], [s.chord for s in stations]
     nodes = span_nodes(float(at[0]), float(at[-1]), options.elements, web_ends(blade),
-                       lambda z: np.interp(z, at, chords))
+                       lambda z: np.interp(z, at, chords), ply_drops(blade))
     return blade_beam_job(str(folder), blade.geometry, {}, z_nodes=nodes.tolist(),
                           laminate_for=blade.book.laminate, layers_for=blade.layers_for(),
                           thickness_tol=THICKNESS_TOL, **kind)

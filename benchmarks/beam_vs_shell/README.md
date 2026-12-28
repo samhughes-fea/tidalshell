@@ -93,7 +93,11 @@ counts as a share), the beam's thin-walled sections take each wall segment's.
   40 equal Timoshenko elements, one section each, with a node where each web starts and ends.
   Where the section has no web (inboard of the first web, outboard of the last) no element is
   longer than half the chord, because the skins there bend between the edges on their own, over
-  a length of the order of the chord. A blade without webs keeps the equal elements.
+  a length of the order of the chord. A blade without webs keeps the equal elements. A node
+  also goes where a ply drop changes the membrane stiffness of its wall along the span by a
+  tenth or more: an element takes the plies at its middle, so a drop inside it would count for
+  the whole element or not at all, and the results would move with the number of elements.
+  Drops close together share a node, so `--elements` stays the scale of the mesh.
 - **`--junctions`.** Walls end at the faces of the walls they meet, so overlapping material counts
   once (anisotropic-section-model's `junctions="faces"`). The shell still runs its webs to the
   skin's mid-surface, so it is no referee for this option.
@@ -125,7 +129,11 @@ stiff where a panel bends within a few elements, which shows in local movement a
 `DIR/<blade>/` gets one file per model with the raw results: displacements at every node, each
 station's motion, frequencies, mass and its centre along the span, and the beams' 6 x 6 matrices,
 as `.npz`, and the shell also as `.vtu` for ParaView. The settings, the commit of every package and
-a digest of tidalshell's own code are stored in the file, and their digest is in its name, so a result that exists is reused. The comparison is printed at the
+a digest of tidalshell's own code are stored in the file, and their digest is in its name, so a result that exists is reused.
+The settings also name the beam's node rule (`mesh`). A beam file without `ply drops` in it was
+solved before nodes went at ply drops (#111): its frequencies and mass can move by more than 1 %
+with `--elements`, and it is not comparable number for number with a beam solved since. Solve it
+again before comparing the two. The shells do not depend on the rule. The comparison is printed at the
 end and can be printed again from the files alone:
 
 ```
