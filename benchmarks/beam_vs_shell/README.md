@@ -93,7 +93,11 @@ counts as a share), the beam's thin-walled sections take each wall segment's.
   40 equal Timoshenko elements, one section each, with a node where each web starts and ends.
   Where the section has no web (inboard of the first web, outboard of the last) no element is
   longer than half the chord, because the skins there bend between the edges on their own, over
-  a length of the order of the chord. A blade without webs keeps the equal elements.
+  a length of the order of the chord. A blade without webs keeps the equal elements. A node
+  also goes where a ply drop changes the membrane stiffness of its wall along the span by a
+  tenth or more: an element takes the plies at its middle, so a drop inside it would count for
+  the whole element or not at all, and the results would move with the number of elements.
+  Drops close together share a node, so `--elements` stays the scale of the mesh.
 - **`--junctions`.** Walls end at the faces of the walls they meet, so overlapping material counts
   once (anisotropic-section-model's `junctions="faces"`). The shell still runs its webs to the
   skin's mid-surface, so it is no referee for this option.

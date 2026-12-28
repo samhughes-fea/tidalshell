@@ -242,6 +242,58 @@ def test_beam_nodes_meet_the_web_ends_and_shorten_where_no_web_is():
                        np.linspace(0.0, 100.0, 11))
 
 
+def test_beam_nodes_meet_the_ply_drops_that_count():
+    """A node at each ply drop that changes its wall by a tenth or more: drops close together
+    share one, a node close by moves there, a web end stays, and a small drop adds nothing."""
+    def chord(z: float) -> float:
+        return 100.0
+
+    webs = np.array([0.0, 100.0])
+    plain = beam.span_nodes(0.0, 100.0, 10, webs, chord)
+    drops = np.array([[34.0, 0.5], [35.0, 0.5], [50.5, 0.2], [77.0, 0.05], [100.0, 1.0]])
+    z = beam.span_nodes(0.0, 100.0, 10, webs, chord, drops)
+
+    def has(nodes: np.ndarray, at: float) -> bool:
+        return bool(np.any(np.isclose(nodes, at)))
+
+    assert has(z, 34.5) and not has(z, 34.0) and not has(z, 35.0)  # one node for the two
+    assert has(z, 50.5) and not has(z, 50.0)                       # the node nearby moved
+    assert not has(z, 77.0) and z.size == plain.size + 1 and np.all(np.diff(z) > 0.0)
+    held = beam.span_nodes(0.0, 100.0, 10, np.array([0.0, 50.0, 100.0]), chord,
+                           np.array([[50.5, 0.2]]))
+    assert has(held, 50.0) and not has(held, 50.5)                 # a web end stands for it
+    assert np.array_equal(beam.span_nodes(0.0, 100.0, 10, webs, chord, np.empty((0, 2))), plain)
+
+
+def test_ply_drops_are_the_steps_of_a_layer_with_their_share_of_the_wall(blade):
+    """A layer whose thickness table steps from three plies to two drops a third of its own
+    stiffness there; on a wall that another layer shares, less; layers start and stop at their
+    ends with the whole of what they carry."""
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from implicit_geometry_kernel.structure.laws import TableLaw
+
+    extents = blade.layers.whole_plies.extents
+    first = next(e for e in extents if e.z_range is not None)
+    a, b = first.z_range
+    middle = 0.5 * (a + b)
+    stepped = replace(first, thickness=TableLaw(z=[a, middle, middle + 1e-9, b],
+                                                 values=[0.003, 0.003, 0.002, 0.002]))
+    other = replace(first, name=first.name + "#other", thickness=0.001)
+
+    def drops(*layers):
+        stub = SimpleNamespace(book=blade.book,
+                               layers=SimpleNamespace(whole_plies=SimpleNamespace(extents=layers)))
+        return {round(float(z), 6): float(share) for z, share in beam.ply_drops(stub)}
+
+    alone = drops(stepped)
+    assert alone[round(middle, 6)] == pytest.approx(1.0 / 3.0)
+    assert alone[round(a, 6)] == pytest.approx(1.0) and alone[round(b, 6)] == pytest.approx(1.0)
+    assert drops(stepped, other)[round(middle, 6)] == pytest.approx(0.25)
+    assert set(drops(other)) == {round(a, 6), round(b, 6)}
+
+
 @pytest.mark.parametrize("options", OPTIONS, ids=lambda o: o.label)
 def test_beams_follow_the_shell(blade, shell_results, options):
     """Mass and its centre, deflection and the first modes of each beam: one geometry, layup and

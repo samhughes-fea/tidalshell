@@ -93,7 +93,9 @@ from the same geometry and laminates, so their results can be compared one to on
   can be on together, and the shell can be solved with quadratic elements on the same mesh
   (2026-12-27, #103). The beams have a node at every
   web start and end, and a beam with section distortion reports its twist as the mean turn of
-  the section's wall, the quantity a rigid fit to the shell measures (2026-12-27, #104).
+  the section's wall, the quantity a rigid fit to the shell measures (2026-12-27, #104). A
+  node also goes where a ply drop changes its wall's stiffness by a tenth or more, so the
+  results no longer move with where the elements fall on the drops (2026-12-28, #NNN).
 
 * The coupled 6x6 sections of a windIO blade carry each wall segment's own layers, and its
   materials need to be admissible in plane stress only (2026-12-26, #66, #67).
