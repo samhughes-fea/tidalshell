@@ -167,6 +167,7 @@ def mid_plane_moves(mesh: Any) -> tuple[dict[int, np.ndarray], dict[str, float]]
     walls = [(list(e.node_ids), _normal(e), float(e.area), float(e.laminate.offset))
              for e in mesh.elements]
     at: dict[int, list[tuple[np.ndarray, float, float]]] = {i: [] for i in x}
+    # one partner per node: of three nodes within HAIR, one may move on its own
     twin: dict[int, int] = {}
     for ids, n, area, offset in walls:
         for a, b in zip(ids, (*ids[1:], ids[0]), strict=True):

@@ -132,7 +132,10 @@ one has it in its name and settings.
 
 - **`--curved-edges`** (with `--shell-order 2`) puts the mid-side nodes on the blade's surface
   instead of halfway along a straight edge. A node that lands more than a quarter of its edge
-  away from the middle, and the edges of an element that would fold, are put back.
+  away from the middle, and the edges of an element that would fold, are put back
+  (`edges_put_back` and `elements_straight` in the file). Smaller overshoots stay in: the kernel
+  places some mid-side nodes off the surface (its bug log BG-308). Do not take reference results
+  with this option on a blade whose kernel has that fault. The two options below work without it.
 - **`--mid-plane-nodes`** moves the skin's nodes from its outer face to the mid-planes of its
   laminates, in the plane of the section. The material stays where it is. With nodes on the outer face
   and straight edges, a closed section is too soft in torsion, and more so on a finer mesh (shell-fem bug
@@ -142,7 +145,12 @@ one has it in its name and settings.
 - **`--shear-factor laminate`** uses each laminate's own transverse shear correction instead of
   5/6, which hides the shear flexibility of a soft core behind its stiff faces.
 
-Compare a run with and without them before relying on either.
+The counts named here are printed when the shell is solved. Compare a run with and without the
+options before relying on either.
+
+shell-fem can refuse a sound shell with moved nodes as if its supports were missing, when two
+mesh stations are a hair apart (shell-fem bug log SO-007). Kernel 0.9.18 made such stations on
+some blades; tidalshell needs 0.9.19, which does not.
 
 `DIR/<blade>/` gets one file per model with the raw results: displacements at every node, each
 station's motion, frequencies, mass and its centre along the span, and the beams' 6 x 6 matrices,

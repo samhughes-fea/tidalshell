@@ -167,6 +167,17 @@ def test_a_result_names_tidalshells_commit_but_its_file_does_not(tmp_path, monke
     assert str(compare.load(first)["tidalshell_commit"]) == "abc"  # what it was solved with
 
 
+def test_a_run_prints_what_the_options_left_as_it_was(
+        model, blade, tmp_path, monkeypatch, capsys):  # noqa: F811
+    monkeypatch.setattr(run, "revisions", lambda _: {})
+    monkeypatch.setattr(shell, "build", lambda *_: model)
+    monkeypatch.setattr(shell, "solve", lambda *_: {"mass": np.array(1.0)})
+    monkeypatch.setattr(shell, "write_vtu", lambda *_: None)
+    run.run_blade(blade, tmp_path, (), shells=(ShellOptions(), ShellOptions(mid_plane=True)))
+    lines = [line for line in capsys.readouterr().out.splitlines() if "nodes_kept" in line]
+    assert len(lines) == 1 and "nodes_kept 0, offset_left 0." in lines[0]
+
+
 def test_curved_edges_are_refused_without_quadratic_elements(tmp_path, capsys):
     with pytest.raises(SystemExit):
         run.main(["any.yaml", "--out", str(tmp_path), "--curved-edges"])
