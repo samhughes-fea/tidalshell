@@ -21,7 +21,7 @@ Each repository has one role, shown on GitHub as a topic so that, for example,
 |---|---|---|---|
 | Guideline | `role-guideline` | repository-guidelines | General rules that every repository follows. No suite code, no blade data. |
 | Orchestrator | `role-orchestrator` | tidalshell | Composes tools and databases into runs, pins the suite, compares results with references. Owns no physics of its own. |
-| Tool | `role-tool` | implicit-geometry-kernel, laminate-constitutive-model, plybook, shell-fem, anisotropic-section-model, 1d-fem, bem, rotor-dynamics | One engineering capability, as an importable package with a public contract. Generic: never names a downstream project. |
+| Tool | `role-tool` | implicit-geometry-kernel, laminate-constitutive-model, plybook, shell-fem, anisotropic-section-model, 1d-fem, bem, rotor-dynamics, gci | One engineering capability, as an importable package with a public contract. Generic: never names a downstream project. |
 | Database | `role-database` | private (not named here) | Curated inputs and validation data, read by orchestrators such as tidalshell (not only tidalshell) and handed to the tools as data: the blade catalogue, the materials data and the design standards. No analysis code beyond format conversion, and never the outputs of the suite's own tools. |
 
 The topics are set from `repos.toml` with `python scripts/sync_repo_topics.py` (needs the
@@ -39,6 +39,7 @@ tidalshell                      orchestrator: imports every tool, reads the priv
   plybook                       -> implicit-geometry-kernel, laminate-constitutive-model
   anisotropic-section-model     -> laminate-constitutive-model
   bem, rotor-dynamics           -> nothing (tables and arrays in)
+  gci                           -> nothing (grid sizes and results in, as numbers)
   laminate-constitutive-model   -> nothing (NumPy only)
   implicit-geometry-kernel      -> nothing
 private databases              data only: read from separate checkouts, never imported
@@ -48,6 +49,7 @@ private databases              data only: read from separate checkouts, never im
 |---|---|---|
 | implicit-geometry-kernel | 1 | nothing |
 | bem | 1 | nothing (chord, twist and aerofoil coordinates arrive as inputs) |
+| gci | 1 (proposed) | nothing (grid sizes and results arrive as numbers) |
 | laminate-constitutive-model | 2 | nothing (NumPy only) |
 | plybook | 3 | implicit-geometry-kernel, laminate-constitutive-model (shell-fem, anisotropic-section-model and 1d-fem take its laminates through the maps and callbacks they already accept, so none of them imports it) |
 | shell-fem | 4 | implicit-geometry-kernel, laminate-constitutive-model |
@@ -348,6 +350,18 @@ rotor-dynamics assembles a rotor from blade modal models, hub, shaft and load se
 never computes blade modes or sections: centrifugal stiffening and the blade eigenproblem
 stay in the tool that produced the modes (1d-fem, later shell-fem).
 
+### Grid convergence: gci
+
+gci owns grid convergence and numerical uncertainty for any grid-based result (owner,
+2026-12-29): the observed order, the Richardson extrapolation, the grid convergence index
+and the verdict on whether the grids converge. Grid sizes and results go in as numbers, so
+it knows nothing of beams, shells or sections and imports no tool of the suite. The tool
+that has the mesh measures its grid size (such as shell-fem's `mesh_size`) and runs the
+grids. A tool's local checks choose their own grids and limits; tidalshell chooses them for
+checks across tools. No other repository keeps its own copy of the formula; the copies that
+remain are listed under
+[the grid convergence index](#known-overlaps-in-the-grid-convergence-index).
+
 ### Load cases: four meanings, four owners
 
 "Load case" names four different things in the suite. Use the qualified name.
@@ -591,6 +605,17 @@ still compute them in the structural tools:
 | 1d-fem `element_library/hydrostatic.py` | buoyancy from fluid density and displaced area | deprecated, removed in 1d-fem 0.9.0 |
 | shell-fem `element_library/added_mass.py` | flat-plate added mass from fluid density and chord | next: a coefficient from the caller, then the same deprecation; tidalshell does not use it |
 
+## Known overlaps in the grid convergence index
+
+gci owns the formula since 2026-12-29. Every copy below was run beside gci's
+`grid_convergence_index` (main, 9ead20a) on the same three-grid examples.
+
+| Where | What it does today | Against gci | State |
+|---|---|---|---|
+| shell-fem `processing/diagnostics/gci.py` (`grid_convergence_index`, `GCIResult`) | the same procedure, used by its `mesh_convergence_study` and by tidalshell | the same numbers in every example | waits on gci's fixes (gci #12) and first release |
+| tidalshell `scripts/partition_convergence.py` (`gci_table`), `examples/laminate_sampling_gci.py`, `tests/test_partition_gci.py` | no formula of its own: calls shell-fem's | the same numbers for all nine recorded results | calls gci once it is released and pinned |
+| 1d-fem `verification/` and `validation/` (`_richardson_gci`, 12 copies) | a formula for grids refined by exactly 2 each time | the same for converging results at that ratio; no value for an oscillating result, and a wrong one at any other ratio | reports only, outside the package; to call gci once it is released |
+
 ## Adapter work still to do
 
 Each item brings the suite into line with G-0024 (one adapter per program, owned by the
@@ -658,9 +683,10 @@ Ask in order and stop at the first yes:
 6. Does it need the full 3D shell or solid model? shell-fem.
 7. Is it a fluid load on one blade, in air or water, from its outer shape? bem.
 8. Does it couple several blades through a hub and shaft? rotor-dynamics.
-9. Is it an input or a published result, not computed by the suite? A private
+9. Is it how far a result on a grid is from its grid-free value, whatever the result? gci.
+10. Is it an input or a published result, not computed by the suite? A private
    database (blades, measured materials or design standards).
-10. Is it about running, comparing or reporting the tools together, or a program no
+11. Is it about running, comparing or reporting the tools together, or a program no
     single tool's own checks need? tidalshell. (A program one tool's local checks use
     is that tool's adapter, G-0024.)
 

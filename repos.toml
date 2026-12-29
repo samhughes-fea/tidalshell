@@ -282,6 +282,23 @@ never = [
 ]
 imports = []
 
+[repos.gci]
+role = "tool"
+private = false
+package = "gci"
+summary = "How far is a grid-based result from its grid-free value? Grid convergence and numerical uncertainty."
+owns = [
+  "the observed order, Richardson extrapolation and the grid convergence index of any result on three or more grids (Celik et al. 2008, ASME V&V 20)",
+  "whether a set of grids shows convergence: asymptotic, oscillating, diverging",
+  "reports, plots and tables of a grid convergence study, for values handed to it",
+]
+never = [
+  "a mesh, a solver or a mesh-size measure read from a tool's own mesh object (the tool that has the mesh)",
+  "running a study: which grids, which results and the limit they are judged by (the tool for its local checks, tidalshell across tools)",
+  "beam, shell or section theory, or data of a blade",
+]
+imports = []
+
 [frames]
 R = "implicit-geometry-kernel"
 B = "implicit-geometry-kernel"
