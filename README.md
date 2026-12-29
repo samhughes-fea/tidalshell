@@ -54,6 +54,13 @@ per critical state -> ply stresses and Tsai-Wu, Tsai-Hill, Hashin and maximum-st
 indices (`tidalshell.strength`, FI = 1 / strength ratio, no partial safety factors). Every
 number from this chain is a placeholder until real site data and factors are supplied.
 
+On a sealed blade the water presses on the plate that closes the tip as well as on the skin.
+That plate gets no hydrodynamic pressure, because the blade-element loads are per section; each
+case's summary gives the most it could be (`tip_closure_hydrodynamic`, the dynamic pressure at
+the tip times the plate's area: up to about 2.5 kN on the 12 m example, which can be more than
+the water's own force on the plate when the blade points up). Run a tidal blade that is out of
+the water, for example a test in air, with `hydrostatic=False`.
+
 ### External tools (`tools/`)
 
 Full new-machine setup (all tools, sources, commands): `docs/setup.md`; check with

@@ -224,15 +224,59 @@ def test_water_pressure_on_the_sealed_blade_is_its_buoyancy(model: BladeModel,
     depth = float(case.depth_of(centre, model.blade.hub_radius, site)[0])
     assert force[tip].sum(axis=0) == pytest.approx([0.0, 0.0, -site.rho * G * depth * tip_area])
 
-    # the open root: its area closes the surface, its centre is on the pitch axis
-    root_area = float((n[e, 2] * area[e]).sum())
-    root = site.rho * G * float(case.depth_of(np.zeros(3), model.blade.hub_radius, site)[0])
-    total = force.sum(axis=0) + np.array([0.0, 0.0, root * root_area])
-    x = c[e]  # six times the volume under each quad's two triangles, seen from the root centre
-    volume = (np.einsum("ij,ij->", x[:, 0], np.cross(x[:, 1], x[:, 2]))
-              + np.einsum("ij,ij->", x[:, 0], np.cross(x[:, 2], x[:, 3]))) / 6.0
+    # the skin's own edge at each end, apart from the plates that close them
+    ends = _edge_loops(m.quads[e[~tip]], m.xyz, model.blade.span)
+    assert tip_area == pytest.approx(-_loop_area(ends["tip"]), rel=1e-9)
+
+    # close the root with triangles on its edge loop, from its centre (the origin)
+    a, b = ends["root"][:, 0], ends["root"][:, 1]
+    down = np.cross(b, a) / 2.0  # area times the outward normal, -z
+    assert down[:, 2].sum() == pytest.approx(-_loop_area(ends["root"]), rel=1e-9)
+    force_sum, moment = force.sum(axis=0), np.cross(m.centroids()[e], force).sum(axis=0)
+    for point in (a / 2.0, b / 2.0, (a + b) / 2.0):  # exact for a quadratic integrand
+        q = site.rho * G * case.depth_of(point, hub, site)
+        part = -(q / 3.0)[:, None] * down
+        force_sum = force_sum + part.sum(axis=0)
+        moment = moment + np.cross(point, part).sum(axis=0)
+
+    # the volume inside, from tetrahedra on the origin (none stands on the root plane)
+    x = np.concatenate([c[e][:, [0, 1, 2]], c[e][:, [0, 2, 3]]])
+    six = np.einsum("ij,ij->i", x[:, 0], np.cross(x[:, 1], x[:, 2]))
+    volume = six.sum() / 6.0
+    middle = (six[:, None] * x.sum(axis=1)).sum(axis=0) / 24.0 / volume
     buoyancy = site.rho * G * volume
-    assert total == pytest.approx(buoyancy * case.up(), abs=2e-3 * buoyancy)
+    assert force_sum == pytest.approx(buoyancy * case.up(), abs=5e-4 * buoyancy)
+    assert moment == pytest.approx(np.cross(middle, buoyancy * case.up()),
+                                   abs=5e-4 * buoyancy * model.blade.span)
+
+
+def _edge_loops(quads: np.ndarray, xyz: np.ndarray, span: float) -> dict[str, np.ndarray]:
+    """The directed free edges ``(n, 2, 3)`` of the skin at its root and its tip."""
+    edges = {(int(q[k]), int(q[(k + 1) % 4])) for q in quads for k in range(4)}
+    assert quads.min() >= 0  # the skin is quads only
+    free = np.array([edge for edge in edges if edge[::-1] not in edges])
+    ends = xyz[free]
+    tip = np.isclose(ends[:, :, 2], span).all(axis=1)
+    root = np.isclose(ends[:, :, 2], 0.0).all(axis=1)
+    assert (tip | root).all()
+    return {"tip": ends[tip], "root": ends[root]}
+
+
+def _loop_area(edges: np.ndarray) -> float:
+    """The area inside directed edges, positive when they run counter-clockwise about +z."""
+    return float(np.cross(edges[:, 0], edges[:, 1])[:, 2].sum() / 2.0)
+
+
+def test_the_summary_says_what_the_tip_closure_does_not_carry(
+        model: BladeModel, builder: DesignLoadBuilder) -> None:
+    case = tidal_cases()["rated"].at(0.0)
+    built = builder.build(model, case)
+    area = model.mesh.areas()[model.mesh.tags["tip_elements"]].sum()
+    r_tip = model.blade.hub_radius + model.blade.span
+    speed2 = float(case.inflow(Site())(np.array([r_tip]))[0]) ** 2 + (built.omega * r_tip) ** 2
+    left_out = built.summary["tip_closure_hydrodynamic"]
+    assert left_out["applied"] is False
+    assert left_out["up_to_N"] == pytest.approx(0.5 * 1025.0 * speed2 * area)
 
 
 def test_flooded_blade_has_no_water_pressure_on_its_tip(model: BladeModel,
