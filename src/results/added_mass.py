@@ -12,6 +12,20 @@ heave and torsion, and on the section's pitch. This is a potential-flow model,
 not a measured frequency in water. The fluid density is the run's density, with
 its source.
 
+Limits of the coefficients, each of which moves the frequencies in water:
+
+- **Bending reads low, more so in higher modes.** Every strip is part of an endless
+  plate, so the water that flows along the span and round the tip is left out. bem's
+  ``finite_plate_added_mass`` has it, as a matrix along the span that 1d-fem cannot take yet.
+- **Twist reads low on thick sections.** The pitch inertia is a thin plate's. An ellipse of
+  thickness ratio ``t`` has ``(1 - t**2)**2`` of it, so the plate is 13 % too heavy at
+  ``t`` = 0.24, 42 % at 0.4, and a round root should have none. bem's
+  ``plate_added_inertia_per_length`` takes a ``thickness_ratio``; none is passed here.
+- **Edgewise reads high.** Motion along the chord carries no added mass. An ellipse has
+  ``t**2`` of its flapwise value, which matters on a light hollow blade.
+
+bem's manual derives them (R7 and R8, section 6).
+
 Buoyancy (``Buoyancy``) is the other half of the blade in water. The kernel's
 ``oml_area`` gives each element's displaced area and its centroid in B (a
 sealed blade), bem the buoyancy ``rho g A`` per length; 1d-fem's ``hydrostatic``
