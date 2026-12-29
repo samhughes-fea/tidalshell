@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import MISSING, fields, replace
 from pathlib import Path
 
 import numpy as np
@@ -184,13 +184,62 @@ def test_case_loads_are_consistent(model: BladeModel, builder: DesignLoadBuilder
     per_blade = dry.hydro.bem.thrust / model.params.aero.n_blades
     assert fy == pytest.approx(per_blade, rel=0.05)
     wet = builder.build(model, case)
-    hs = _pressure(wet.loads).gauge_pressure - p.gauge_pressure
-    depth = case.depth_of(m.centroids()[e], model.blade.hub_radius, Site())
+    # the mapped elements come first, then the plate that closes the tip: water pressure only
+    q = _pressure(wet.loads)
+    tip = m.tags["tip_elements"]
+    assert np.array_equal(q.element_ids, np.concatenate([p.element_ids, tip + 1]))
+    hs = q.gauge_pressure - np.concatenate([p.gauge_pressure, np.zeros(tip.size)])
+    depth = case.depth_of(m.centroids()[np.concatenate([e, tip])], model.blade.hub_radius, Site())
     assert hs == pytest.approx(1025.0 * G * depth, rel=1e-12)
     grav = next(x for x in wet.loads if isinstance(x, GravityLoad))
     assert grav.direction == case.gravity_direction()
     rotating = any(isinstance(x, CentrifugalLoad) for x in wet.loads)
     assert rotating == (case.omega is None or case.omega > 0)
+
+
+@pytest.mark.parametrize("azimuth", [0.0, 90.0, 180.0])
+def test_water_pressure_on_the_sealed_blade_is_its_buoyancy(model: BladeModel,
+                                                            azimuth: float) -> None:
+    """Archimedes: on the skin, the tip plate and the root plane together, the still water's
+    pressure is ``rho g V`` upwards. The tip plate alone carries depth pressure times area."""
+    from bem import AerodynamicLoadCase
+
+    m, site = model.mesh, Site()
+    case = replace(tidal_cases()["parked"], omega=0.0).at(azimuth)
+    hub, zero = model.blade.hub_radius, np.zeros(2)
+    still = AerodynamicLoadCase(
+        **{f.name: zero for f in fields(AerodynamicLoadCase)
+           if f.default is MISSING and f.default_factory is MISSING}
+        | {"r_m": np.array([hub, hub + model.blade.span])})
+    load = _pressure(DesignLoadBuilder(None, site).build(model, case, section_load=still).loads)
+    e = np.asarray(load.element_ids) - 1
+    n, area, c = m.normals(), m.areas(), m.corners()
+    force = -load.gauge_pressure[:, None] * n[e] * area[e][:, None]
+
+    tip = np.isin(e, m.tags["tip_elements"])
+    assert tip.sum() == m.tags["tip_elements"].size > 0
+    assert n[e[tip], 2] == pytest.approx(1.0)
+    tip_area = area[e[tip]].sum()
+    centre = (m.centroids()[e[tip]] * area[e[tip], None]).sum(axis=0) / tip_area
+    depth = float(case.depth_of(centre, model.blade.hub_radius, site)[0])
+    assert force[tip].sum(axis=0) == pytest.approx([0.0, 0.0, -site.rho * G * depth * tip_area])
+
+    # the open root: its area closes the surface, its centre is on the pitch axis
+    root_area = float((n[e, 2] * area[e]).sum())
+    root = site.rho * G * float(case.depth_of(np.zeros(3), model.blade.hub_radius, site)[0])
+    total = force.sum(axis=0) + [0.0, 0.0, root * root_area]
+    x = c[e]  # six times the volume under each quad's two triangles, seen from the root centre
+    volume = (np.einsum("ij,ij->", x[:, 0], np.cross(x[:, 1], x[:, 2]))
+              + np.einsum("ij,ij->", x[:, 0], np.cross(x[:, 2], x[:, 3]))) / 6.0
+    buoyancy = site.rho * G * volume
+    assert total == pytest.approx(buoyancy * case.up(), abs=2e-3 * buoyancy)
+
+
+def test_flooded_blade_has_no_water_pressure_on_its_tip(model: BladeModel,
+                                                        builder: DesignLoadBuilder) -> None:
+    case = replace(tidal_cases()["parked"], hydrostatic=False)
+    ids = np.asarray(_pressure(builder.build(model, case).loads).element_ids) - 1
+    assert not np.isin(ids, model.mesh.tags["tip_elements"]).any()
 
 
 # ----------------------------------------------------------------------------- wind cases
