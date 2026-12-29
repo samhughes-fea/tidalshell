@@ -8,12 +8,16 @@ where a panel bends within a few elements.
 Line loads act on each mesh station: a force is spread over the section's walls by their length,
 and a shear flow round the outer loop (Bredt) brings its line of action to the reference axis; a
 torque is that shear flow alone.
+
+``shell_reference`` has options that take the model nearer to the blade: curved edges, nodes on the
+laminates' mid-planes and each laminate's own shear correction. All are off by default.
 """
 
 from __future__ import annotations
 
 import base64
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -150,6 +154,10 @@ class ShellModel:
     held: Any
     cases: tuple[Any, ...]  # one LoadCase per name in CASES
     rings: tuple[Ring, ...]
+    #: the mid-side node of an edge (its corners' ids, the lower first) where it is not halfway
+    middle: Mapping[tuple[int, int], np.ndarray] = field(default_factory=dict)
+    #: what ``shell_reference.refine`` had to leave as it was
+    report: Mapping[str, float] = field(default_factory=dict)
 
     @property
     def mesh(self) -> Any:
@@ -159,7 +167,7 @@ class ShellModel:
 def build(blade: Blade, element_size: float) -> ShellModel:
     """The shell model of ``blade`` with the load cases of ``CASES``, ready to solve."""
     from laminate_constitutive_model import FSDTModel
-    from shell_fem import BladeBuilder, BoundaryConditions, LoadCase
+    from shell_fem import BladeBuilder, BoundaryConditions
 
     shell = blade.layers.shell_mesh(blade.geometry, element_size)
     exclude = ("tip_closure",) if "tip_closure" in shell.surface else ()
@@ -167,6 +175,13 @@ def build(blade: Blade, element_size: float) -> ShellModel:
         blade.book.laminate, FSDTModel())
     held = BoundaryConditions().clamp(model.nodes("root"))
     at = rings(shell, blade)
+    return ShellModel(shell, model, held, load_cases(at, blade.length), tuple(at))
+
+
+def load_cases(at: Sequence[Ring], length: float) -> tuple[Any, ...]:
+    """shell-fem's load case of each name in ``CASES`` on the mesh stations ``at``."""
+    from shell_fem import LoadCase
+
     z = np.array([ring.z for ring in at])
     cases = []
     for name in CASES:
@@ -175,19 +190,19 @@ def build(blade: Blade, element_size: float) -> ShellModel:
             # B's X is the kernel's y, B's Y its x
             case.add_body_load((0.0, GRAVITY, 0.0) if name == "gX" else (GRAVITY, 0.0, 0.0))
         else:
-            for ring, load in zip(at, station_shares(z, name, blade.length), strict=True):
+            for ring, load in zip(at, station_shares(z, name, length), strict=True):
                 for node, force in zip(ring.nodes, section_loads(ring, load), strict=True):
                     for dof, value in enumerate(force):
                         case.add_nodal_load(int(node) + 1, dof, float(value))
         cases.append(case)
-    return ShellModel(shell, model, held, tuple(cases), tuple(at))
+    return tuple(cases)
 
 
 def quadratic(model: ShellModel) -> tuple[Any, Any]:
     """shell-fem's mesh and supports of ``model`` with quadratic elements: the same corner nodes
-    and laminates, and a node at the middle of each edge (the edges stay straight). The loads of
-    ``model.cases`` act on corner nodes and hold for it as they are."""
-    from laminate_constitutive_model import FSDTModel
+    and laminates, and a node at the middle of each edge (the edges stay straight), or where
+    ``model.middle`` puts it. The loads of ``model.cases`` act on corner nodes and hold for it as
+    they are."""
     from shell_fem import BoundaryConditions, FEAMesh
 
     linear = model.mesh
@@ -199,11 +214,12 @@ def quadratic(model: ShellModel) -> tuple[Any, Any]:
         for a, b in zip(corners, (*corners[1:], corners[0]), strict=True):
             edge = (min(a, b), max(a, b))
             if edge not in middle:
-                mesh.add_node(new, (linear.node_coordinates(a) + linear.node_coordinates(b)) / 2)
+                halfway = (linear.node_coordinates(a) + linear.node_coordinates(b)) / 2
+                mesh.add_node(new, model.middle.get(edge, halfway))
                 middle[edge] = new
                 new += 1
             extra.append(middle[edge])
-        mesh.add_element(e.element_id, corners + extra, e.laminate, FSDTModel(),
+        mesh.add_element(e.element_id, corners + extra, e.laminate, e.kinematics,
                          element_type="quad8_curved" if len(corners) == 4 else "tri6",
                          material_axis=e.frame[0])
     root = {i for i, _ in model.held.numeric_prescribed()}
@@ -241,6 +257,8 @@ def solve(model: ShellModel, modes: int, order: int = 1) -> dict[str, np.ndarray
         "frequencies_hz": np.asarray(free.frequencies_hz, dtype=float),
         "mass": np.array(weight.sum()),
         "mass_centre_z": np.array(weight @ height / weight.sum()),
+        "drilling_factor": np.array(_drilling_factor(mesh)),
+        **{name: np.array(value) for name, value in model.report.items()},
     }
     shapes = np.asarray(free.modes, dtype=float)
     fields = {name: nodal(np.array([s.node_displacement(int(i))[:3] for i in ids]))
@@ -251,6 +269,14 @@ def solve(model: ShellModel, modes: int, order: int = 1) -> dict[str, np.ndarray
         out[f"u_{name}"] = u
         out[f"motion_{name}"] = np.array([section_motion(ring, u[ring.nodes]) for ring in at])
     return out
+
+
+def _drilling_factor(mesh: Any) -> float:
+    """shell-fem's stiffness against the rotation about the wall's normal, over its membrane one."""
+    found = {float(e.drilling_factor) for e in mesh.elements}
+    if len(found) != 1:
+        raise ValueError(f"the elements have different drilling factors: {sorted(found)}")
+    return found.pop()
 
 
 def _mode_translations(mesh: Any, shapes: np.ndarray, k: int) -> np.ndarray:

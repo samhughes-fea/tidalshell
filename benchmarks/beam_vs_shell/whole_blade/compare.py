@@ -92,7 +92,11 @@ def report(shell_path: str | Path, beam_paths: Sequence[str | Path]) -> str:
         if b["settings"]["windio_sha256"] != shell["settings"]["windio_sha256"]:
             raise ValueError(f"{path} is a beam of another blade file than {shell_path}")
     order = shell["settings"].get("element_order", 1)  # not in results before 2026-12-27
-    lines = [f"  against the shell with {'quadratic' if order == 2 else 'linear'} elements",
+    options = "".join(f", {text}" for key, text in (
+        ("curved_edges", "curved edges"), ("nodes", "nodes on the laminates' mid-planes"),
+        ("shear_factor", "each laminate's own shear factor")) if key in shell["settings"])
+    kind = "quadratic" if order == 2 else "linear"
+    lines = [f"  against the shell with {kind} elements{options}",
              f"  mass, kg: shell {float(shell['mass']):.0f}" + "".join(
                  f", {label(b)} {float(b['mass']):.0f}" for b in beams)]
     if all("mass_centre_z" in r for r in (shell, *beams)):  # not in results before 2026-12-27
