@@ -147,7 +147,8 @@ one has it in its name and settings.
   and straight edges, a closed section is too soft in torsion, and more so on a finer mesh (shell-fem bug
   log SO-006). Where walls with different offsets share a node, part of the offset is left
   (`offset_left` in the file, by area), and a node stays where its move would spoil an element
-  (`nodes_kept`). Overlaps at corners go, so the mass falls a little.
+  (`nodes_kept`). A web's nodes follow its feet, each in proportion, so the webs end at the skins'
+  middles on any mesh. Overlaps at corners go, so the mass falls a little.
 - **`--shear-factor laminate`** uses each laminate's own transverse shear correction instead of
   5/6, which hides the shear flexibility of a soft core behind its stiff faces.
 

@@ -5,6 +5,7 @@ test_beam_vs_shell_whole_blade.py."""
 from __future__ import annotations
 
 from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +90,46 @@ def test_a_node_stays_where_its_move_would_spoil_an_element():
     moves, report = shell_reference.mid_plane_moves(mesh)
     assert not moves[3].any() and report["nodes_kept"] >= 2
     assert abs(np.linalg.norm(moves[1]) - 0.01) < 1e-3
+
+
+def _box_with_a_web(high: int) -> tuple[Any, list[int]]:
+    """A box beam's skins, thick and drawn on their outer faces, joined by a thin web of ``high``
+    elements on its own middle; and the web's nodes at one end, foot to foot."""
+    pytest.importorskip("shell_fem")
+    from laminate_constitutive_model import FSDTModel, Laminate, create_default_library
+    from shell_fem import FEAMesh
+
+    glass = create_default_library().get("E-glass/epoxy")
+    skin = Laminate.from_angles(glass, [0.0, 0.0], 0.02, offset=0.02)
+    web = Laminate.from_angles(glass, [0.0], 0.005)
+    mesh, across = FEAMesh(), [-0.2, 0.0, 0.2]
+    at = [(y, 0.1) for y in across] + [(y, -0.1) for y in across]
+    at += [(0.0, 0.1 - 0.2 * k / high) for k in range(1, high)]
+    n = len(at)
+    for k in range(2):
+        for j, (y, z) in enumerate(at):
+            mesh.add_node(1 + n * k + j, (y, z, 0.1 * k))
+    chain = [1, *range(6, n), 4]
+    walls = [(0, 1, skin), (1, 2, skin), (4, 3, skin), (5, 4, skin)]
+    walls += [(a, b, web) for a, b in pairwise(chain)]
+    for number, (a, b, laminate) in enumerate(walls, start=1):
+        mesh.add_element(number, [1 + a, 1 + b, 1 + n + b, 1 + n + a], laminate, FSDTModel(),
+                         material_axis=(0.0, 0.0, 1.0))
+    return mesh, [1 + j for j in chain]
+
+
+@pytest.mark.parametrize("high", [4, 10, 25])
+def test_a_webs_nodes_follow_its_feet_on_any_mesh(high):
+    """The feet move 20 mm to the skins' middles, more than half of a small element's height: every
+    node of the web gives way in proportion, so no foot is left on the outer face."""
+    mesh, web = _box_with_a_web(high)
+    moves, report = shell_reference.mid_plane_moves(mesh)
+    height = np.array([mesh.node_coordinates(i)[1] for i in web])
+    signs = {np.sign(moves[web[0]][1]), np.sign(moves[web[-1]][1])}
+    assert signs == {-1.0, 1.0}
+    np.testing.assert_allclose([moves[i][1] for i in web], -0.2 * height, atol=1e-12)
+    np.testing.assert_allclose([moves[i][0] for i in web], 0.0, atol=1e-12)
+    assert report["nodes_kept"] == 0 and report["offset_left"] < 1e-9
 
 
 def test_the_shear_option_changes_the_kinematics_alone():

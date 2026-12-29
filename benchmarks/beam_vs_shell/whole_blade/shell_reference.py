@@ -163,8 +163,8 @@ def mid_plane_moves(mesh: Any) -> tuple[dict[int, np.ndarray], dict[str, float]]
 
     A node's move ``d`` solves ``n . d = offset`` for the walls that meet there, ``n`` their normals
     in the section's plane, by least squares weighted by area. Walls drawn on their mid-planes
-    already (webs) are left out, so a web's foot follows the skin. A node whose move would
-    spoil an element stays."""
+    already (webs) are left out, so a web's foot follows the skin, and the web's own nodes follow
+    its feet (:func:`_follow`). A node whose move would spoil an element stays."""
     x = {i: np.asarray(mesh.node_coordinates(i), dtype=float) for i in mesh.node_ids}
     walls = [(list(e.node_ids), _normal(e), float(e.area), float(e.laminate.offset))
              for e in mesh.elements]
@@ -192,6 +192,7 @@ def mid_plane_moves(mesh: Any) -> tuple[dict[int, np.ndarray], dict[str, float]]
         moves[i] = move * min(1.0, far / max(float(np.linalg.norm(move)), 1e-30))
     for a, b in twin.items():
         moves[a] = moves[b] = (moves[a] + moves[b]) / 2
+    _follow(moves, x, {i for i, here in at.items() if not here}, walls)
     kept: set[int] = set()
     for _ in range(ROUNDS):
         bad = [ids for ids, *_ in walls
@@ -211,6 +212,44 @@ def mid_plane_moves(mesh: Any) -> tuple[dict[int, np.ndarray], dict[str, float]]
     left = sum(area * abs(offset - n[:2] @ np.mean([moves[i] for i in ids], axis=0))
                for ids, n, area, offset in walls)
     return moves, {"nodes_kept": len(kept), "offset_left": float(left / before) if before else 0.0}
+
+
+def _follow(moves: dict[int, np.ndarray], x: Mapping[int, np.ndarray], free: set[int],
+            walls: Iterable[tuple[list[int], np.ndarray, float, float]]) -> None:
+    """Spread the moves of a web's feet over the web's own nodes, ``free``, those no wall with an
+    offset holds: each takes the mean of its neighbours' moves, the nearer ones counting more, so a
+    web that is one strip of elements high keeps its nodes' places between its feet. Without it the
+    elements beside the feet alone give up the whole move, and small ones are spoilt by it."""
+    from scipy.sparse import csc_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.sparse.linalg import splu
+
+    row = {i: k for k, i in enumerate(sorted(free))}
+    n = len(row)
+    entries: list[tuple[int, int, float]] = []
+    known, held = np.zeros((n, 2)), np.zeros(n)
+    for a, b in {(min(e), max(e)) for ids, *_ in walls
+                 for e in zip(ids, (*ids[1:], ids[0]), strict=True)}:
+        near = 1.0 / max(float(np.linalg.norm(x[a] - x[b])), HAIR)
+        for i, j in ((a, b), (b, a)):
+            if i in row and j in row:
+                entries += [(row[i], row[i], near), (row[i], row[j], -near)]
+            elif i in row:
+                entries.append((row[i], row[i], near))
+                known[row[i]] += near * moves[j]
+                held[row[i]] = 1.0
+    if not entries:
+        return
+    rows, columns, values = zip(*entries, strict=True)
+    matrix = csc_matrix((values, (rows, columns)), shape=(n, n))
+    _, part = connected_components(matrix, directed=False)
+    # a part that meets no wall with an offset has nothing to follow, and stays
+    use = np.flatnonzero(np.bincount(part, weights=held)[part] > 0)
+    found = np.zeros((n, 2))
+    if use.size:
+        found[use] = splu(matrix[use][:, use].tocsc()).solve(known[use])
+    for i, k in row.items():
+        moves[i] = found[k]
 
 
 # ------------------------------------------------------------------ curved edges
