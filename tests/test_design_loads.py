@@ -227,7 +227,7 @@ def test_water_pressure_on_the_sealed_blade_is_its_buoyancy(model: BladeModel,
     # the open root: its area closes the surface, its centre is on the pitch axis
     root_area = float((n[e, 2] * area[e]).sum())
     root = site.rho * G * float(case.depth_of(np.zeros(3), model.blade.hub_radius, site)[0])
-    total = force.sum(axis=0) + [0.0, 0.0, root * root_area]
+    total = force.sum(axis=0) + np.array([0.0, 0.0, root * root_area])
     x = c[e]  # six times the volume under each quad's two triangles, seen from the root centre
     volume = (np.einsum("ij,ij->", x[:, 0], np.cross(x[:, 1], x[:, 2]))
               + np.einsum("ij,ij->", x[:, 0], np.cross(x[:, 2], x[:, 3]))) / 6.0
