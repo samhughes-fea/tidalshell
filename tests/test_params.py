@@ -8,10 +8,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from tidalshell.app import _say_default_ribs
 from tidalshell.core.errors import ParameterError
 from tidalshell.factories import library_from_params
 from tidalshell.model_options import ModelOptions
-from tidalshell.params import LayupSpec, ModelParams, PlyGroupSpec, from_dict, json_schema
+from tidalshell.params import LayupSpec, ModelParams, PlyGroupSpec, from_dict, json_schema, to_dict
 
 
 def test_json_round_trip(tmp_path: Path) -> None:
@@ -88,3 +89,19 @@ def test_layup_order_and_drops() -> None:
     lib_inside = library_from_params(replace(p, layups=tuple(
         replace(named.get(s.name, s), base_inside=True) for s in p.layups)))
     assert lib_inside.layup("spar_cap").plies_at(0.0)[-1].material == "biax_glass"
+
+
+def test_default_ribs_are_said_and_written_ones_are_not(
+        caplog: pytest.LogCaptureFixture) -> None:
+    default = ModelParams()
+    _say_default_ribs(default.structure)
+    assert "rib_root at 0.8 m (layup rib), rib_mid at 6 m (layup rib)" in caplog.text
+    caplog.clear()
+    _say_default_ribs(from_dict(ModelParams, {"structure": {"skin_layup": "skin"}}).structure)
+    assert "added the default" in caplog.text
+    caplog.clear()
+    written = from_dict(ModelParams, to_dict(default)).structure  # the same two, spelt out
+    assert written.ribs == default.structure.ribs
+    _say_default_ribs(written)
+    _say_default_ribs(replace(default.structure, ribs=()))
+    assert not caplog.text

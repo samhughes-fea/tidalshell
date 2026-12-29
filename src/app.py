@@ -42,7 +42,7 @@ from .mesh.axes import ChordDirections, MaterialAxes, MaterialAxisCalculator
 from .mesh.edges import unique_edges
 from .mesh.quality import ASPECT_GATE, QualityMetrics, aspect_warnings, quality
 from .mesh.shell import ShellMesh
-from .params import ModelParams
+from .params import ModelParams, StructureParams
 from .solvers.runner import NASTRAN_DIALECT, SolverDialect
 
 if TYPE_CHECKING:
@@ -109,6 +109,18 @@ def apply_preset(params: ModelParams, preset: str) -> ModelParams:
                                         span_element_size=m.span_element_size * fs))
 
 
+def _say_default_ribs(structure: StructureParams) -> None:
+    """Log the ribs a blade has only because its parameters name none.
+
+    The default is told from the same two ribs written out by identity: a
+    parameter that is left out keeps the class's own tuple.
+    """
+    if structure.ribs is StructureParams.ribs:
+        ribs = ", ".join(f"{r.name} at {r.z:g} m (layup {r.layup})" for r in structure.ribs)
+        log.warning("the parameters name no ribs: added the default %s; "
+                    "give an empty list of ribs for none", ribs)
+
+
 @dataclass
 class BladeModelBuilder:
     """Parametric blade -> kernel shell mesh with partition properties.
@@ -129,6 +141,7 @@ class BladeModelBuilder:
         geometry = geometry_from_params(params.blade)
         library = library_from_params(params)
         features = blade_features(params.structure, params.blade.span)
+        _say_default_ribs(params.structure)
         h = min(params.mesh.chord_element_size, params.mesh.span_element_size)
         t = time.perf_counter()
         blade = kernel_blade_from_params(params, library)
