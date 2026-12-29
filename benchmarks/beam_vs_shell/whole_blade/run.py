@@ -150,10 +150,10 @@ def run_blade(blade: Blade, out: Path, options: Sequence[beam.BeamOptions],
         if not built:
             built.append(shell.build(blade, element_size))
         model = shell_reference.refine(built[0], blade, option)
-        if model.report:
-            print("  " + ", ".join(f"{name} {value:g}" for name, value in model.report.items()),
-                  flush=True)
         results = shell.solve(model, modes, option.order)
+        left = {name: results[name] for name in shell_reference.COUNTS if name in results}
+        if left:
+            print("  " + ", ".join(f"{name} {value:g}" for name, value in left.items()), flush=True)
         shell.write_vtu(model, results, path.with_suffix(".vtu"))
         return results
 

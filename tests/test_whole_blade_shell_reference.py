@@ -172,7 +172,8 @@ def test_a_run_prints_what_the_options_left_as_it_was(
     monkeypatch.setattr(run, "revisions", lambda _: {})
     monkeypatch.setattr(run, "tidalshell_commit", lambda: "abc")
     monkeypatch.setattr(shell, "build", lambda *_: model)
-    monkeypatch.setattr(shell, "solve", lambda *_: {"mass": np.array(1.0)})
+    monkeypatch.setattr(shell, "solve", lambda model, *_: {
+        name: np.array(value) for name, value in model.report.items()})
     monkeypatch.setattr(shell, "write_vtu", lambda *_: None)
     run.run_blade(blade, tmp_path, (), shells=(ShellOptions(), ShellOptions(mid_plane=True)))
     lines = [line for line in capsys.readouterr().out.splitlines() if "nodes_kept" in line]

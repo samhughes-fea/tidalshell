@@ -41,6 +41,8 @@ HAIR = 1e-3
 KEEP_AREA, KEEP_CORNER = 0.5, 0.25
 #: Rounds of putting nodes back; each round only adds to the last, so few are needed.
 ROUNDS = 30
+#: What the options had to leave as it was, in a result's file.
+COUNTS = ("nodes_kept", "offset_left", "edges_put_back", "elements_straight")
 
 Edge = tuple[int, int]
 
@@ -83,6 +85,8 @@ def refine(model: Any, blade: Any, options: ShellOptions) -> Any:
     """``model`` (``shell.ShellModel``) with ``options``; the same model when none is on."""
     from . import shell as plain
 
+    if not (options.curved or options.mid_plane or options.shear != "5/6"):
+        return model
     moves = {i: np.zeros(2) for i in model.mesh.node_ids}
     middle, report = {}, {}
     if options.mid_plane:
@@ -90,8 +94,6 @@ def refine(model: Any, blade: Any, options: ShellOptions) -> Any:
     if options.curved:
         middle, curved = curved_middles(model, blade, moves if options.mid_plane else None)
         report |= curved
-    if not (options.curved or options.mid_plane or options.shear != "5/6"):
-        return model
     mesh, surface = model.mesh, model.shell
     if options.mid_plane or options.shear != "5/6":
         mesh = _rebuilt(model.mesh, moves, options.shear)
