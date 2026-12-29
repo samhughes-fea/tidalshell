@@ -532,9 +532,25 @@
     "scalar": "(self, z: 'float') -> 'float'"
    }
   },
+  "tidalshell.core.format_float": {
+   "kind": "function",
+   "signature": "(value: 'float', width: 'int' = 8) -> 'str'"
+  },
+  "tidalshell.core.large_card": {
+   "kind": "function",
+   "signature": "(fields: 'Sequence[Field]') -> 'list[str]'"
+  },
   "tidalshell.core.section_x_axis": {
    "kind": "function",
    "signature": "(path: 'SweepPath', z: 'FloatArray') -> 'FloatArray'"
+  },
+  "tidalshell.core.small_card": {
+   "kind": "function",
+   "signature": "(fields: 'Sequence[Field]') -> 'list[str]'"
+  },
+  "tidalshell.core.write_lines": {
+   "kind": "function",
+   "signature": "(handle: 'object', lines: 'Iterable[str]') -> 'None'"
   },
   "tidalshell.export.AbaqusDeckWriter": {
    "kind": "class",
@@ -648,12 +664,10 @@
    "signature": "(pts: 'FloatArray') -> 'FloatArray'"
   },
   "tidalshell.export.format_float": {
-   "kind": "function",
-   "signature": "(value: 'float', width: 'int' = 8) -> 'str'"
+   "same as": "tidalshell.core.format_float"
   },
   "tidalshell.export.large_card": {
-   "kind": "function",
-   "signature": "(fields: 'Sequence[Field]') -> 'list[str]'"
+   "same as": "tidalshell.core.large_card"
   },
   "tidalshell.export.merge_layers": {
    "kind": "function",
@@ -664,8 +678,7 @@
    "signature": "(mesh: 'ShellMesh', props: 'ElementProperties') -> 'AnyArray'"
   },
   "tidalshell.export.small_card": {
-   "kind": "function",
-   "signature": "(fields: 'Sequence[Field]') -> 'list[str]'"
+   "same as": "tidalshell.core.small_card"
   },
   "tidalshell.export.split_polygons": {
    "kind": "function",

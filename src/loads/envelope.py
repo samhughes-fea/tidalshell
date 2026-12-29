@@ -23,7 +23,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..core.types import FloatArray
+from ..core import FloatArray
 
 AXES = ("flap", "edge", "torsion")
 

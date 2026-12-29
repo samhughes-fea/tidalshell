@@ -19,8 +19,7 @@ from typing import Any
 
 import numpy as np
 
-from ..core.errors import ParameterError
-from ..core.types import FloatArray
+from ..core import FloatArray, ParameterError
 
 
 @dataclass(frozen=True)

@@ -13,8 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..aero.polars import Polar, PolarSource, StationPolarSet
-from ..core.interfaces import PolarProvider
-from ..core.types import FloatArray
+from ..core import FloatArray, PolarProvider
 from ..io.windio import WindIOBlade
 
 

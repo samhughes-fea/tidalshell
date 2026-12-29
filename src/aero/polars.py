@@ -22,8 +22,7 @@ from bem import (
 )
 
 from ..blade.planform import BladePlanform
-from ..core.interfaces import PolarProvider
-from ..core.types import FloatArray
+from ..core import FloatArray, PolarProvider
 from ..geometry.outer_shape import unit_coordinates
 from ..params import AeroParams
 

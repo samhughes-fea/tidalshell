@@ -12,8 +12,7 @@ from typing import TypeVar
 
 import numpy as np
 
-from ..core.interfaces import LoadCaseSource
-from ..core.types import AnyArray, FloatArray
+from ..core import AnyArray, FloatArray, LoadCaseSource
 from ..loads.cards import (
     CentrifugalLoad,
     CombinedLoad,

@@ -11,8 +11,7 @@ import numpy as np
 
 from .. import __version__
 from ..composite.properties import ElementProperties
-from ..core.features import FeatureTable
-from ..core.types import AnyArray
+from ..core import AnyArray, FeatureTable
 from ..mesh.shell import ShellMesh
 
 

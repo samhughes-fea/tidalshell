@@ -99,6 +99,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- `core` offers the bulk-data field helpers (`format_float`, `large_card`, `small_card`, `write_lines`), and the other directories import core's names from `core`, not from the files behind it (#137).
 - `repos.toml` and `docs/boundaries.md` register gci as the owner of grid convergence and numerical uncertainty for any grid-based result, and list the copies of its formula with how each compares (#133).
 - `results.added_mass` states the limits of the added mass in water: bending reads low, more so in higher modes, twist reads low on thick sections, and edgewise reads high. No result changes (#115).
 - The 2D sections of `benchmarks/beam_vs_shell` (`sections` and `blade`) are meshed by the geometry kernel's `section_solid_mesh` through 1d-fem, not by the section model's own mesher, which is deprecated. Their caps end at the webs' inner faces, so they hold slightly less than the thin-walled sections. `docs/boundaries.md` records that the section model keeps its mesher until the kernel's takes every blade section (#102).

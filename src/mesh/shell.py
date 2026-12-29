@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from ..core.types import AnyArray, FloatArray, IntArray
+from ..core import AnyArray, FloatArray, IntArray
 
 #: element_branch value for rib elements
 RIB_BRANCH = -1

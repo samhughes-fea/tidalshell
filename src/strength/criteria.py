@@ -32,7 +32,7 @@ from laminate_constitutive_model import (
 )
 
 from ..composite.materials import OrthotropicMaterial
-from ..core.types import FloatArray
+from ..core import FloatArray
 
 
 @dataclass(frozen=True)

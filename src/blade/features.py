@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from ..core.errors import ParameterError
-from ..core.features import FeatureTable
-from ..core.types import FeatureClass, JunctionPolicy
+from ..core import FeatureClass, FeatureTable, JunctionPolicy, ParameterError
 from ..params import StructureParams
 
 

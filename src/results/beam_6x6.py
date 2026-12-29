@@ -15,7 +15,7 @@ from typing import Any
 
 import numpy as np
 
-from ..core.types import FloatArray
+from ..core import FloatArray
 from ..model_options import BEAM_ELEMENT, TIMOSHENKO_ELEMENT, ModelOptions
 from .limit_states import BeamModel
 from .section_recovery import NAMED_TERMS, named_from_section

@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..core.types import AnyArray, FloatArray
+from ..core import AnyArray, FloatArray
 
 WITH_TIME, WITHOUT_TIME, NO_COMPRESS_WITHOUT_TIME, CHAN_LEN_IN = 1, 2, 3, 4
 

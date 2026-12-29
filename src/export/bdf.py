@@ -27,9 +27,7 @@ import numpy as np
 from .. import __version__
 from ..composite.materials import IsotropicMaterial, OrthotropicMaterial
 from ..composite.properties import ElementProperties
-from ..core.fields import large_card, small_card, write_lines
-from ..core.interfaces import LoadCaseSource, Subcase
-from ..core.types import AnyArray
+from ..core import AnyArray, LoadCaseSource, Subcase, large_card, small_card, write_lines
 from ..mesh.shell import ShellMesh
 
 SPC_SET = 1

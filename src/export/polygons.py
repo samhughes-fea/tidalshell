@@ -25,7 +25,7 @@ from typing import cast
 
 import numpy as np
 
-from ..core.types import FloatArray, IntArray
+from ..core import FloatArray, IntArray
 
 #: fourth node index of a triangle in ``ShellMesh.quads``
 _TRI = -1

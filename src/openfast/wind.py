@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..core.types import FloatArray
+from ..core import FloatArray
 from ..loads.wind import WindSite
 
 

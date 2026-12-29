@@ -10,7 +10,7 @@ from laminate_constitutive_model import strain_transformation
 
 from ..composite.laminates import reduced_stiffness
 from ..composite.materials import Material, OrthotropicMaterial
-from ..core.types import AnyArray, FloatArray, IntArray
+from ..core import AnyArray, FloatArray, IntArray
 from .criteria import Allowables, FailureCriterion, default_criteria
 from .recovery import PlyResults
 
