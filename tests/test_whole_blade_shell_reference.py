@@ -170,6 +170,7 @@ def test_a_result_names_tidalshells_commit_but_its_file_does_not(tmp_path, monke
 def test_a_run_prints_what_the_options_left_as_it_was(
         model, blade, tmp_path, monkeypatch, capsys):  # noqa: F811
     monkeypatch.setattr(run, "revisions", lambda _: {})
+    monkeypatch.setattr(run, "tidalshell_commit", lambda: "abc")
     monkeypatch.setattr(shell, "build", lambda *_: model)
     monkeypatch.setattr(shell, "solve", lambda *_: {"mass": np.array(1.0)})
     monkeypatch.setattr(shell, "write_vtu", lambda *_: None)
