@@ -39,7 +39,7 @@ from typing import Any, TypeGuard
 
 import numpy as np
 
-from ..composite.materials import OrthotropicMaterial
+from ..composite import OrthotropicMaterial
 from ..model_options import BEAM_ELEMENT, TIMOSHENKO_ELEMENT, ModelOptions
 from ..stage_log import (
     STAGE,

@@ -21,8 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..composite.materials import IsotropicMaterial, OrthotropicMaterial, Ply
-from ..composite.properties import ElementProperties
+from ..composite import ElementProperties, IsotropicMaterial, OrthotropicMaterial, Ply
 from ..core import AnyArray, FloatArray
 from ..mesh.axes import MaterialAxes
 from ..mesh.shell import ShellMesh

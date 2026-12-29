@@ -8,8 +8,7 @@ from dataclasses import dataclass
 import numpy as np
 from laminate_constitutive_model import strain_transformation
 
-from ..composite.laminates import reduced_stiffness
-from ..composite.materials import Material, OrthotropicMaterial
+from ..composite import Material, OrthotropicMaterial, reduced_stiffness
 from ..core import AnyArray, FloatArray, IntArray
 from .criteria import Allowables, FailureCriterion, default_criteria
 from .recovery import PlyResults

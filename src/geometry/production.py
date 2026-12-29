@@ -18,9 +18,15 @@ from collections.abc import Callable
 
 import numpy as np
 
-from ..composite.layups import LayupLibrary
-from ..composite.materials import IsotropicMaterial, NonStructuralMaterial, Ply
-from ..composite.properties import ElementProperties, MaterialCard, ShellProperty
+from ..composite import (
+    ElementProperties,
+    IsotropicMaterial,
+    LayupLibrary,
+    MaterialCard,
+    NonStructuralMaterial,
+    Ply,
+    ShellProperty,
+)
 from ..core import FeatureClass, FeatureTable, FloatArray, IntArray, PartitionedShellMesh
 from ..export.polygons import split_polygons
 from ..mesh.shell import RIB_BRANCH, ShellMesh

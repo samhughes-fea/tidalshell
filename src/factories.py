@@ -5,8 +5,15 @@ from __future__ import annotations
 from plybook import PlyGroup, PlyStack
 
 from .blade.planform import BladePlanform
-from .composite.layups import Layup, LayupLibrary, book_ply, ply_book
-from .composite.materials import IsotropicMaterial, Material, OrthotropicMaterial
+from .composite import (
+    IsotropicMaterial,
+    Layup,
+    LayupLibrary,
+    Material,
+    OrthotropicMaterial,
+    book_ply,
+    ply_book,
+)
 from .core import ParameterError
 from .params import BladeParams, LayupSpec, MaterialSpec, ModelParams
 

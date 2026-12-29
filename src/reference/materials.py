@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..composite.materials import (
+from ..composite import (
     IsotropicMaterial,
     Material,
     NonStructuralMaterial,
