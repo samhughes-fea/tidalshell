@@ -4,7 +4,7 @@ The engine's plan doc (AGENTS.md rule 21): what is done, what is in progress, wh
 next, and the decisions behind it. It records the engine only. Studies that run the
 engine on private blade data keep their own status with those studies.
 
-Last updated: 2026-12-26.
+Last updated: 2026-12-29.
 
 ## Goal
 
@@ -125,6 +125,10 @@ from the same geometry and laminates, so their results can be compared one to on
 
 ## In progress
 
+* A check before every blade solve (owner, 2026-12-29, #118): warn about poor meshes, refuse a
+  shell and a section that close the trailing edge in two ways. The trailing-edge part is built
+  for the whole-blade benchmark. The mesh part (corners by class of element, narrow strips, size
+  jumps at web feet) waits on a kernel release with those measures.
 * Thin-walled sections that deform in their own plane by default, with the section model's
   new standard section and 1d-fem's (#58). Waits on the owner and on 1d-fem #266.
 * Move the tool pins to release tags as each tool releases (rule 20).
