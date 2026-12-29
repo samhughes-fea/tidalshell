@@ -613,7 +613,7 @@ gci owns the formula since 2026-12-29. Every copy below was run beside gci's
 | Where | What it does today | Against gci | State |
 |---|---|---|---|
 | shell-fem `processing/diagnostics/gci.py` (`grid_convergence_index`, `GCIResult`) | the same procedure, used by its `mesh_convergence_study` and by tidalshell | the same numbers in every example | waits on gci's fixes (gci #12) and first release |
-| tidalshell `scripts/partition_convergence.py` (`gci_table`), `examples/laminate_sampling_gci.py`, `tests/test_partition_gci.py` | no formula of its own: calls shell-fem's | the same numbers for all nine recorded results | calls gci once it is released and pinned |
+| tidalshell `scripts/partition_convergence.py` (`gci_table`), `examples/laminate_sampling_gci.py`, `tests/test_partition_gci.py` | no formula of its own: calls shell-fem's | the same numbers for all nine recorded results | calls gci once it is released (#134: two recorded values then have no order) |
 | 1d-fem `verification/` and `validation/` (`_richardson_gci`, 12 copies) | a formula for grids refined by exactly 2 each time | the same for converging results at that ratio; no value for an oscillating result, and a wrong one at any other ratio | reports only, outside the package; to call gci once it is released |
 
 ## Adapter work still to do
