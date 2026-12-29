@@ -3,7 +3,7 @@
 Schema ``tidalshell/result-levels@1`` is one compressed ``.npz`` plus a small
 JSON index. The index carries units, frame, solver, mesh id, and the suite
 commits from the matrix-run header. Every array row has a locator: span
-station, region (cap, skin or web from the kernel partition and layers),
+station, region (cap, skin, web, rib or tip_closure, from the kernel mesh),
 element id, Gauss index, ply index and through-thickness position.
 
 This archive is the data behind the limit-state reports. The report writer
@@ -144,21 +144,23 @@ class ResultLevelsArchive:
 def region_of(*, partition: str, layers: Sequence[str] = (), surface: str = "") -> str:
     """Cap, skin or web from the kernel partition and layers.
 
-    Ribs and the tip closure keep those names. They are not a wall region.
+    Ribs and the tip closure keep those names. They are not a wall region, and
+    the surface says which they are: the kernel gives the tip closure the
+    partition name of the skin.
     """
     part = partition.lower()
     surf = surface.lower()
     stacked = " ".join(layers).lower()
+    if surf == "rib" or part.startswith("rib"):
+        return "rib"
+    if surf == "tip_closure" or "tip_closure" in part:
+        return "tip_closure"
     if surf == "web" or "web" in part:
         return _REGION_WEB
     if "spar_cap" in part or part.startswith("cap") or "spar_cap" in stacked:
         return _REGION_CAP
     if surf == "skin" or part.startswith("skin"):
         return _REGION_SKIN
-    if surf == "rib" or part.startswith("rib"):
-        return "rib"
-    if surf == "tip_closure" or "tip_closure" in part:
-        return "tip_closure"
     return surf or partition or _REGION_SKIN
 
 
