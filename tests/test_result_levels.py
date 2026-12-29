@@ -160,6 +160,8 @@ def test_region_follows_kernel_partition_and_layers() -> None:
                      surface="skin") == "skin"
     assert region_of(partition="shear_web_1", layers=("shear_web_1",), surface="web") == "web"
     assert region_of(partition="rib_2", layers=("rib_2",), surface="rib") == "rib"
+    # the kernel names the closure's partition after the skin
+    assert region_of(partition="skin", layers=("skin",), surface="tip_closure") == "tip_closure"
     mapped = locators_from_kernel(_Part(), source_elements=((1,), (2, 3)))
     assert mapped[1][1] == "cap"
     assert mapped[2][1] == "web"

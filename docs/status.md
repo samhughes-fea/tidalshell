@@ -12,6 +12,8 @@ A composite shell finite-element model of rotor blades (tidal and wind), built f
 parametric geometry kernel, that every solver of the suite and the external codes take
 from the same geometry and laminates, so their results can be compared one to one.
 
+Faults found in the engine are listed in the [bug log](bug_log.md).
+
 ## Done
 
 * Geometry from the implicit geometry kernel (submodule), conformal shell meshes, ply
