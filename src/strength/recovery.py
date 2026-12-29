@@ -22,8 +22,7 @@ from laminate_constitutive_model import strain_transformation
 
 from ..composite import ElementProperties, IsotropicMaterial, Material, Ply, reduced_stiffness
 from ..core import AnyArray, FloatArray, IntArray
-from ..mesh.axes import MaterialAxes
-from ..mesh.shell import ShellMesh
+from ..mesh import MaterialAxes, ShellMesh
 
 #: through-thickness sample points within each ply
 POSITIONS = ("bottom", "mid", "top")

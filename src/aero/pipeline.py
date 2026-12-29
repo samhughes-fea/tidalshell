@@ -11,7 +11,7 @@ from bem import CpCurve, CpProvider
 from ..blade.planform import BladePlanform
 from ..core import FeatureTable, FloatArray, LoadCaseSource, PolarProvider
 from ..loads.cards import SID_TRACTION, NodalForceLoad, PressureLoad
-from ..mesh.shell import ShellMesh
+from ..mesh import ShellMesh
 from ..params import AeroParams
 from .polars import PolarSource
 from .pressure_map import CpSource, FixedCpSource, PressureMapper, PressureMapResult

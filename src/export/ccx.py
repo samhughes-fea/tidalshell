@@ -26,8 +26,7 @@ import numpy as np
 
 from ..composite import ElementProperties
 from ..core import FloatArray
-from ..mesh.axes import MaterialAxes
-from ..mesh.shell import ShellMesh
+from ..mesh import MaterialAxes, ShellMesh
 from .abaqus import AbaqusDeckWriter, merge_layers, to_s8r
 from .steps import CcxLoadCase, ccx_load_cases
 
