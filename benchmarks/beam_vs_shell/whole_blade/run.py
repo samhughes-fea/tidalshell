@@ -24,6 +24,10 @@ exists is reused, so another option costs one more beam and no new shell; a new 
 setting or package makes a new file and leaves the old one. A package run from a checkout with
 uncommitted changes is marked ``+changes``, and its results are always solved again.
 
+Before a blade is solved, the command prints how its trailing edge is closed and, by cut, what the
+outline asks for there beside the members the models have (``checks.py``). The check is stored with
+each result, and the comparison refuses a shell and a beam closed in two ways.
+
 Each file also stores the commit of tidalshell it was solved with (``tidalshell_commit``), and a
 shell's its drilling factor. They are not part of ``<id>``: a commit that leaves the study's own
 source alone solves nothing again.
@@ -49,7 +53,7 @@ from typing import Any
 import numpy as np
 
 from ..station_record import output_dir
-from . import beam, shell, shell_reference
+from . import beam, checks, shell, shell_reference
 from .blade import Blade
 from .compare import report
 from .shell_reference import SHEAR, ShellOptions
@@ -145,12 +149,20 @@ def run_blade(blade: Blade, out: Path, options: Sequence[beam.BeamOptions],
               "openblas_coretype": os.environ.get("OPENBLAS_CORETYPE", "")}
 
     built: list[shell.ShellModel] = []  # one mesh serves every shell
+    checked: list[dict[str, np.ndarray]] = []  # one check serves every model solved here
+
+    def check() -> dict[str, np.ndarray]:
+        if not checked:
+            checked.append(checks.record(blade, built[0].shell if built else None))
+            print(checks.text(checked[0]), flush=True)
+        return checked[0]
 
     def solve_shell(path: Path, option: ShellOptions) -> dict[str, np.ndarray]:
         if not built:
             built.append(shell.build(blade, element_size))
+        trailing_edge = check()
         model = shell_reference.refine(built[0], blade, option)
-        results = shell.solve(model, modes, option.order)
+        results = {**shell.solve(model, modes, option.order), **trailing_edge}
         left = {name: results[name] for name in shell_reference.COUNTS if name in results}
         if left:
             print("  " + ", ".join(f"{name} {value:g}" for name, value in left.items()), flush=True)
@@ -170,7 +182,8 @@ def run_blade(blade: Blade, out: Path, options: Sequence[beam.BeamOptions],
                     "packages": packages}
         try:
             beams.append(stored(folder, f"beam_{o.label}", settings,
-                                lambda _path, o=o: beam.solve(blade, o, modes), fresh))
+                                lambda _path, o=o: {**check(), **beam.solve(blade, o, modes)},
+                                fresh))
         except (NotImplementedError, ValueError, RuntimeError) as error:
             print(f"  beam {o.label}: not solved, {error}", flush=True)
             refused.append(o.label)

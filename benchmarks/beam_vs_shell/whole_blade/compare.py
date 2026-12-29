@@ -13,6 +13,7 @@ from typing import Any
 
 import numpy as np
 
+from . import checks
 from .blade import CASES, RESPONSE
 
 #: Span fractions the deflections are compared at. Nearer the root a blade hardly deflects, and the
@@ -91,6 +92,7 @@ def report(shell_path: str | Path, beam_paths: Sequence[str | Path]) -> str:
     for b, path in zip(beams, beam_paths, strict=True):
         if b["settings"]["windio_sha256"] != shell["settings"]["windio_sha256"]:
             raise ValueError(f"{path} is a beam of another blade file than {shell_path}")
+        checks.require_same(checks.recorded(shell), checks.recorded(b))
     order = shell["settings"].get("element_order", 1)  # not in results before 2026-12-27
     options = "".join(f", {text}" for key, text in (
         ("curved_edges", "curved edges"), ("nodes", "nodes on the laminates' mid-planes"),

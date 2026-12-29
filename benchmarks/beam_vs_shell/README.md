@@ -119,6 +119,12 @@ A beam's twist is compared as the mean turn of its section, which is how the she
 With `--distortion` that is the twist unknown plus what each section mode turns the walls by on
 average (stored as `turn_<case>`); the report gives the twist unknown on a second line.
 
+- **Trailing edge.** Before the solve the command prints how the blade's trailing edge is closed
+  (the kernel's `trailing_edge`, here `"pinch"`) and, at eleven cuts, whether the outline asks for
+  a closing wall or a bond there, beside the members the sections and the shell have. A
+  `"pinch"` blade has neither member, so the table lists a difference and not a fault. The check is
+  stored with each result; a shell and a beam closed in two ways are refused (#118).
+
 Twist needs care. Thin noses and tails turn against the box under a torque, so such a section
 has no one twist: on the synthetic blade of the tests, going from 2.8 mm to 8 mm skins takes the
 beam's tip twist from 15 % above the shell's to within 1 % of it.

@@ -8,12 +8,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 import yaml
 
-from benchmarks.beam_vs_shell.whole_blade import beam, compare, run, shell
+from benchmarks.beam_vs_shell.whole_blade import beam, checks, compare, run, shell
 from benchmarks.beam_vs_shell.whole_blade.blade import (
     CASES,
     LINE_CASES,
@@ -117,16 +118,20 @@ def test_every_combination_is_run_and_a_refused_beam_is_named(
         return {**results, "mass": np.array(4.0)}
 
     monkeypatch.setattr(run, "revisions", lambda packages: dict.fromkeys(packages, "abc"))
-    monkeypatch.setattr(run.shell, "build", lambda blade, size: None)
     monkeypatch.setattr(run.shell, "solve", lambda model, modes, order: results)
     monkeypatch.setattr(run.shell, "write_vtu", lambda model, results, path: None)
     monkeypatch.setattr(run.beam, "solve", beam_solve)
+    check = {checks.KEY: np.array(json.dumps({"treatment": "pinch", "table": []}))}
+    monkeypatch.setattr(run.checks, "record", lambda blade, shell: check)
+    monkeypatch.setattr(run.shell, "build", lambda blade, size: SimpleNamespace(shell=None))
     out = tmp_path / "out"
     command = [str(path), "--out", str(out), "--distortion", "both"]
     assert run.main(command) == 0
     assert run.main([*command, "--junctions", "both"]) == 1
     text = capsys.readouterr().out
     assert "beam junctions+distortion: not solved, no such section" in text
+    assert text.index("trailing edge: 'pinch'") < text.index("solved in")  # before the first solve
+    assert all(checks.recorded(compare.load(p)) == "pinch" for p in (out / "any").glob("*.npz"))
     assert "centre of mass from the root, m: shell 0.250, plain 0.250" in text
     assert "shell 2, plain 4, junctions 4, distortion 4" in text
     assert len(list((out / "any").glob("beam_*.npz"))) == 3
@@ -173,6 +178,50 @@ def test_modes_are_paired_by_shape_and_other_blades_are_refused(tmp_path):
     c = _stored(tmp_path / "c.npz", modes(1, 0), windio_sha256="other")
     with pytest.raises(ValueError, match="another blade file"):
         compare.report(a, [c])
+    closed = {way: {checks.KEY: np.array(json.dumps({"treatment": way, "table": []}))}
+              for way in ("pinch", "medial")}
+    d = _stored(tmp_path / "d.npz", modes(0, 1) | closed["pinch"])
+    e = _stored(tmp_path / "e.npz", modes(1, 0) | closed["medial"], junctions=False,
+                distortion=False)
+    with pytest.raises(ValueError, match=r"'pinch'.*'medial'"):
+        compare.report(d, [e])
+    assert "plain" in compare.report(a, [e])  # a result from before the check is let through
+
+
+def test_the_trailing_edge_check_of_a_pinched_blade(blade, model):
+    """No closing member in either model, whatever the outline asks for."""
+    check = checks.record(blade, model.shell)
+    data = json.loads(str(check[checks.KEY]))
+    assert data["treatment"] == "pinch" and [r["span"] for r in data["table"]] == list(checks.CUTS)
+    assert all(r["section"] == r["shell"] == [] for r in data["table"])
+    assert "none / none" in checks.text(check)
+    unbuilt = checks.trailing_edge_table(blade, cuts=(0.5,))
+    assert unbuilt[0]["shell"] is None
+
+
+def test_the_trailing_edge_check_finds_the_closing_members():
+    """A blunt blade whose closing wall gives way to a bond part way along."""
+    from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+    from implicit_geometry_kernel.mesh import column_shell_mesh
+
+    foil = Airfoil.naca4("2436", closed_te=False)
+    geometry = BladeGeometry(
+        [Station(z, c, foil, pitch_axis=0.3) for z, c in ((0.0, 0.2), (0.15, 0.15), (0.3, 0.1))],
+        "0A-LC-0R", 0.001, pitch_axis=0.3, n_airfoil_points=35, trailing_edge="medial",
+        trailing_edge_ply_thickness=0.00025)
+    skin = SimpleNamespace(
+        geometry=geometry, length=0.3,
+        layers_for=lambda: lambda cut: SimpleNamespace(
+            layer_thicknesses=[(0.0006, 0.0004)] * len(cut.mid_surface().segments)))
+    mesh = column_shell_mesh(geometry, h=0.02, zs=np.linspace(0.0, 0.3, 19), counts="span")
+    table = checks.trailing_edge_table(skin, mesh, cuts=(0.1, 0.9))
+    closing, bond = checks.MEMBERS
+    assert [r["asks_for"] for r in table] == ["closing wall", "bond"]
+    assert [r["shell"] for r in table] == [[closing], [bond]]
+    # the sections a beam is built from are the kernel's skin and web mid-surfaces: neither member
+    assert [r["section"] for r in table] == [[], []]
+    assert "none / bond" in checks.text(checks.record(skin, mesh))
+    assert checks.treatment(geometry) == "medial"
 
 
 def test_a_section_moving_as_a_rigid_body_gives_its_motion_back():
