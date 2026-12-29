@@ -81,7 +81,8 @@ the shell.
 
 ```
 python -m benchmarks.beam_vs_shell.whole_blade.run BLADE [BLADE ...] --out DIR \
-    [--junctions {off,on,both}] [--distortion {off,on,both}]
+    [--junctions {off,on,both}] [--distortion {off,on,both}] [--shell-order {1,2,both}] \
+    [--curved-edges] [--mid-plane-nodes] [--shear-factor {5/6,laminate}]
 ```
 
 `BLADE` is a windIO file or a key of the blade catalogue (`PRIVATE_DATA_DIR`). The kernel lofts
@@ -126,10 +127,37 @@ beam's tip twist from 15 % above the shell's to within 1 % of it.
 `both` stores the two side by side (`element_order` in a file's settings). Linear elements are too
 stiff where a panel bends within a few elements, which shows in local movement and higher modes.
 
+Three more options take the shell nearer to the blade. All are off by default, and a file solved with
+one has it in its name and settings.
+
+- **`--curved-edges`** (with `--shell-order 2`) puts the mid-side nodes on the blade's surface
+  instead of halfway along a straight edge. A node that lands more than a quarter of its edge
+  away from the middle, and the edges of an element that would fold, are put back
+  (`edges_put_back` and `elements_straight` in the file). Smaller overshoots stay in: the kernel
+  places some mid-side nodes off the surface (its bug log BG-308). Do not take reference results
+  with this option on a blade whose kernel has that fault. The two options below work without it.
+- **`--mid-plane-nodes`** moves the skin's nodes from its outer face to the mid-planes of its
+  laminates, in the plane of the section. The material stays where it is. With nodes on the outer face
+  and straight edges, a closed section is too soft in torsion, and more so on a finer mesh (shell-fem bug
+  log SO-006). Where walls with different offsets share a node, part of the offset is left
+  (`offset_left` in the file, by area), and a node stays where its move would spoil an element
+  (`nodes_kept`). Overlaps at corners go, so the mass falls a little.
+- **`--shear-factor laminate`** uses each laminate's own transverse shear correction instead of
+  5/6, which hides the shear flexibility of a soft core behind its stiff faces.
+
+The counts named here are printed when the shell is solved. Compare a run with and without the
+options before relying on either.
+
+shell-fem can refuse a sound shell with moved nodes as if its supports were missing, when two
+mesh stations are a hair apart (shell-fem bug log SO-007). Kernel 0.9.18 made such stations on
+some blades; tidalshell needs 0.9.19, which does not.
+
 `DIR/<blade>/` gets one file per model with the raw results: displacements at every node, each
 station's motion, frequencies, mass and its centre along the span, and the beams' 6 x 6 matrices,
 as `.npz`, and the shell also as `.vtu` for ParaView. The settings, the commit of every package and
 a digest of tidalshell's own code are stored in the file, and their digest is in its name, so a result that exists is reused.
+The file also has the commit of tidalshell it was solved with (`tidalshell_commit`) and a shell's
+drilling factor (`drilling_factor`). They are not in the name.
 The settings also name the beam's node rule (`mesh`). A beam file without `ply drops` in it was
 solved before nodes went at ply drops (#111): its frequencies and mass can move by more than 1 %
 with `--elements`, and it is not comparable number for number with a beam solved since. Solve it
