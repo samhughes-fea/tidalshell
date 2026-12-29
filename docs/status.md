@@ -76,7 +76,8 @@ from the same geometry and laminates, so their results can be compared one to on
   mid-chord) and, through `results.added_mass.Buoyancy`, the section weight and the
   buoyancy `rho g A` at the centroid of the kernel's `oml_area`, in the parked blade's
   gravity field (`gravity_in_b`, the run's azimuth and pitch). 1d-fem solves the modes
-  about that static state (1d-fem #141).
+  about that static state (1d-fem #141). The limits of the plate model in
+  bending, twist and edgewise are in `results/added_mass.py` (2026-12-29).
 
 * Section-code benchmark references (2026-12-15): OpenSG and VABS join the section
   family's external codes. Their documentation and citations are listed by

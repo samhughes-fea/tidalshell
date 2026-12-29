@@ -9,7 +9,8 @@ zero there; Coriolis, when selected, lives in the 1d-fem eigenproblem.
 ``added_mass`` is the top rung: the ``centrifugal_coriolis`` terms plus 1d-fem's
 labelled ``strip_heave`` added mass (``results.added_mass``), whose plates the
 geometry kernel places per element. It is solved at every case, a parked one
-too (still water). No measured in-water frequency is invented.
+too (still water). No measured in-water frequency is invented. ``results.added_mass``
+lists what the model leaves out in bending, twist and edgewise.
 """
 
 from __future__ import annotations
