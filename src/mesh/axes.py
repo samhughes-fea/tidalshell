@@ -18,9 +18,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..blade.planform import BladePlanform
-from ..core.features import FeatureTable
-from ..core.paths import section_x_axis
-from ..core.types import FeatureClass, FloatArray
+from ..core import FeatureClass, FeatureTable, FloatArray, section_x_axis
 from .shell import ShellMesh
 
 #: ``z`` (N,) -> unit in-plane chord directions (N, 3) of the sections at those ``z``.

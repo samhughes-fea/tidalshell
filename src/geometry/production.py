@@ -21,9 +21,7 @@ import numpy as np
 from ..composite.layups import LayupLibrary
 from ..composite.materials import IsotropicMaterial, NonStructuralMaterial, Ply
 from ..composite.properties import ElementProperties, MaterialCard, ShellProperty
-from ..core.features import FeatureTable
-from ..core.interfaces import PartitionedShellMesh
-from ..core.types import FeatureClass, FloatArray, IntArray
+from ..core import FeatureClass, FeatureTable, FloatArray, IntArray, PartitionedShellMesh
 from ..export.polygons import split_polygons
 from ..mesh.shell import RIB_BRANCH, ShellMesh
 from ..params import StructureParams

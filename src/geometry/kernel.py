@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from ..core.interfaces import PartitionedShellMesh, ShellGeometry
+from ..core import PartitionedShellMesh, ShellGeometry
 
 #: The kernel release this adapter is written against: 0.9.19 (blunt aerofoil
 #: noses that don't fold, #608; overlays that keep every region, #617); 0.9.18 (decision 0052's

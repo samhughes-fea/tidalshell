@@ -13,8 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from ..core.interfaces import PartitionedShellMesh
-from ..core.types import FloatArray
+from ..core import FloatArray, PartitionedShellMesh
 from .kernel import KernelShellGeometry
 
 _Row = tuple[str, str, str, float, float, tuple[str, ...], tuple[float, ...]]

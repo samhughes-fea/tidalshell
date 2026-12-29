@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 from ..composite.properties import ElementProperties
-from ..core.types import FloatArray
+from ..core import FloatArray
 from ..mesh.axes import MaterialAxes
 from ..mesh.shell import ShellMesh
 from .abaqus import AbaqusDeckWriter, merge_layers, to_s8r

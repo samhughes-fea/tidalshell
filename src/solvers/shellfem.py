@@ -17,7 +17,7 @@ import numpy as np
 
 from ..composite.laminates import material_card
 from ..composite.properties import ShellProperty
-from ..core.interfaces import LoadCaseSource
+from ..core import LoadCaseSource
 from ..loads.cards import (
     CentrifugalLoad,
     CombinedLoad,

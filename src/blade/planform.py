@@ -14,9 +14,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from ..core.laws import ConstantLaw, ScaledLaw, ZLaw
-from ..core.paths import LawPath
-from ..core.types import FloatArray
+from ..core import ConstantLaw, FloatArray, LawPath, ScaledLaw, ZLaw
 
 
 @dataclass(frozen=True)

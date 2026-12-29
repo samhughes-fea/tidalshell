@@ -37,7 +37,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any
 
-from ..core.errors import TidalShellError
+from ..core import TidalShellError
 
 _REPO_TOOLS = Path(__file__).resolve().parents[2] / "tools"
 

@@ -1,6 +1,6 @@
 """Nastran bulk-data export and the sidecar JSON."""
 
-from ..core.fields import format_float, large_card, small_card
+from ..core import format_float, large_card, small_card
 from .abaqus import AbaqusDeckWriter, merge_layers, to_s8r
 from .bdf import BdfDeck, CardBuilder, ExportModel, PropertyCards, ShellElementCards, node_masses
 from .ccx import CcxDeckWriter

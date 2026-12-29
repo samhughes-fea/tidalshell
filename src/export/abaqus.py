@@ -23,7 +23,7 @@ import numpy as np
 
 from ..composite.materials import IsotropicMaterial, OrthotropicMaterial, Ply
 from ..composite.properties import ElementProperties
-from ..core.types import AnyArray, FloatArray
+from ..core import AnyArray, FloatArray
 from ..mesh.axes import MaterialAxes
 from ..mesh.shell import ShellMesh
 from .bdf import check_constraints

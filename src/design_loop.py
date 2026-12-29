@@ -37,7 +37,7 @@ from bem import (
 from rotor_dynamics import BladeModalModel, HubShaft, RotorResult, assemble_rotor
 
 from .aero.rotor import section_polar as section_polar
-from .core.types import FloatArray
+from .core import FloatArray
 from .loads.cards import SID_TRACTION, NodalForceLoad
 from .model_options import options_of
 from .results.record import (
@@ -57,7 +57,7 @@ from .solvers.runner import SolverError, SolverResult, SolverRunner
 
 if TYPE_CHECKING:
     from .app import BladeModel, BladeModelBuilder
-    from .core.interfaces import LoadCaseSource
+    from .core import LoadCaseSource
     from .params import ModelParams
     from .solvers.shellfem import ShellFemRunner
 

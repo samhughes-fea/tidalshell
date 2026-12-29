@@ -29,8 +29,7 @@ import numpy as np
 from bem import CpCurve, CpProvider, XfoilAnalysis, XfoilCpProvider, cavitation_margin
 
 from ..blade.planform import BladePlanform
-from ..core.features import FeatureTable
-from ..core.types import AnyArray, FeatureClass, FloatArray
+from ..core import AnyArray, FeatureClass, FeatureTable, FloatArray
 from ..geometry.outer_shape import unit_coordinates
 from ..loads.cards import rotor_to_blade
 from ..mesh.shell import ShellMesh
