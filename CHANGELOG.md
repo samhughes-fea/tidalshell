@@ -101,6 +101,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- `docs/boundaries.md` and `repos.toml` give the section model an optional check of local wall buckling of one section, with the half-wavelength scanned as a number. 1d-fem keeps buckling of the blade as a beam, and shell-fem keeps panels and whole blades (#PRNUM).
 - Every other directory imports the names of `aero`, `export` and `loads` from the directory itself, now that no pair of them import each other (#150).
 - The load cards live in the new directory `cards` and `node_masses` in `mesh`; the old module paths stay and give the same objects (#149).
 - `model_options` and `stage_log` live in `core`; the old module paths stay and give the same objects (#148).
