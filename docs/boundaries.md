@@ -132,7 +132,10 @@ The fix is generic and never names the consumer that found the gap.
   its own model (1d-fem's beam nodes, the wall elements of ASM's `WallMesh`), a test or
   example may write out a small mesh by hand, and any tool may read a mesh file.
 - ASM's `SectionMesh.from_thin_walled` stays in ASM as a check tool only. It gets fixes but
-  no new features.
+  no new features. Proposed, not yet decided: 1d-fem's `[Section_Mesh_2D]` jobs, and the
+  example, validation cases and tests built on them, may go on using it until the kernel's
+  section mesher reproduces their sections
+  ([overlaps at 1d-fem](#known-overlaps-at-1d-fems-boundaries)).
 - Proposed, not yet decided: the goal is Gmsh reference meshes built from the outline and
   the list of layers, independently of the kernel's own surfaces, so that they can show a
   fault in them. None exists yet: today's comparisons start from the kernel's own regions
@@ -614,6 +617,7 @@ first; "now" means the owner already has it.
 | Where | What it does today | Belongs to | Fix | Waits on | State |
 |---|---|---|---|---|---|
 | 1d-fem `pre_processing/element_library/section_curvature.py` (`with_curvature`, `with_pretwist`) | A Winkler curvature and a pretwist correction of a section, used when a section is not solved again by the section model | anisotropic-section-model (the section on a curved, twisted beam) | Curved elements call the provider's `with_curvature` through `onedfem.sections.element_curvature` (1d-fem #239) and `section_curvature.with_curvature` is deprecated (removal in 1d-fem 0.9.0); the local integral stays only as the fallback for a provider older than contract 3.7, then goes; a test checks that no function in `src/` integrates over a section | now: `with_curvature` is in ASM's contract (ASM #241) and 1d-fem requires contract 3.21, so every provider that declares its contract has it; only the fallback's removal is left | in progress |
+| 1d-fem `[Section_Mesh_2D]` jobs (`pre_processing/section_job.py`) | Mesh a user's own section from its wall lines with ASM's `SectionMesh.from_thin_walled` | implicit-geometry-kernel (every mesher) | Proposed: the jobs keep the frozen mesher as it is, then move to the kernel's section mesher, with a comparison before and after (blade sections: 1d-fem #286) | a kernel entry from wall lines, points and offsets that carries ply tags, laminate offsets, junction choices and mesh velocities; and the owner's decision, because results could change and the kernel would no longer be optional for these jobs | open |
 | 1d-fem `RegionLaminates` (`region_laminate.txt`) on kernel blades | Decides a region's laminate from a label, region and kind rule | plybook (binding layer keys to laminates) | plybook ships a binding in the shape 1d-fem's blade jobs accept; kernel blades use it as the main path; the region rule stays, documented, for hand-written jobs | a plybook release with that binding | open |
 
 ## Known overlaps in the water loads
