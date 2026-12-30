@@ -100,6 +100,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- The names other directories already use are now on the lists of `aero`, `blade`, `geometry` and `solvers`, and imported from there (#PRNUM).
 - Every other directory imports the names of `io`, `strength`, `reference`, `geometry` and `results` from the directory itself (#143).
 - Every other directory imports the solvers' names from `solvers`, not from the files behind it (#142).
 - The other directories import `mesh`'s names from `mesh`, not from the files behind it (#141).

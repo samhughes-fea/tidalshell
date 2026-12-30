@@ -4,6 +4,7 @@ from .pipeline import HydroLoadPipeline, HydroLoadResult
 from .polars import (
     AnalyticPolarProvider,
     AnalyticPolarSource,
+    Polar,
     PolarSource,
     StalledAnalyticPolarSource,
     StationPolarSet,
@@ -14,7 +15,7 @@ from .rotor import OperatingPoint, RotorGeometry, rotor_from_edges, section_pola
 
 __all__ = [
     "AnalyticPolarProvider", "AnalyticPolarSource", "HydroLoadPipeline", "HydroLoadResult",
-    "OperatingPoint", "PolarSource", "RotorGeometry", "StalledAnalyticPolarSource",
+    "OperatingPoint", "Polar", "PolarSource", "RotorGeometry", "StalledAnalyticPolarSource",
     "StationPolarSet", "XfoilCpSource", "XfoilPolarSource", "integrate_linear", "rotor_from_edges",
     "section_polar", "solve_rotor",
 ]

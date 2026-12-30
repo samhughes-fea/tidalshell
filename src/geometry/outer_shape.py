@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from ..blade.planform import BladePlanform
+from ..blade import BladePlanform
 from ..core import FloatArray
 
 

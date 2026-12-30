@@ -131,7 +131,7 @@ class StripHeavePlates:
 def plates_from_kernel(kernel: Any, z_sections: Sequence[float] | np.ndarray, rho_fluid: float,
                        density_source: str = "") -> StripHeavePlates:
     """The plate of each element from the kernel blade's sections at ``z_sections``."""
-    from ..geometry.blade import chord_points_b
+    from ..geometry import chord_points_b
 
     z = np.asarray(z_sections, dtype=float).reshape(-1)
     leading = chord_points_b(kernel, z, 0.0)
@@ -239,7 +239,7 @@ def buoyancy_from_kernel(kernel: Any, z_sections: Sequence[float] | np.ndarray, 
                          gravity_b: Sequence[float] | np.ndarray, density_source: str = "",
                          azimuth_deg: float = 0.0) -> Buoyancy:
     """Each element's displaced area and buoyancy centre from the kernel blade at ``z_sections``."""
-    from ..geometry.blade import oml_areas_b
+    from ..geometry import oml_areas_b
 
     z = np.asarray(z_sections, dtype=float).reshape(-1)
     area, centre = oml_areas_b(kernel, z)

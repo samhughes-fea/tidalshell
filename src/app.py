@@ -16,17 +16,21 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .blade import blade_features
-from .blade.planform import BladePlanform
+from .blade import BladePlanform, blade_features
 from .composite import ElementProperties, LayupLibrary, density_as_nsm
 from .core import AnyArray, FeatureTable, FloatArray, LoadCaseSource, ShellGeometry
 from .export.bdf import BdfDeck, ExportModel, node_masses
 from .export.ccx import CcxDeckWriter, ccx_load_cases
 from .export.sidecar import SidecarWriter
 from .factories import geometry_from_params, library_from_params
-from .geometry import KernelShellGeometry, kernel_blade_from_params, kernel_blade_from_windio
-from .geometry.comparison import comparison_shell_mesh
-from .geometry.production import mesh_from_kernel, properties_from_kernel
+from .geometry import (
+    KernelShellGeometry,
+    comparison_shell_mesh,
+    kernel_blade_from_params,
+    kernel_blade_from_windio,
+    mesh_from_kernel,
+    properties_from_kernel,
+)
 from .io import WindIOBlade
 from .loads.cards import (
     SID_CENTRIFUGAL,
@@ -41,8 +45,7 @@ from .params import ModelParams, StructureParams
 from .solvers import NASTRAN_DIALECT, SolverDialect
 
 if TYPE_CHECKING:
-    from .solvers import ShellFemRunner, SolverRegistry
-    from .solvers.shell import ShellSolver
+    from .solvers import ShellFemRunner, ShellSolver, SolverRegistry
 
 log = logging.getLogger(__name__)
 
@@ -284,7 +287,7 @@ def create_shell_solvers() -> SolverRegistry[ShellSolver]:
     :class:`~tidalshell.solvers.shell.ShellResult`, the same for shell-fem, CalculiX and
     Nastran. The blade decks of ``create_exporter`` join this registry in step 3 of the
     plan."""
-    from .solvers.shell import shell_solvers
+    from .solvers import shell_solvers
 
     return shell_solvers()
 

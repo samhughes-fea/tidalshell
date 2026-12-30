@@ -8,7 +8,7 @@ from dataclasses import dataclass
 import numpy as np
 from bem import CpCurve, CpProvider
 
-from ..blade.planform import BladePlanform
+from ..blade import BladePlanform
 from ..core import FeatureTable, FloatArray, LoadCaseSource, PolarProvider
 from ..loads.cards import SID_TRACTION, NodalForceLoad, PressureLoad
 from ..mesh import ShellMesh

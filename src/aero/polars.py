@@ -21,9 +21,9 @@ from bem import (
     xfoil_polar,
 )
 
-from ..blade.planform import BladePlanform
+from ..blade import BladePlanform
 from ..core import FloatArray, PolarProvider
-from ..geometry.outer_shape import unit_coordinates
+from ..geometry import unit_coordinates
 from ..params import AeroParams
 
 __all__ = ["AnalyticPolarProvider", "AnalyticPolarSource", "Polar", "PolarExtrapolator",

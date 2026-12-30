@@ -80,6 +80,9 @@
     "velocity"
    ]
   },
+  "tidalshell.aero.Polar": {
+   "kind": "from bem"
+  },
   "tidalshell.aero.PolarSource": {
    "kind": "class",
    "bases": [
@@ -174,6 +177,33 @@
   "tidalshell.aero.solve_rotor": {
    "kind": "function",
    "signature": "(polars: 'PolarProvider', geom: 'RotorGeometry', op: 'OperatingPoint', *, viscosity: 'float | None' = None, pressure: 'CpProvider | None' = None, loss_model: 'str' = 'prandtl_buhl') -> 'RotorBem'"
+  },
+  "tidalshell.blade.BladePlanform": {
+   "kind": "class",
+   "signature": "(span: 'float', hub_radius: 'float', chord: 'ZLaw', twist_deg: 'ZLaw', thickness_ratio: 'ZLaw', pitch_axis: 'ZLaw', cst_upper: 'tuple[float, ...]', cst_lower: 'tuple[float, ...]', te_thickness: 'ZLaw' = <factory>, n_airfoil_points: 'int' = 121, root_cylinder_end: 'float' = 0.5, transition_end: 'float' = 2.0, prebend_x: 'ZLaw' = <factory>, prebend_y: 'ZLaw' = <factory>) -> None",
+   "members": {
+    "airfoil_weight": "(self, z: 'float') -> 'float'",
+    "path": "(self) -> 'LawPath'",
+    "pivot": "(self, z: 'float') -> 'float'",
+    "radius": "(self, z: 'FloatArray') -> 'FloatArray'",
+    "twist_rad": "(self) -> 'ZLaw'"
+   },
+   "attributes": [
+    "chord",
+    "cst_lower",
+    "cst_upper",
+    "hub_radius",
+    "n_airfoil_points",
+    "pitch_axis",
+    "prebend_x",
+    "prebend_y",
+    "root_cylinder_end",
+    "span",
+    "te_thickness",
+    "thickness_ratio",
+    "transition_end",
+    "twist_deg"
+   ]
   },
   "tidalshell.blade.blade_features": {
    "kind": "function",
@@ -705,6 +735,18 @@
     "span": "property -> tuple[float, float]"
    }
   },
+  "tidalshell.geometry.chord_points_b": {
+   "kind": "function",
+   "signature": "(blade: 'Any', z: 'Sequence[float] | FloatArray', fraction: 'float') -> 'FloatArray'"
+  },
+  "tidalshell.geometry.comparison_shell_mesh": {
+   "kind": "function",
+   "signature": "(blade: 'object', *, element_size: 'float') -> 'PartitionedShellMesh'"
+  },
+  "tidalshell.geometry.element_stations": {
+   "kind": "function",
+   "signature": "(part: 'PartitionedShellMesh') -> 'FloatArray'"
+  },
   "tidalshell.geometry.geos_ready": {
    "kind": "function",
    "signature": "() -> 'bool'"
@@ -720,6 +762,26 @@
   "tidalshell.geometry.kernel_version": {
    "kind": "function",
    "signature": "() -> 'str'"
+  },
+  "tidalshell.geometry.mesh_from_kernel": {
+   "kind": "function",
+   "signature": "(part: 'PartitionedShellMesh', table: 'FeatureTable', structure: 'StructureParams') -> 'tuple[ShellMesh, IntArray]'"
+  },
+  "tidalshell.geometry.oml_areas_b": {
+   "kind": "function",
+   "signature": "(blade: 'Any', z: 'Sequence[float] | FloatArray') -> 'tuple[FloatArray, FloatArray]'"
+  },
+  "tidalshell.geometry.placed_twist_rad": {
+   "kind": "function",
+   "signature": "(blade: 'Any', z: 'Sequence[float] | FloatArray') -> 'FloatArray'"
+  },
+  "tidalshell.geometry.properties_from_kernel": {
+   "kind": "function",
+   "signature": "(part: 'PartitionedShellMesh', mesh: 'ShellMesh', parent: 'IntArray', library: 'LayupLibrary', table: 'FeatureTable', structure: 'StructureParams', theta_deg: 'FloatArray', ply_at: 'Callable[[str, str, float], tuple[Ply, ...]] | None' = None, *, element_plies: 'Callable[[int, float], tuple[Ply, ...]] | None' = None) -> 'ElementProperties'"
+  },
+  "tidalshell.geometry.unit_coordinates": {
+   "kind": "function",
+   "signature": "(g: 'BladePlanform', z: 'float') -> 'FloatArray'"
   },
   "tidalshell.io.FastOutput": {
    "kind": "class",
@@ -1870,6 +1932,22 @@
     "solve": "(self, model: 'BladeModel', loads: 'Sequence[LoadCaseSource] | None' = None) -> 'ShellFemRun'"
    }
   },
+  "tidalshell.solvers.ShellSolver": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC",
+    "typing.Generic"
+   ],
+   "signature": "()",
+   "members": {
+    "available": "(self) -> 'bool'",
+    "solve": "(self, model: 'ModelT') -> 'ResultT'"
+   },
+   "attributes": [
+    "family",
+    "name"
+   ]
+  },
   "tidalshell.solvers.SolverDialect": {
    "kind": "class",
    "signature": "(name: 'str', inline_includes: 'bool' = False, extra_params: 'tuple[str, ...]' = (), mass_as_nsm: 'bool' = False) -> None",
@@ -2069,20 +2147,7 @@
    ]
   },
   "tidalshell.solvers.shell.ShellSolver": {
-   "kind": "class",
-   "bases": [
-    "abc.ABC",
-    "typing.Generic"
-   ],
-   "signature": "()",
-   "members": {
-    "available": "(self) -> 'bool'",
-    "solve": "(self, model: 'ModelT') -> 'ResultT'"
-   },
-   "attributes": [
-    "family",
-    "name"
-   ]
+   "same as": "tidalshell.solvers.ShellSolver"
   },
   "tidalshell.solvers.shell.SolverStatus": {
    "same as": "tidalshell.solvers.SolverStatus"
@@ -2103,8 +2168,7 @@
    "kind": "from shell_fem"
   },
   "tidalshell.solvers.shell.shell_solvers": {
-   "kind": "function",
-   "signature": "() -> tidalshell.SolverRegistry[tidalshell.ShellSolver]"
+   "same as": "tidalshell.solvers.shell_solvers"
   },
   "tidalshell.solvers.shell.to_analysis_model": {
    "kind": "function",
@@ -2113,6 +2177,10 @@
   "tidalshell.solvers.shell.to_shell_result": {
    "kind": "function",
    "signature": "(name: 'str', result: 'KernelResult') -> 'ShellResult'"
+  },
+  "tidalshell.solvers.shell_solvers": {
+   "kind": "function",
+   "signature": "() -> tidalshell.SolverRegistry[tidalshell.ShellSolver]"
   },
   "tidalshell.strength.Allowables": {
    "kind": "class",
