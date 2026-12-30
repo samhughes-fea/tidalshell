@@ -9,8 +9,8 @@ import numpy as np
 from bem import CpCurve, CpProvider
 
 from ..blade import BladePlanform
+from ..cards import SID_TRACTION, NodalForceLoad, PressureLoad
 from ..core import FeatureTable, FloatArray, LoadCaseSource, PolarProvider
-from ..loads.cards import SID_TRACTION, NodalForceLoad, PressureLoad
 from ..mesh import ShellMesh
 from ..params import AeroParams
 from .polars import PolarSource

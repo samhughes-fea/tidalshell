@@ -1,19 +1,14 @@
 # Door problems still to fix (the development standard, api-stability). This list only shrinks.
 long-file results/limit_state_reports.py
 long-file results/limit_states.py
-past-door aero/pipeline.py -> loads.cards
-past-door aero/pressure_map.py -> loads.cards
 past-door app.py -> export.bdf
 past-door app.py -> export.ccx
 past-door app.py -> export.sidecar
-past-door app.py -> loads.cards
 past-door app.py -> mesh.quality
 past-door cli.py -> aero.pipeline
 past-door cli.py -> aero.polars
 past-door cli.py -> aero.pressure_map
 past-door design_loop.py -> aero.rotor
-past-door design_loop.py -> loads.cards
-past-door export/steps.py -> loads.cards
 past-door geometry/blade.py -> blade.planform
 past-door geometry/blade.py -> composite.layups
 past-door geometry/blade.py -> core.errors
@@ -38,15 +33,12 @@ past-door openfast/wind.py -> loads.wind
 past-door params.py -> core.errors
 past-door params.py -> core.laws
 past-door reference/aero.py -> aero.polars
-past-door results/added_mass.py -> loads.cards
 past-door results/added_mass.py -> loads.water
 past-door results/commercial_rows.py -> solvers.runner
 past-door results/loss_fidelity.py -> loads.matrix
-past-door results/record.py -> export.bdf
 past-door results/reference_rotors.py -> geometry.production
 past-door results/reference_rotors.py -> loads.matrix
 past-door results/reference_rotors.py -> loads.tidal
-past-door solvers/shellfem.py -> loads.cards
 private results/reference_rotors.py -> geometry.production:_structural
 sibling geometry/layers.py -> plybook.windio
 sibling results/reference_rotors.py -> anisotropic_section_model.thin_walled.from_geometry
@@ -57,9 +49,6 @@ sibling solvers/shell/__init__.py -> shell_fem.simulation_runner.backends
 two-way .: (modules) <-> aero
 two-way .: (modules) <-> blade
 two-way .: (modules) <-> geometry
-two-way .: (modules) <-> loads
 two-way .: (modules) <-> results
 two-way .: (modules) <-> solvers
-two-way .: aero <-> loads
-two-way .: export <-> loads
 two-way .: loads <-> results

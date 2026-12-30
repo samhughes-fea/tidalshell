@@ -13,7 +13,7 @@ No rigid loading fixture (RBE2) is offered: CalculiX 2.23 rejects rigid MPCs (``
 ``*KINEMATIC``) on shell nodes, and a linear ``*EQUATION`` rigid link to shell nodes is
 silently wrong on closed sections (a cantilever tube becomes ~3x stiffer, as if its tip could
 not rotate; ``scripts/closed_section_benchmark.py``). Moments are applied as statically
-equivalent nodal forces instead (:meth:`tidalshell.loads.cards.NodalForceLoad.pure_moment`).
+equivalent nodal forces instead (:meth:`tidalshell.cards.NodalForceLoad.pure_moment`).
 """
 
 from __future__ import annotations

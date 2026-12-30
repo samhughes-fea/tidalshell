@@ -56,7 +56,8 @@ version = {attr = "tidalshell.__version__"}
 [tool.setuptools]
 package-dir = {"tidalshell" = "src"}
 packages = [
-    "tidalshell", "tidalshell.aero", "tidalshell.blade", "tidalshell.composite",
+    "tidalshell", "tidalshell.aero", "tidalshell.blade", "tidalshell.cards",
+    "tidalshell.composite",
     "tidalshell.core", "tidalshell.export", "tidalshell.geometry",
     "tidalshell.io",
     "tidalshell.loads", "tidalshell.mesh", "tidalshell.openfast",

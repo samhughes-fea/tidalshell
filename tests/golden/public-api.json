@@ -209,6 +209,120 @@
    "kind": "function",
    "signature": "(structure: 'StructureParams', span: 'float') -> 'FeatureTable'"
   },
+  "tidalshell.cards.CentrifugalLoad": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(omega: 'float', hub_grid: 'int', axis: 'tuple[float, float, float]' = (0.0, -1.0, 0.0), subcase_id: 'int' = 1, factor: 'float' = 1.0) -> None",
+   "members": {
+    "bulk_lines": "(self) -> 'Sequence[str]'",
+    "omega_effective": "property -> float",
+    "subcases": "(self) -> 'Sequence[Subcase]'"
+   },
+   "attributes": [
+    "axis",
+    "factor",
+    "hub_grid",
+    "omega",
+    "subcase_id"
+   ]
+  },
+  "tidalshell.cards.CombinedLoad": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(sets: 'tuple[int, ...]', subcase_id: 'int' = 4) -> None",
+   "members": {
+    "bulk_lines": "(self) -> 'Sequence[str]'",
+    "subcases": "(self) -> 'Sequence[Subcase]'"
+   },
+   "attributes": [
+    "sets",
+    "subcase_id"
+   ]
+  },
+  "tidalshell.cards.GravityLoad": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(g: 'float' = 9.81, direction: 'tuple[float, float, float]' = (0.0, 0.0, -1.0), subcase_id: 'int' = 3) -> None",
+   "members": {
+    "bulk_lines": "(self) -> 'Sequence[str]'",
+    "subcases": "(self) -> 'Sequence[Subcase]'"
+   },
+   "attributes": [
+    "direction",
+    "g",
+    "subcase_id"
+   ]
+  },
+  "tidalshell.cards.NodalForceLoad": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(nodes: 'AnyArray', forces: 'FloatArray', load_set: 'int', label: 'str', subcase_id: 'int') -> None",
+   "members": {
+    "bulk_lines": "(self) -> 'Sequence[str]'",
+    "pure_moment": "staticmethod (xyz: 'FloatArray', nodes: 'AnyArray', mx: 'float', my: 'float', weights: 'FloatArray | None' = None) -> 'FloatArray'",
+    "subcases": "(self) -> 'Sequence[Subcase]'"
+   },
+   "attributes": [
+    "forces",
+    "label",
+    "load_set",
+    "nodes",
+    "subcase_id"
+   ]
+  },
+  "tidalshell.cards.PressureLoad": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "(element_ids: 'AnyArray', gauge_pressure: 'FloatArray', label: 'str' = 'HYDRODYNAMIC', subcase_id: 'int' = 2) -> None",
+   "members": {
+    "bulk_lines": "(self) -> 'Sequence[str]'",
+    "subcases": "(self) -> 'Sequence[Subcase]'"
+   },
+   "attributes": [
+    "element_ids",
+    "gauge_pressure",
+    "label",
+    "subcase_id"
+   ]
+  },
+  "tidalshell.cards.SID_CENTRIFUGAL": {
+   "kind": "constant",
+   "value": "101"
+  },
+  "tidalshell.cards.SID_COMBINED": {
+   "kind": "constant",
+   "value": "104"
+  },
+  "tidalshell.cards.SID_GRAVITY": {
+   "kind": "constant",
+   "value": "103"
+  },
+  "tidalshell.cards.SID_PRESSURE": {
+   "kind": "constant",
+   "value": "102"
+  },
+  "tidalshell.cards.SID_TRACTION": {
+   "kind": "constant",
+   "value": "105"
+  },
+  "tidalshell.cards.end_axial_stiffness": {
+   "kind": "function",
+   "signature": "(mesh: 'ShellMesh', properties: 'ElementProperties', nodes: 'AnyArray') -> 'FloatArray'"
+  },
+  "tidalshell.cards.rotor_to_blade": {
+   "kind": "function",
+   "signature": "(pitch_deg: 'float') -> 'FloatArray'"
+  },
   "tidalshell.composite.ElementProperties": {
    "kind": "class",
    "signature": "(element_pid: 'IntArray', element_theta: 'FloatArray', element_thickness: 'FloatArray', element_areal_mass: 'FloatArray', properties: 'tuple[ShellProperty, ...]', materials: 'tuple[MaterialCard, ...]') -> None",
@@ -1029,38 +1143,10 @@
    ]
   },
   "tidalshell.loads.CentrifugalLoad": {
-   "kind": "class",
-   "bases": [
-    "abc.ABC"
-   ],
-   "signature": "(omega: 'float', hub_grid: 'int', axis: 'tuple[float, float, float]' = (0.0, -1.0, 0.0), subcase_id: 'int' = 1, factor: 'float' = 1.0) -> None",
-   "members": {
-    "bulk_lines": "(self) -> 'Sequence[str]'",
-    "omega_effective": "property -> float",
-    "subcases": "(self) -> 'Sequence[Subcase]'"
-   },
-   "attributes": [
-    "axis",
-    "factor",
-    "hub_grid",
-    "omega",
-    "subcase_id"
-   ]
+   "same as": "tidalshell.cards.CentrifugalLoad"
   },
   "tidalshell.loads.CombinedLoad": {
-   "kind": "class",
-   "bases": [
-    "abc.ABC"
-   ],
-   "signature": "(sets: 'tuple[int, ...]', subcase_id: 'int' = 4) -> None",
-   "members": {
-    "bulk_lines": "(self) -> 'Sequence[str]'",
-    "subcases": "(self) -> 'Sequence[Subcase]'"
-   },
-   "attributes": [
-    "sets",
-    "subcase_id"
-   ]
+   "same as": "tidalshell.cards.CombinedLoad"
   },
   "tidalshell.loads.ControlSchedule": {
    "kind": "class",
@@ -1135,20 +1221,7 @@
    ]
   },
   "tidalshell.loads.GravityLoad": {
-   "kind": "class",
-   "bases": [
-    "abc.ABC"
-   ],
-   "signature": "(g: 'float' = 9.81, direction: 'tuple[float, float, float]' = (0.0, 0.0, -1.0), subcase_id: 'int' = 3) -> None",
-   "members": {
-    "bulk_lines": "(self) -> 'Sequence[str]'",
-    "subcases": "(self) -> 'Sequence[Subcase]'"
-   },
-   "attributes": [
-    "direction",
-    "g",
-    "subcase_id"
-   ]
+   "same as": "tidalshell.cards.GravityLoad"
   },
   "tidalshell.loads.H_MAX_OVER_HS": {
    "kind": "constant",
@@ -1179,44 +1252,14 @@
    ]
   },
   "tidalshell.loads.NodalForceLoad": {
-   "kind": "class",
-   "bases": [
-    "abc.ABC"
-   ],
-   "signature": "(nodes: 'AnyArray', forces: 'FloatArray', load_set: 'int', label: 'str', subcase_id: 'int') -> None",
-   "members": {
-    "bulk_lines": "(self) -> 'Sequence[str]'",
-    "pure_moment": "staticmethod (xyz: 'FloatArray', nodes: 'AnyArray', mx: 'float', my: 'float', weights: 'FloatArray | None' = None) -> 'FloatArray'",
-    "subcases": "(self) -> 'Sequence[Subcase]'"
-   },
-   "attributes": [
-    "forces",
-    "label",
-    "load_set",
-    "nodes",
-    "subcase_id"
-   ]
+   "same as": "tidalshell.cards.NodalForceLoad"
   },
   "tidalshell.loads.PLACEHOLDER": {
    "kind": "constant",
    "value": "'PLACEHOLDER site data (generic current, depth and sea states)'"
   },
   "tidalshell.loads.PressureLoad": {
-   "kind": "class",
-   "bases": [
-    "abc.ABC"
-   ],
-   "signature": "(element_ids: 'AnyArray', gauge_pressure: 'FloatArray', label: 'str' = 'HYDRODYNAMIC', subcase_id: 'int' = 2) -> None",
-   "members": {
-    "bulk_lines": "(self) -> 'Sequence[str]'",
-    "subcases": "(self) -> 'Sequence[Subcase]'"
-   },
-   "attributes": [
-    "element_ids",
-    "gauge_pressure",
-    "label",
-    "subcase_id"
-   ]
+   "same as": "tidalshell.cards.PressureLoad"
   },
   "tidalshell.loads.RotorControl": {
    "kind": "class",
@@ -1383,8 +1426,7 @@
    "signature": "(root: 'str | Path', category: 'str', name: 'str') -> 'tuple[dict[str, Any], Path]'"
   },
   "tidalshell.loads.rotor_to_blade": {
-   "kind": "function",
-   "signature": "(pitch_deg: 'float') -> 'FloatArray'"
+   "same as": "tidalshell.cards.rotor_to_blade"
   },
   "tidalshell.loads.run_dlc_matrix": {
    "kind": "function",
@@ -1492,6 +1534,9 @@
   "tidalshell.mesh.aspect_warnings": {
    "kind": "function",
    "signature": "(mesh: 'ShellMesh', metrics: 'QualityMetrics', gate: 'float' = 10.0) -> 'AnyArray'"
+  },
+  "tidalshell.mesh.node_masses": {
+   "same as": "tidalshell.export.node_masses"
   },
   "tidalshell.mesh.planes": {
    "kind": "function",

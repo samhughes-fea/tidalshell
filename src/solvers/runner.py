@@ -20,7 +20,7 @@ Two MYSTRAN defects are worked around (reproduced in ``tests/test_solver.py``):
 
 * PCOMP mass uses the previous ply's density for each ply -> ``mass_as_nsm`` dialect;
 * with a LOAD combination card, a PLOAD4 giving only P1 is read as zero pressure -> PLOAD4
-  is always written with P1-P4 (see :class:`tidalshell.loads.cards.PressureLoad`).
+  is always written with P1-P4 (see :class:`tidalshell.cards.PressureLoad`).
 """
 
 from __future__ import annotations
