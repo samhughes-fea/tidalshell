@@ -3,13 +3,11 @@ long-file results/limit_state_reports.py
 long-file results/limit_states.py
 past-door aero/pipeline.py -> blade.planform
 past-door aero/pipeline.py -> loads.cards
-past-door aero/pipeline.py -> mesh.shell
 past-door aero/polars.py -> blade.planform
 past-door aero/polars.py -> geometry.outer_shape
 past-door aero/pressure_map.py -> blade.planform
 past-door aero/pressure_map.py -> geometry.outer_shape
 past-door aero/pressure_map.py -> loads.cards
-past-door aero/pressure_map.py -> mesh.shell
 past-door app.py -> blade.planform
 past-door app.py -> export.bdf
 past-door app.py -> export.ccx
@@ -18,10 +16,7 @@ past-door app.py -> geometry.comparison
 past-door app.py -> geometry.production
 past-door app.py -> io.windio
 past-door app.py -> loads.cards
-past-door app.py -> mesh.axes
-past-door app.py -> mesh.edges
 past-door app.py -> mesh.quality
-past-door app.py -> mesh.shell
 past-door app.py -> solvers.contract
 past-door app.py -> solvers.runner
 past-door app.py -> solvers.shell
@@ -36,16 +31,7 @@ past-door design_loop.py -> loads.cards
 past-door design_loop.py -> results.record
 past-door design_loop.py -> solvers.runner
 past-door design_loop.py -> solvers.shellfem
-past-door export/abaqus.py -> mesh.axes
-past-door export/abaqus.py -> mesh.edges
-past-door export/abaqus.py -> mesh.shell
-past-door export/bdf.py -> mesh.shell
-past-door export/ccx.py -> mesh.axes
-past-door export/ccx.py -> mesh.shell
-past-door export/shellfem_mesh.py -> mesh.axes
-past-door export/shellfem_mesh.py -> mesh.shell
 past-door export/shellfem_mesh.py -> solvers.runner
-past-door export/sidecar.py -> mesh.shell
 past-door export/steps.py -> loads.cards
 past-door factories.py -> blade.planform
 past-door geometry/blade.py -> blade.planform
@@ -56,10 +42,8 @@ past-door geometry/blade.py -> core.types
 past-door geometry/layers.py -> composite.materials
 past-door geometry/outer_shape.py -> blade.planform
 past-door geometry/production.py -> export.polygons
-past-door geometry/production.py -> mesh.shell
 past-door geometry/stacks.py -> composite.layups
 past-door geometry/stacks.py -> composite.materials
-past-door loads/cards.py -> mesh.shell
 past-door loads/matrix.py -> io.private_data
 past-door loads/matrix.py -> results.loss_fidelity
 past-door loads/matrix.py -> results.matrix_run
@@ -88,7 +72,6 @@ past-door results/limit_states.py -> strength.evaluate
 past-door results/limit_states.py -> strength.recovery
 past-door results/loss_fidelity.py -> loads.matrix
 past-door results/record.py -> export.bdf
-past-door results/record.py -> mesh.shell
 past-door results/record.py -> solvers.runner
 past-door results/record.py -> solvers.shellfem
 past-door results/reference_rotors.py -> geometry.blade
@@ -101,8 +84,6 @@ past-door results/reference_rotors.py -> reference.materials
 past-door results/reference_rotors.py -> solvers.shellfem
 past-door results/section_recovery.py -> io.private_data
 past-door solvers/shellfem.py -> loads.cards
-past-door strength/recovery.py -> mesh.axes
-past-door strength/recovery.py -> mesh.shell
 private results/reference_rotors.py -> geometry.production:_structural
 sibling cli.py -> bem.xfoil
 sibling export/shellfem_mesh.py -> shell_fem.simulation_runner

@@ -20,7 +20,7 @@ import numpy as np
 
 from ..composite import ElementProperties, axial_stiffness, laminate_of
 from ..core import AnyArray, FloatArray, LoadCaseSource, Subcase, small_card
-from ..mesh.shell import ShellMesh
+from ..mesh import ShellMesh
 
 
 def rotor_to_blade(pitch_deg: float) -> FloatArray:

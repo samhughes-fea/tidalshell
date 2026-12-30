@@ -14,8 +14,7 @@ from typing import Any
 import numpy as np
 
 from ..composite import ElementProperties, ShellProperty, material_card
-from ..mesh.axes import MaterialAxes
-from ..mesh.shell import ShellMesh
+from ..mesh import MaterialAxes, ShellMesh
 from ..solvers.runner import SolverError
 from .steps import CcxLoadCase
 

@@ -23,8 +23,7 @@ import numpy as np
 
 from ..composite import ElementProperties, IsotropicMaterial, OrthotropicMaterial, Ply
 from ..core import AnyArray, FloatArray
-from ..mesh.axes import MaterialAxes
-from ..mesh.shell import ShellMesh
+from ..mesh import MaterialAxes, ShellMesh
 from .bdf import check_constraints
 from .steps import CcxLoadCase
 
@@ -41,7 +40,7 @@ def to_s8r(mesh: ShellMesh, midside: FloatArray | None = None) -> QuadraticMesh:
     ``MidsideProjector``), else at the straight edge's mid-point."""
     if mesh.is_tri.any():
         raise ValueError("triangles have no mid-side nodes")
-    from ..mesh.edges import unique_edges
+    from ..mesh import unique_edges
 
     uniq, of_elem = unique_edges(mesh)
     mids = (0.5 * (mesh.xyz[uniq[:, 0]] + mesh.xyz[uniq[:, 1]]) if midside is None

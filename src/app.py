@@ -35,10 +35,8 @@ from .loads.cards import (
     CombinedLoad,
     GravityLoad,
 )
-from .mesh.axes import ChordDirections, MaterialAxes, MaterialAxisCalculator
-from .mesh.edges import unique_edges
+from .mesh import ChordDirections, MaterialAxes, MaterialAxisCalculator, ShellMesh, unique_edges
 from .mesh.quality import ASPECT_GATE, QualityMetrics, aspect_warnings, quality
-from .mesh.shell import ShellMesh
 from .params import ModelParams, StructureParams
 from .solvers.runner import NASTRAN_DIALECT, SolverDialect
 

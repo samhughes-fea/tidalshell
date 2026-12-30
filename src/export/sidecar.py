@@ -12,7 +12,7 @@ import numpy as np
 from .. import __version__
 from ..composite import ElementProperties
 from ..core import AnyArray, FeatureTable
-from ..mesh.shell import ShellMesh
+from ..mesh import ShellMesh
 
 
 def _ids(idx: AnyArray) -> list[int]:

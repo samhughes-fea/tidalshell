@@ -29,7 +29,7 @@ from ..composite import (
 )
 from ..core import FeatureClass, FeatureTable, FloatArray, IntArray, PartitionedShellMesh
 from ..export.polygons import split_polygons
-from ..mesh.shell import RIB_BRANCH, ShellMesh
+from ..mesh import RIB_BRANCH, ShellMesh
 from ..params import StructureParams
 from .stacks import layup_name
 

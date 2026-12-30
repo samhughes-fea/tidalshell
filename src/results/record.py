@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from ..export.bdf import node_masses
-from ..mesh.shell import ShellMesh
+from ..mesh import ShellMesh
 from ..solvers.runner import CcxResult, SolverError, SolverResult
 
 if TYPE_CHECKING:

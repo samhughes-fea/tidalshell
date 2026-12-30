@@ -32,7 +32,7 @@ from ..blade.planform import BladePlanform
 from ..core import AnyArray, FeatureClass, FeatureTable, FloatArray
 from ..geometry.outer_shape import unit_coordinates
 from ..loads.cards import rotor_to_blade
-from ..mesh.shell import ShellMesh
+from ..mesh import ShellMesh
 from ..params import AeroParams
 from .rotor import RotorBem
 
