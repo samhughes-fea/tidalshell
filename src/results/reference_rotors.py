@@ -229,7 +229,7 @@ def _shell(root: Path, blade: str, hub_radius: float,
     if path is None:
         return None, (), _NO_LAMINATE
     model, materials, n_elements = _kernel_shell(path, edge, hub_radius, options)
-    from ..solvers.shellfem import kinematics_model
+    from ..solvers import kinematics_model
     kinematics = kinematics_model(options)
     note = (
         "kernel production mesh of the published laminate "
@@ -262,7 +262,7 @@ def _kernel_shell(path: Path, element_edge: float, hub_radius: float,
     from ..geometry.production import _structural, element_stations
     from ..io.windio import read_windio
     from ..reference.materials import material_from_windio
-    from ..solvers.shellfem import kinematics_model
+    from ..solvers import kinematics_model
 
     wind = read_windio(path)
     kernel = kernel_blade_from_windio(wind)
