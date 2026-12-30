@@ -35,7 +35,7 @@ def analysis_from_thin_walled(section: Any, laminates: Mapping[int, Any], *,
                               hoop: str = "deformable") -> tuple[Any, Any]:
     """Contract ``SectionAnalysis`` (frame B) and the solver object it came from."""
     from anisotropic_section_model.section_analysis import SectionAnalysis
-    from anisotropic_section_model.thin_walled.section_analysis import (
+    from anisotropic_section_model.thin_walled import (
         ThinWalledSectionAnalysis,
     )
 

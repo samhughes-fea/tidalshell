@@ -617,12 +617,12 @@ def _layered_section(cut: Any, layers: Any, laminate_for: Any) -> tuple[Any, dic
     pitch axis, as ``thin_walled_from_cut`` does. A segment without a layer raises
     ``KeyError``.
     """
-    from anisotropic_section_model.thin_walled.from_geometry import segment_laminates
-    from anisotropic_section_model.thin_walled.laminate import WallLaminate
-    from anisotropic_section_model.thin_walled.thin_walled_geometry import (
+    from anisotropic_section_model.thin_walled import (
         MidlineGeometry,
         MidlineWall,
+        WallLaminate,
     )
+    from anisotropic_section_model.thin_walled.from_geometry import segment_laminates
 
     mid = cut.mid_surface()
     ids: dict[int, int] = {}
@@ -654,8 +654,8 @@ def _section_taper(kernel: Any, z: float, section: Any, laminates: Mapping[int, 
     along the span. Where a cut's walls differ from the section's the step is halved, up
     to four times, then ``ValueError``.
     """
+    from anisotropic_section_model.thin_walled import MidlineGeometry
     from anisotropic_section_model.thin_walled.taper import section_taper
-    from anisotropic_section_model.thin_walled.thin_walled_geometry import MidlineGeometry
 
     joins = [(wall.start, wall.end) for wall in section.walls]
     for h in step * 0.5 ** np.arange(5):
