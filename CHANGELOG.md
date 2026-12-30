@@ -100,7 +100,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
-- `model_options` and `stage_log` live in `core`; the old module paths stay and give the same objects (#PRNUM).
+- `model_options` and `stage_log` live in `core`; the old module paths stay and give the same objects (#148).
 - Names of bem, shell-fem, 1d-fem and anisotropic-section-model that are public there are imported from the public list, not from the files behind it (#147).
 - The names other directories already use are now on the lists of `aero`, `blade`, `geometry` and `solvers`, and imported from there (#146).
 - Every other directory imports the names of `io`, `strength`, `reference`, `geometry` and `results` from the directory itself (#143).
