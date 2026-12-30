@@ -93,6 +93,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Fixed
 
+- On a sealed blade under water (`hydrostatic=True`) the plate that closes the tip carries the water's pressure, as the skin does, so the pressure on the whole blade adds up to its buoyancy. Load cases of blades with a closed tip move: on the 12 m example up to 7.3 kN towards the root, 5 % of what the skin already carries that way. Flooded blades and the whole-blade benchmark don't move (#125).
 - The whole-blade benchmark's `--mid-plane-nodes` moves a web's nodes with its feet. Only the feet moved before, so on a fine mesh they were put back on the skin's outer face, and two mesh sizes were two models (RES-002). Runs without the option are unchanged (#139).
 - Results on the plate that closes the tip are labelled `tip_closure`, not `skin` (`region_of`), so failure and strain energy by region no longer count it as skin. Labels only: no stress or load changes. `docs/bug_log.md` starts here, with this fault as RES-001 (#122).
 - The mesh convergence table (`docs/mesh_convergence.md`) is repeated on kernel 0.9.19. With the order fixed at 2 every frequency, the mass and the tip compliances sit inside a 1.2 % band, and the frequencies' observed order is now 2.6 to 3.1. `scripts/partition_convergence.py` weights the tip moment and the fitted tip motion by the wall length each node stands for. It used to count every tip node the same, so the tip rotation changed with the node spacing: its values are not comparable with the earlier ones (#110).

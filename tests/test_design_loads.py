@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import MISSING, fields, replace
 from pathlib import Path
 
 import numpy as np
@@ -184,13 +184,106 @@ def test_case_loads_are_consistent(model: BladeModel, builder: DesignLoadBuilder
     per_blade = dry.hydro.bem.thrust / model.params.aero.n_blades
     assert fy == pytest.approx(per_blade, rel=0.05)
     wet = builder.build(model, case)
-    hs = _pressure(wet.loads).gauge_pressure - p.gauge_pressure
-    depth = case.depth_of(m.centroids()[e], model.blade.hub_radius, Site())
+    # the mapped elements come first, then the plate that closes the tip: water pressure only
+    q = _pressure(wet.loads)
+    tip = m.tags["tip_elements"]
+    assert np.array_equal(q.element_ids, np.concatenate([p.element_ids, tip + 1]))
+    hs = q.gauge_pressure - np.concatenate([p.gauge_pressure, np.zeros(tip.size)])
+    depth = case.depth_of(m.centroids()[np.concatenate([e, tip])], model.blade.hub_radius, Site())
     assert hs == pytest.approx(1025.0 * G * depth, rel=1e-12)
     grav = next(x for x in wet.loads if isinstance(x, GravityLoad))
     assert grav.direction == case.gravity_direction()
     rotating = any(isinstance(x, CentrifugalLoad) for x in wet.loads)
     assert rotating == (case.omega is None or case.omega > 0)
+
+
+@pytest.mark.parametrize("azimuth", [0.0, 90.0, 180.0])
+def test_water_pressure_on_the_sealed_blade_is_its_buoyancy(model: BladeModel,
+                                                            azimuth: float) -> None:
+    """Archimedes: on the skin, the tip plate and the root plane together, the still water's
+    pressure is ``rho g V`` upwards. The tip plate alone carries depth pressure times area."""
+    from bem import AerodynamicLoadCase
+
+    m, site = model.mesh, Site()
+    case = replace(tidal_cases()["parked"], omega=0.0).at(azimuth)
+    hub, zero = model.blade.hub_radius, np.zeros(2)
+    still = AerodynamicLoadCase(
+        **{f.name: zero for f in fields(AerodynamicLoadCase)
+           if f.default is MISSING and f.default_factory is MISSING}
+        | {"r_m": np.array([hub, hub + model.blade.span])})
+    load = _pressure(DesignLoadBuilder(None, site).build(model, case, section_load=still).loads)
+    e = np.asarray(load.element_ids) - 1
+    n, area, c = m.normals(), m.areas(), m.corners()
+    force = -load.gauge_pressure[:, None] * n[e] * area[e][:, None]
+
+    tip = np.isin(e, m.tags["tip_elements"])
+    assert tip.sum() == m.tags["tip_elements"].size > 0
+    assert n[e[tip], 2] == pytest.approx(1.0)
+    tip_area = area[e[tip]].sum()
+    centre = (m.centroids()[e[tip]] * area[e[tip], None]).sum(axis=0) / tip_area
+    depth = float(case.depth_of(centre, model.blade.hub_radius, site)[0])
+    assert force[tip].sum(axis=0) == pytest.approx([0.0, 0.0, -site.rho * G * depth * tip_area])
+
+    # the skin's own edge at each end, apart from the plates that close them
+    ends = _edge_loops(m.quads[e[~tip]], m.xyz, model.blade.span)
+    assert tip_area == pytest.approx(-_loop_area(ends["tip"]), rel=1e-9)
+
+    # close the root with triangles on its edge loop, from its centre (the origin)
+    a, b = ends["root"][:, 0], ends["root"][:, 1]
+    down = np.cross(b, a) / 2.0  # area times the outward normal, -z
+    assert down[:, 2].sum() == pytest.approx(-_loop_area(ends["root"]), rel=1e-9)
+    force_sum, moment = force.sum(axis=0), np.cross(m.centroids()[e], force).sum(axis=0)
+    for point in (a / 2.0, b / 2.0, (a + b) / 2.0):  # exact for a quadratic integrand
+        q = site.rho * G * case.depth_of(point, hub, site)
+        part = -(q / 3.0)[:, None] * down
+        force_sum = force_sum + part.sum(axis=0)
+        moment = moment + np.cross(point, part).sum(axis=0)
+
+    # the volume inside, from tetrahedra on the origin (none stands on the root plane)
+    x = np.concatenate([c[e][:, [0, 1, 2]], c[e][:, [0, 2, 3]]])
+    six = np.einsum("ij,ij->i", x[:, 0], np.cross(x[:, 1], x[:, 2]))
+    volume = six.sum() / 6.0
+    middle = (six[:, None] * x.sum(axis=1)).sum(axis=0) / 24.0 / volume
+    buoyancy = site.rho * G * volume
+    assert force_sum == pytest.approx(buoyancy * case.up(), abs=5e-4 * buoyancy)
+    assert moment == pytest.approx(np.cross(middle, buoyancy * case.up()),
+                                   abs=5e-4 * buoyancy * model.blade.span)
+
+
+def _edge_loops(quads: np.ndarray, xyz: np.ndarray, span: float) -> dict[str, np.ndarray]:
+    """The directed free edges ``(n, 2, 3)`` of the skin at its root and its tip."""
+    edges = {(int(q[k]), int(q[(k + 1) % 4])) for q in quads for k in range(4)}
+    assert quads.min() >= 0  # the skin is quads only
+    free = np.array([edge for edge in edges if edge[::-1] not in edges])
+    ends = xyz[free]
+    tip = np.isclose(ends[:, :, 2], span).all(axis=1)
+    root = np.isclose(ends[:, :, 2], 0.0).all(axis=1)
+    assert (tip | root).all()
+    return {"tip": ends[tip], "root": ends[root]}
+
+
+def _loop_area(edges: np.ndarray) -> float:
+    """The area inside directed edges, positive when they run counter-clockwise about +z."""
+    return float(np.cross(edges[:, 0], edges[:, 1])[:, 2].sum() / 2.0)
+
+
+def test_the_summary_says_what_the_tip_closure_does_not_carry(
+        model: BladeModel, builder: DesignLoadBuilder) -> None:
+    case = tidal_cases()["rated"].at(0.0)
+    built = builder.build(model, case)
+    area = model.mesh.areas()[model.mesh.tags["tip_elements"]].sum()
+    r_tip = model.blade.hub_radius + model.blade.span
+    speed2 = float(case.inflow(Site())(np.array([r_tip]))[0]) ** 2 + (built.omega * r_tip) ** 2
+    left_out = built.summary["tip_closure_hydrodynamic"]
+    assert left_out["applied"] is False
+    assert left_out["up_to_N"] == pytest.approx(0.5 * 1025.0 * speed2 * area)
+
+
+def test_flooded_blade_has_no_water_pressure_on_its_tip(model: BladeModel,
+                                                        builder: DesignLoadBuilder) -> None:
+    case = replace(tidal_cases()["parked"], hydrostatic=False)
+    ids = np.asarray(_pressure(builder.build(model, case).loads).element_ids) - 1
+    assert not np.isin(ids, model.mesh.tags["tip_elements"]).any()
 
 
 # ----------------------------------------------------------------------------- wind cases

@@ -21,7 +21,13 @@ Quasi-static physics per case:
 * **rotor** — rotating at the rated tip-speed ratio on the hub current, at a fixed speed
   (e.g. rated speed held in an extreme current), or parked (no rotation, no induction);
 * **hydrostatic** — optionally a sealed blade with internal atmospheric pressure: the outer
-  skin carries the gauge pressure ``rho g depth``;
+  skin and the plate that closes the tip carry the gauge pressure ``rho g depth``. Without it
+  (a flooded blade, open to the sea) the water inside is taken to press as hard as the water
+  outside, so neither carries any. The mass of that water, and the pressure it gains outwards
+  in a turning blade (``rho omega^2 (r^2 - r0^2) / 2``, which pushes the tip plate out), are
+  not modelled. A blade above the water must be run without it. The blade-element loads are
+  per section and give the tip plate no hydrodynamic pressure; each case's summary says how
+  large that could be (``tip_closure_hydrodynamic``);
 * gravity along the blade at its position; centrifugal load when rotating.
 """
 
@@ -37,7 +43,7 @@ import numpy as np
 import yaml
 
 from ..core.interfaces import LoadCaseSource, PolarProvider
-from ..core.types import FloatArray
+from ..core.types import FloatArray, IntArray
 from .cards import (
     SID_CENTRIFUGAL,
     SID_GRAVITY,
@@ -55,6 +61,7 @@ from .wind import NotRepresented
 if TYPE_CHECKING:
     from ..aero.pipeline import HydroLoadPipeline, HydroLoadResult
     from ..app import BladeModel
+    from ..mesh import ShellMesh
 
 PLACEHOLDER = "PLACEHOLDER site data (generic current, depth and sea states)"
 #: The azimuth and wave chain does not re-solve blade-element momentum per state.
@@ -390,6 +397,11 @@ class RootLoads:
         return np.array([self.flap, self.edge, self.torsion])
 
 
+def _tip_closure_elements(mesh: ShellMesh) -> IntArray:
+    """0-based elements of the plate that closes the tip; empty on an open blade."""
+    return np.asarray(mesh.tags.get("tip_elements", ()), dtype=np.int64)
+
+
 class DesignLoadBuilder:
     """Turns a design load case into the static load sources of one solver deck."""
 
@@ -433,16 +445,18 @@ class DesignLoadBuilder:
                                   tangential(site) if callable(tangential) else None)
         if hydro.polars is not None:
             self._polars.setdefault(key, hydro.polars)
+        eid = np.asarray(hydro.pressure.element_ids, dtype=np.int64) - 1
         p = np.array(hydro.pressure.gauge_pressure, dtype=np.float64)
         static = np.zeros_like(p)
         if case.hydrostatic:
-            eid = np.asarray(hydro.pressure.element_ids) - 1
+            tip = _tip_closure_elements(model.mesh)
+            eid, p = np.concatenate([eid, tip]), np.concatenate([p, np.zeros(tip.size)])
             depth = case.depth_of(model.mesh.centroids()[eid], g.hub_radius, site)
             static = site.rho * site.gravity * np.maximum(depth, 0.0)
         # design loads: the partial load factor is applied in every source (see
         # CombinedLoad for why not on the LOAD card)
         gf = float(getattr(case, "load_factor", 1.0))
-        pressure = PressureLoad(hydro.pressure.element_ids, gf * (p + static),
+        pressure = PressureLoad(eid + 1, gf * (p + static),
                                 label="HYDRODYNAMIC+HYDROSTATIC" if case.hydrostatic
                                 else "HYDRODYNAMIC")
         loads: list[LoadCaseSource] = []
@@ -460,7 +474,8 @@ class DesignLoadBuilder:
                                                   float(gravity[2])))]
         loads.append(CombinedLoad(tuple(sets)))
         return CaseLoads(case, tuple(loads), hydro, omega,
-                         self._summary(case, hydro, omega, static, model.params.aero.n_blades))
+                         {**self._summary(case, hydro, omega, static, model.params.aero.n_blades),
+                          **self._tip_closure_note(model, case, omega)})
 
     def _from_load_case(self, model: BladeModel, case: DesignLoadCase,
                         section_load: object) -> CaseLoads:
@@ -481,6 +496,8 @@ class DesignLoadBuilder:
         eid = np.nonzero(upper >= 0)[0]
         if eid.size == 0:
             eid = np.arange(mesh.n_elements)
+        if case.hydrostatic:
+            eid = np.union1d(eid, _tip_closure_elements(mesh))
         static = np.zeros(eid.shape, dtype=np.float64)
         if case.hydrostatic:
             depth = case.depth_of(mesh.centroids()[eid], g.hub_radius, site)
@@ -506,7 +523,23 @@ class DesignLoadBuilder:
                                                   float(gravity[2])))]
         loads.append(CombinedLoad(tuple(sets)))
         return CaseLoads(case, tuple(loads), None, omega,
-                         self._load_case_summary(case, section_load, omega, static))
+                         {**self._load_case_summary(case, section_load, omega, static),
+                          **self._tip_closure_note(model, case, omega)})
+
+    def _tip_closure_note(self, model: BladeModel, case: DesignLoadCase,
+                          omega: float) -> dict[str, Any]:
+        """What the plate that closes the tip does not carry, and the most it could be: the
+        dynamic pressure at the tip times the plate's area. Empty on an open blade."""
+        tip = _tip_closure_elements(model.mesh)
+        if tip.size == 0:
+            return {}
+        r_tip = model.blade.hub_radius + model.blade.span
+        axial = float(np.ravel(case.inflow(self.site)(np.array([r_tip])))[0])
+        dynamic = 0.5 * self.site.rho * (axial**2 + (omega * r_tip) ** 2)
+        return {"tip_closure_hydrodynamic": {
+            "applied": False,
+            "why": "blade-element loads are per section and give the end face none",
+            "up_to_N": dynamic * float(model.mesh.areas()[tip].sum())}}
 
     def _load_case_summary(self, case: DesignLoadCase, section_load: object, omega: float,
                            static: FloatArray) -> dict[str, Any]:
