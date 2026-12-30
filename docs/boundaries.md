@@ -246,8 +246,7 @@ not the kernel's.
 
 The high-fidelity reference: shell and layered solid elements, the 3D blade model built
 on the kernel's mesh with laminates from plybook, nonlinear statics, buckling of panels and
-whole blades, through-thickness
-stresses and failure. Beam section properties extracted from a shell model are a
+whole blades, through-thickness stresses and failure. Beam section properties extracted from a shell model are a
 reference for anisotropic-section-model, not a replacement for it: shell-fem is a
 reference, never a source, and none of its results is an input to another tool's `src/`.
 Its curved, tapered, heated and drop-region cases are what the section and beam tools'
