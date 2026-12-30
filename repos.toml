@@ -54,7 +54,7 @@ owns = [
   "which ply book and which material source a run uses, and solver cards (PCOMP, Z0, THETA) written from the kernel's layers and plybook's laminates",
 ]
 never = [
-  "geometry, a blade's shape or its mesh (implicit-geometry-kernel)",
+  "geometry, a blade's shape, its mesh, a mesher or a Gmsh comparison of meshes (implicit-geometry-kernel)",
   "ply or laminate constitutive behaviour (laminate-constitutive-model)",
   "ply books, layups, ply drop or stagger rules (plybook)",
   "cross-section stiffness (anisotropic-section-model)",
@@ -83,6 +83,7 @@ owns = [
   "section cuts, the shell graph and section geometric properties",
   "the conforming analysis shell mesh (production mesh for every consumer)",
   "the partition-conformal solid mesh (decision 0049): the section-plane mesh of a section, on the regions that tile it with every layer interface a mesh line, and the layered blade solid swept between the shell mesh's stations; keys, wall and fibre reference frames per element, node parameters, layer-thickness velocities and span rates (production mesh for section models and solid models)",
+  "every mesher that turns geometry into a blade or section mesh, and the Gmsh comparisons that check those meshes",
   "readers that turn published formats (windIO, CSV, Selig) into geometry",
   "frame maps of vectors (geometry), but no loads",
   "the coordinate frames R, B, S, S', C, E, D (the beam-axis frame) and xyz (see [frames])",
@@ -108,7 +109,7 @@ never = [
   "a laminate on any region or wall it hands off (plybook binds layer keys)",
   "element formulations, materials or ply angles on its solid mesh (anisotropic-section-model, shell-fem, laminate-constitutive-model, plybook)",
   "loads, solvers, element formulations or solver decks (shell-fem, 1d-fem, tidalshell)",
-  "a production mesh from Gmsh (Gmsh is the optional benchmark wrapper only)",
+  "a production mesh from Gmsh (Gmsh only checks the kernel's meshes)",
   "data for specific confidential blades (private blade catalogue)",
 ]
 imports = []
@@ -178,7 +179,7 @@ owns = [
   "optional writers, runners and readers of the external shell codes its own local checks use (Nastran, CalculiX, Abaqus), lazily loaded (G-0024)",
 ]
 never = [
-  "blade or section geometry, or its own production mesh (implicit-geometry-kernel)",
+  "blade or section geometry, or a mesher that turns it into a mesh (implicit-geometry-kernel; mesh file readers and small test meshes stay)",
   "laminate constitutive behaviour (laminate-constitutive-model)",
   "cross-section stiffness models (anisotropic-section-model)",
   "beam solvers (1d-fem)",
@@ -201,7 +202,8 @@ owns = [
   "thermal and hygral section forces and residual ply stresses for a field given on the section",
   "section stress recovery, ply stresses, failure exposures and layup derivatives of section quantities",
   "the wall-junction rule of beam sections: each wall counts only the material really there",
-  "section elements on the kernel's solid mesh or on a given mesh, and verification builders for idealised sections (rectangles, mapped patches, thin-walled wall sets)",
+  "section elements on the kernel's solid mesh or on a given mesh, and small test meshes of idealised sections (rectangles, mapped patches)",
+  "SectionMesh.from_thin_walled, a mesh of thin-walled wall sets kept as a check tool only, with no new features; and the division of its own wall model (WallMesh)",
   "BeamDyn and windIO export of section tables",
   "the versioned section contract (SECTION_API) read by 1d-fem",
   "optional writers, runners and readers of the external section codes its own local checks use (BECAS, PreComp, SONATA, ANBA4, VABS, OpenSG), with their recorded numbers and provenance (G-0024)",
@@ -212,7 +214,7 @@ never = [
   "ply or laminate constitutive behaviour: Q, ABD, transverse shear stiffness, 3D ply stiffness and rotation, free thermal and hygral strains, failure criteria (laminate-constitutive-model)",
   "ply books or layups, or choosing a wall's laminate (plybook; it takes plybook's laminates through its laminates map, without importing it)",
   "shell or solid models of the blade surface (shell-fem; tests and examples only)",
-  "meshing a blade section's solid material: offsetting skins, stacking layers, landing web feet, filling the trailing edge (implicit-geometry-kernel's solid mesh, decision 0049)",
+  "meshing a blade section's solid material: offsetting skins, stacking layers, landing web feet, filling the trailing edge (implicit-geometry-kernel's solid mesh, decision 0049; from_thin_walled is a check tool only)",
   "cross-tool studies on a reference blade, such as section against shell, and studies of reference blades against other section codes (tidalshell, global V&V)",
   "licensed program source, documents or example inputs (BECAS): only its own writer, reader and recorded output numbers with provenance",
 ]
