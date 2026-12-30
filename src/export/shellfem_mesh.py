@@ -13,8 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from ..composite.laminates import material_card
-from ..composite.properties import ElementProperties, ShellProperty
+from ..composite import ElementProperties, ShellProperty, material_card
 from ..mesh.axes import MaterialAxes
 from ..mesh.shell import ShellMesh
 from ..solvers.runner import SolverError

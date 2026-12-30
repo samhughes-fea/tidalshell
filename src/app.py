@@ -18,8 +18,7 @@ from typing import TYPE_CHECKING
 
 from .blade import blade_features
 from .blade.planform import BladePlanform
-from .composite.layups import LayupLibrary
-from .composite.properties import ElementProperties, density_as_nsm
+from .composite import ElementProperties, LayupLibrary, density_as_nsm
 from .core import AnyArray, FeatureTable, FloatArray, LoadCaseSource, ShellGeometry
 from .export.bdf import BdfDeck, ExportModel, node_masses
 from .export.ccx import CcxDeckWriter, ccx_load_cases

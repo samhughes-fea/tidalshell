@@ -99,6 +99,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- The other directories import `composite`'s names from `composite`, not from the files behind it (#140).
 - `core` offers the bulk-data field helpers (`format_float`, `large_card`, `small_card`, `write_lines`), and the other directories import core's names from `core`, not from the files behind it (#137).
 - `repos.toml` and `docs/boundaries.md` register gci as the owner of grid convergence and numerical uncertainty for any grid-based result, and list the copies of its formula with how each compares (#133).
 - `results.added_mass` states the limits of the added mass in water: bending reads low, more so in higher modes, twist reads low on thick sections, and edgewise reads high. No result changes (#115).

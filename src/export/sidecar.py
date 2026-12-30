@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 
 from .. import __version__
-from ..composite.properties import ElementProperties
+from ..composite import ElementProperties
 from ..core import AnyArray, FeatureTable
 from ..mesh.shell import ShellMesh
 

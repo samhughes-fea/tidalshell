@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..composite.properties import ElementProperties
+from ..composite import ElementProperties
 from ..core import FloatArray
 from ..mesh.axes import MaterialAxes
 from ..mesh.shell import ShellMesh

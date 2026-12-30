@@ -31,7 +31,7 @@ from laminate_constitutive_model import (
     tsai_wu_exposure,
 )
 
-from ..composite.materials import OrthotropicMaterial
+from ..composite import OrthotropicMaterial
 from ..core import FloatArray
 
 

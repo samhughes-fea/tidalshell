@@ -18,8 +18,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..composite.laminates import axial_stiffness, laminate_of
-from ..composite.properties import ElementProperties
+from ..composite import ElementProperties, axial_stiffness, laminate_of
 from ..core import AnyArray, FloatArray, LoadCaseSource, Subcase, small_card
 from ..mesh.shell import ShellMesh
 

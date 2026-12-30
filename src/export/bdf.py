@@ -25,8 +25,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import __version__
-from ..composite.materials import IsotropicMaterial, OrthotropicMaterial
-from ..composite.properties import ElementProperties
+from ..composite import ElementProperties, IsotropicMaterial, OrthotropicMaterial
 from ..core import AnyArray, LoadCaseSource, Subcase, large_card, small_card, write_lines
 from ..mesh.shell import ShellMesh
 
