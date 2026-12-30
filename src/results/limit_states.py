@@ -51,8 +51,7 @@ from ..stage_log import (
     fold_reports,
     stage,
 )
-from ..strength.evaluate import FailureEvaluator
-from ..strength.recovery import POSITIONS, PlyResults
+from ..strength import POSITIONS, FailureEvaluator, PlyResults
 from .added_mass import Buoyancy, StripHeavePlates
 from .matrix_run import STATUS_RUN, TRACKS, CaseRecord, MatrixRun
 from .performance import write_performance_report

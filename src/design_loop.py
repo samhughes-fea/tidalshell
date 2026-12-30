@@ -40,7 +40,7 @@ from .aero.rotor import section_polar as section_polar
 from .core import FloatArray
 from .loads.cards import SID_TRACTION, NodalForceLoad
 from .model_options import options_of
-from .results.record import (
+from .results import (
     SOLVER_CALCULIX,
     SOLVER_GMSH,
     SOLVER_MYSTRAN,

@@ -7,7 +7,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..io.openfast import FastOutput, read_output
+from ..io import FastOutput, read_output
 
 DEFAULT_EXE = Path(__file__).resolve().parents[2] / "tools" / "openfast" / "OpenFAST.exe"
 

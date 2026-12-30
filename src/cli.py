@@ -22,7 +22,7 @@ from .app import (
     default_loads,
 )
 from .params import ModelParams, json_schema
-from .results.record import (
+from .results import (
     ResultRecord,
     from_calculix,
     from_mystran,
