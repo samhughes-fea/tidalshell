@@ -13,19 +13,21 @@ case and result types onto them (``docs/solver_adapters.md``). External solvers 
 their deck and return ``SKIPPED`` when the program is not installed.
 """
 
-from shell_fem.simulation_runner.backends import (
-    GLOBAL_COMPONENTS,
-    MATERIAL_COMPONENTS,
-    CalculiXDeck,
+from shell_fem import (
     CalculiXDeckWriter,
     CalculiXResultReader,
-    DeckCatalogue,
-    NastranDeck,
     NastranDeckWriter,
     NastranF06Reader,
     NastranFieldFormatter,
     ProcessRunner,
     UnsupportedFeatureError,
+)
+from shell_fem.simulation_runner.backends import (
+    GLOBAL_COMPONENTS,
+    MATERIAL_COMPONENTS,
+    CalculiXDeck,
+    DeckCatalogue,
+    NastranDeck,
     equivalent_alphas,
     equivalent_nodal_forces,
     equivalent_thermal_load,

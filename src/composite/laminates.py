@@ -18,8 +18,7 @@ from laminate_constitutive_model import (
 )
 from laminate_constitutive_model import Ply as LaminatePly
 
-from ..core.errors import ParameterError
-from ..core.types import FloatArray
+from ..core import FloatArray, ParameterError
 from .materials import IsotropicMaterial, Material, OrthotropicMaterial, Ply
 
 

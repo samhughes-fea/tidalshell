@@ -10,10 +10,9 @@ from typing import Any
 import numpy as np
 
 from .. import __version__
-from ..composite.properties import ElementProperties
-from ..core.features import FeatureTable
-from ..core.types import AnyArray
-from ..mesh.shell import ShellMesh
+from ..composite import ElementProperties
+from ..core import AnyArray, FeatureTable
+from ..mesh import ShellMesh
 
 
 def _ids(idx: AnyArray) -> list[int]:

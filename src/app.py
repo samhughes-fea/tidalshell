@@ -16,39 +16,43 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .blade import blade_features
-from .blade.planform import BladePlanform
-from .composite.layups import LayupLibrary
-from .composite.properties import ElementProperties, density_as_nsm
-from .core.features import FeatureTable
-from .core.interfaces import LoadCaseSource, ShellGeometry
-from .core.types import AnyArray, FloatArray
-from .export.bdf import BdfDeck, ExportModel, node_masses
-from .export.ccx import CcxDeckWriter, ccx_load_cases
-from .export.sidecar import SidecarWriter
-from .factories import geometry_from_params, library_from_params
-from .geometry import KernelShellGeometry, kernel_blade_from_params, kernel_blade_from_windio
-from .geometry.comparison import comparison_shell_mesh
-from .geometry.production import mesh_from_kernel, properties_from_kernel
-from .io.windio import WindIOBlade
-from .loads.cards import (
+from .blade import BladePlanform, blade_features
+from .cards import (
     SID_CENTRIFUGAL,
     SID_GRAVITY,
     CentrifugalLoad,
     CombinedLoad,
     GravityLoad,
 )
-from .mesh.axes import ChordDirections, MaterialAxes, MaterialAxisCalculator
-from .mesh.edges import unique_edges
+from .composite import ElementProperties, LayupLibrary, density_as_nsm
+from .core import AnyArray, FeatureTable, FloatArray, LoadCaseSource, ShellGeometry
+from .export.bdf import BdfDeck, ExportModel
+from .export.ccx import CcxDeckWriter, ccx_load_cases
+from .export.sidecar import SidecarWriter
+from .factories import geometry_from_params, library_from_params
+from .geometry import (
+    KernelShellGeometry,
+    comparison_shell_mesh,
+    kernel_blade_from_params,
+    kernel_blade_from_windio,
+    mesh_from_kernel,
+    properties_from_kernel,
+)
+from .io import WindIOBlade
+from .mesh import (
+    ChordDirections,
+    MaterialAxes,
+    MaterialAxisCalculator,
+    ShellMesh,
+    node_masses,
+    unique_edges,
+)
 from .mesh.quality import ASPECT_GATE, QualityMetrics, aspect_warnings, quality
-from .mesh.shell import ShellMesh
 from .params import ModelParams, StructureParams
-from .solvers.runner import NASTRAN_DIALECT, SolverDialect
+from .solvers import NASTRAN_DIALECT, SolverDialect
 
 if TYPE_CHECKING:
-    from .solvers.contract import SolverRegistry
-    from .solvers.shell import ShellSolver
-    from .solvers.shellfem import ShellFemRunner
+    from .solvers import ShellFemRunner, ShellSolver, SolverRegistry
 
 log = logging.getLogger(__name__)
 
@@ -277,7 +281,7 @@ def create_solver() -> ShellFemRunner:
     Nastran, MYSTRAN, CalculiX and Gmsh stay the benchmark set. They are not
     removed, and they still run from ``--solve mystran|nastran|calculix`` and
     from ``create_builder(kernel_mesh=False)``."""
-    from .solvers.shellfem import ShellFemRunner
+    from .solvers import ShellFemRunner
 
     return ShellFemRunner()
 
@@ -290,7 +294,7 @@ def create_shell_solvers() -> SolverRegistry[ShellSolver]:
     :class:`~tidalshell.solvers.shell.ShellResult`, the same for shell-fem, CalculiX and
     Nastran. The blade decks of ``create_exporter`` join this registry in step 3 of the
     plan."""
-    from .solvers.shell import shell_solvers
+    from .solvers import shell_solvers
 
     return shell_solvers()
 

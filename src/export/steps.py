@@ -12,15 +12,14 @@ from typing import TypeVar
 
 import numpy as np
 
-from ..core.interfaces import LoadCaseSource
-from ..core.types import AnyArray, FloatArray
-from ..loads.cards import (
+from ..cards import (
     CentrifugalLoad,
     CombinedLoad,
     GravityLoad,
     NodalForceLoad,
     PressureLoad,
 )
+from ..core import AnyArray, FloatArray, LoadCaseSource
 
 Vec3 = tuple[float, float, float]
 _T = TypeVar("_T")

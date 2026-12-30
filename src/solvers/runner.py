@@ -20,7 +20,7 @@ Two MYSTRAN defects are worked around (reproduced in ``tests/test_solver.py``):
 
 * PCOMP mass uses the previous ply's density for each ply -> ``mass_as_nsm`` dialect;
 * with a LOAD combination card, a PLOAD4 giving only P1 is read as zero pressure -> PLOAD4
-  is always written with P1-P4 (see :class:`tidalshell.loads.cards.PressureLoad`).
+  is always written with P1-P4 (see :class:`tidalshell.cards.PressureLoad`).
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any
 
-from ..core.errors import TidalShellError
+from ..core import TidalShellError
 
 _REPO_TOOLS = Path(__file__).resolve().parents[2] / "tools"
 
@@ -298,7 +298,7 @@ class CcxResult:
         if self.dat is None:
             raise SolverError(f"{self.deck.name}: no .dat output")
         try:
-            from shell_fem.simulation_runner.backends import CalculiXResultReader
+            from shell_fem import CalculiXResultReader
         except ImportError as exc:
             raise SolverError("CalculiX results are read by shell-fem, which is not installed "
                               "(pip install -e .[suite])") from exc

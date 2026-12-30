@@ -22,7 +22,7 @@ from .app import (
     default_loads,
 )
 from .params import ModelParams, json_schema
-from .results.record import (
+from .results import (
     ResultRecord,
     from_calculix,
     from_mystran,
@@ -33,7 +33,7 @@ from .results.record import (
 if TYPE_CHECKING:
     from .aero.pipeline import HydroLoadResult
     from .app import BladeModel
-    from .solvers.runner import SolverRunner
+    from .solvers import SolverRunner
 
 
 def _params(path: str | None, preset: str) -> ModelParams:
@@ -42,8 +42,7 @@ def _params(path: str | None, preset: str) -> ModelParams:
 
 
 def _hydro(model: BladeModel, use_xfoil: bool, cache: Path | None) -> HydroLoadResult:
-    from bem import ThinAerofoilCpProvider
-    from bem.xfoil import XfoilAnalysis, XfoilCache, XfoilRunner
+    from bem import ThinAerofoilCpProvider, XfoilAnalysis, XfoilCache, XfoilRunner
 
     from .aero.pipeline import HydroLoadPipeline
     from .aero.polars import AnalyticPolarSource, XfoilPolarSource
@@ -60,7 +59,7 @@ def _hydro(model: BladeModel, use_xfoil: bool, cache: Path | None) -> HydroLoadR
 
 
 def _runner(name: str) -> SolverRunner | None:
-    from .solvers.runner import MystranRunner, NastranRunner
+    from .solvers import MystranRunner, NastranRunner
 
     if name == "mystran":
         return MystranRunner()
@@ -194,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
         book.write(write(model, static_res, modal_res, load.label, load.id))
         _save_record(book, Path(args.out))
     if args.solve == "calculix":
-        from .solvers.runner import CcxRunner
+        from .solvers import CcxRunner
 
         ccx = CcxRunner().run(written["model.inp"]).raise_on_failure()
         freqs = ", ".join(f"{f:.3f}" for f in ccx.eigenfrequencies()[:6])

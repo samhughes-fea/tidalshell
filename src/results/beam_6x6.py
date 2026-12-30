@@ -15,8 +15,7 @@ from typing import Any
 
 import numpy as np
 
-from ..core.types import FloatArray
-from ..model_options import BEAM_ELEMENT, TIMOSHENKO_ELEMENT, ModelOptions
+from ..core import BEAM_ELEMENT, TIMOSHENKO_ELEMENT, FloatArray, ModelOptions
 from .limit_states import BeamModel
 from .section_recovery import NAMED_TERMS, named_from_section
 
@@ -35,7 +34,7 @@ def analysis_from_thin_walled(section: Any, laminates: Mapping[int, Any], *,
                               hoop: str = "deformable") -> tuple[Any, Any]:
     """Contract ``SectionAnalysis`` (frame B) and the solver object it came from."""
     from anisotropic_section_model.section_analysis import SectionAnalysis
-    from anisotropic_section_model.thin_walled.section_analysis import (
+    from anisotropic_section_model.thin_walled import (
         ThinWalledSectionAnalysis,
     )
 
@@ -207,7 +206,7 @@ _YAML_TO_FIDELITY = {
 
 def published_from_catalogue(blade: str, *, station: int = 0) -> dict[str, float]:
     """Named published terms this dump holds. Nothing is invented."""
-    from ..io.private_data import blade_folder, private_data_root
+    from ..io import blade_folder, private_data_root
     from .section_recovery import load_published
 
     out: dict[str, float] = {}

@@ -11,7 +11,7 @@ from collections.abc import Iterator
 
 import numpy as np
 
-from ..core.types import AnyArray, FloatArray
+from ..core import AnyArray, FloatArray
 from .shell import ShellMesh
 
 

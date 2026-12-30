@@ -93,6 +93,7 @@ summarised in [docs/status.md](docs/status.md).
 ### Fixed
 
 - On a sealed blade under water (`hydrostatic=True`) the plate that closes the tip carries the water's pressure, as the skin does, so the pressure on the whole blade adds up to its buoyancy. Load cases of blades with a closed tip move: on the 12 m example up to 7.3 kN towards the root, 5 % of what the skin already carries that way. Flooded blades and the whole-blade benchmark don't move (#125).
+- The whole-blade benchmark's `--mid-plane-nodes` moves a web's nodes with its feet. Only the feet moved before, so on a fine mesh they were put back on the skin's outer face, and two mesh sizes were two models (RES-002). Runs without the option are unchanged (#139).
 - Results on the plate that closes the tip are labelled `tip_closure`, not `skin` (`region_of`), so failure and strain energy by region no longer count it as skin. Labels only: no stress or load changes. `docs/bug_log.md` starts here, with this fault as RES-001 (#122).
 - The mesh convergence table (`docs/mesh_convergence.md`) is repeated on kernel 0.9.19. With the order fixed at 2 every frequency, the mass and the tip compliances sit inside a 1.2 % band, and the frequencies' observed order is now 2.6 to 3.1. `scripts/partition_convergence.py` weights the tip moment and the fitted tip motion by the wall length each node stands for. It used to count every tip node the same, so the tip rotation changed with the node spacing: its values are not comparable with the earlier ones (#110).
 - The whole-blade benchmark records a beam whose solve fails (a singular eigen solve, for one) as not solved and goes on to the next beam, as it does for a beam a package refuses. It used to stop, so the beams after it were never tried (#103).
@@ -100,6 +101,16 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- The load cards live in the new directory `cards` and `node_masses` in `mesh`; the old module paths stay and give the same objects (#149).
+- `model_options` and `stage_log` live in `core`; the old module paths stay and give the same objects (#148).
+- Names of bem, shell-fem, 1d-fem and anisotropic-section-model that are public there are imported from the public list, not from the files behind it (#147).
+- The names other directories already use are now on the lists of `aero`, `blade`, `geometry` and `solvers`, and imported from there (#146).
+- Every other directory imports the names of `io`, `strength`, `reference`, `geometry` and `results` from the directory itself (#143).
+- Every other directory imports the solvers' names from `solvers`, not from the files behind it (#142).
+- The other directories import `mesh`'s names from `mesh`, not from the files behind it (#141).
+- The other directories import `composite`'s names from `composite`, not from the files behind it (#140).
+- `core` offers the bulk-data field helpers (`format_float`, `large_card`, `small_card`, `write_lines`), and the other directories import core's names from `core`, not from the files behind it (#137).
+- `repos.toml` and `docs/boundaries.md` register gci as the owner of grid convergence and numerical uncertainty for any grid-based result, and list the copies of its formula with how each compares (#133).
 - `results.added_mass` states the limits of the added mass in water: bending reads low, more so in higher modes, twist reads low on thick sections, and edgewise reads high. No result changes (#115).
 - The 2D sections of `benchmarks/beam_vs_shell` (`sections` and `blade`) are meshed by the geometry kernel's `section_solid_mesh` through 1d-fem, not by the section model's own mesher, which is deprecated. Their caps end at the webs' inner faces, so they hold slightly less than the thin-walled sections. `docs/boundaries.md` records that the section model keeps its mesher until the kernel's takes every blade section (#102).
 - The suite moves to anisotropic-section-model v0.25.0 and 1d-fem main after #346, together because 1d-fem accepts one minor version of the section model. The distortional modes of neighbouring sections are now joined exactly, so beams with section distortion (`--distortion on` in the whole-blade benchmark) change where their sections differ along the blade; results without distortion do not. 1d-fem no longer gives its mode-basis beams a round-off stiffness for rigid motion. Re-run stored benchmark results with distortion before comparing them with new ones (#113).

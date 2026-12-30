@@ -43,6 +43,7 @@ The detailed lines between tidalshell and each tool or database are in
 | Shell elements of its own | shell-fem |
 | Blade-element momentum, polars and the XFOIL driver | bem |
 | Rotor assembly | rotor-dynamics |
+| Grid convergence index, observed order and extrapolation | gci |
 | A tool's local checks and the adapters to the external programs they use | that tool (G-0024) |
 | Blade, material and standards data | private databases, read through settings, never copied |
 | Calculation jobs, raw results, figures and reports | a private calculation workspace |

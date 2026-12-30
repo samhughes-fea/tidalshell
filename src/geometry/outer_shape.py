@@ -11,8 +11,8 @@ from typing import Any
 
 import numpy as np
 
-from ..blade.planform import BladePlanform
-from ..core.types import FloatArray
+from ..blade import BladePlanform
+from ..core import FloatArray
 
 
 @lru_cache(maxsize=8)

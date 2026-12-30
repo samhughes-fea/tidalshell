@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 
-from ..io.private_data import blade_folder, private_data_root
+from ..io import blade_folder, private_data_root
 from .result_levels import Locator
 
 # 1d-fem tertiary CSV / archive row: SF = N,Vy,Vz; SM = T,My,Mz.
@@ -293,7 +293,7 @@ def recover_plies(
         points_per_ply: int = 3,
 ) -> list[RecoveredPly]:
     """Ply stress at wall points. ``samples`` are ``(wall_id, s, region)``."""
-    from anisotropic_section_model.thin_walled.stress_recovery import SaintVenantRecovery
+    from anisotropic_section_model.thin_walled import SaintVenantRecovery
 
     recovery = SaintVenantRecovery(analysis)
     f = np.asarray(forces, dtype=float).reshape(6)

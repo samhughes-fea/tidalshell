@@ -8,12 +8,10 @@ from dataclasses import dataclass
 import numpy as np
 from bem import CpCurve, CpProvider
 
-from ..blade.planform import BladePlanform
-from ..core.features import FeatureTable
-from ..core.interfaces import LoadCaseSource, PolarProvider
-from ..core.types import FloatArray
-from ..loads.cards import SID_TRACTION, NodalForceLoad, PressureLoad
-from ..mesh.shell import ShellMesh
+from ..blade import BladePlanform
+from ..cards import SID_TRACTION, NodalForceLoad, PressureLoad
+from ..core import FeatureTable, FloatArray, LoadCaseSource, PolarProvider
+from ..mesh import ShellMesh
 from ..params import AeroParams
 from .polars import PolarSource
 from .pressure_map import CpSource, FixedCpSource, PressureMapper, PressureMapResult

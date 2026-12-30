@@ -104,11 +104,12 @@ imported as `tidalshell`:
 
 | subpackage | contents |
 |---|---|
-| `core` | value types, spanwise laws, the feature table, interfaces |
-| `mesh` | shell mesh value, material axes, element quality |
+| `core` | value types, spanwise laws, the feature table, interfaces, model options, stage reports |
+| `mesh` | shell mesh value, material axes, element quality, nodal masses |
 | `geometry` | kernel adapter, production mesh, Gmsh comparison remesh |
 | `composite` | the deck's materials and plies, layups on plybook's stacks, laminates through laminate-constitutive-model, shell properties |
-| `loads`, `aero`, `openfast` | load cards, tidal and wind design load cases, envelopes; BEM/XFOIL; OpenFAST |
+| `cards` | load cards (gravity, centrifugal, pressure, nodal force), shared by `aero`, `loads`, `export` and `solvers` |
+| `loads`, `aero`, `openfast` | tidal and wind design load cases, envelopes; BEM/XFOIL; OpenFAST |
 | `export`, `solvers`, `strength` | Nastran/CalculiX decks and sidecar; solver runners; ply stress recovery and failure criteria |
 | `blade`, `reference`, `io` | blade parameters and aerofoils; windIO materials and polars; data readers |
 | top level | `app` (composition root), `cli`, `params`, `factories` |

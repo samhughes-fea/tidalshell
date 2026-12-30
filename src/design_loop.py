@@ -37,10 +37,9 @@ from bem import (
 from rotor_dynamics import BladeModalModel, HubShaft, RotorResult, assemble_rotor
 
 from .aero.rotor import section_polar as section_polar
-from .core.types import FloatArray
-from .loads.cards import SID_TRACTION, NodalForceLoad
-from .model_options import options_of
-from .results.record import (
+from .cards import SID_TRACTION, NodalForceLoad
+from .core import FloatArray, options_of
+from .results import (
     SOLVER_CALCULIX,
     SOLVER_GMSH,
     SOLVER_MYSTRAN,
@@ -53,13 +52,13 @@ from .results.record import (
     from_nastran,
     from_shell_fem,
 )
-from .solvers.runner import SolverError, SolverResult, SolverRunner
+from .solvers import SolverError, SolverResult, SolverRunner
 
 if TYPE_CHECKING:
     from .app import BladeModel, BladeModelBuilder
-    from .core.interfaces import LoadCaseSource
+    from .core import LoadCaseSource
     from .params import ModelParams
-    from .solvers.shellfem import ShellFemRunner
+    from .solvers import ShellFemRunner
 
 _AERO_SUBCASE = 5
 _SPAN_ATOL = 1e-8
@@ -340,7 +339,7 @@ class _Nastran(_DeckSolver):
     missing = "Nastran executable not found"
 
     def _runner(self) -> SolverRunner:
-        from .solvers.runner import NastranRunner
+        from .solvers import NastranRunner
         return NastranRunner()
 
     def _result(self, model: BladeModel, static: SolverResult, modal: SolverResult,
@@ -353,7 +352,7 @@ class _Mystran(_DeckSolver):
     missing = "MYSTRAN executable not found"
 
     def _runner(self) -> SolverRunner:
-        from .solvers.runner import MystranRunner
+        from .solvers import MystranRunner
         return MystranRunner()
 
     def _result(self, model: BladeModel, static: SolverResult, modal: SolverResult,
@@ -369,7 +368,7 @@ class _Calculix:
         self._ready = False
 
     def available(self) -> bool:
-        from .solvers.runner import CcxRunner
+        from .solvers import CcxRunner
         self._ready = CcxRunner().available
         return self._ready
 
@@ -381,7 +380,7 @@ class _Calculix:
                 out_dir: Path | None) -> BladeResult:
         del params
         from .app import CcxExporter
-        from .solvers.runner import CcxRunner
+        from .solvers import CcxRunner
 
         with _Workspace(out_dir, self.name) as folder:
             deck = CcxExporter().export(model, folder, [source])

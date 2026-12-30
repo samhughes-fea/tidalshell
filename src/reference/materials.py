@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..composite.materials import (
+from ..composite import (
     IsotropicMaterial,
     Material,
     NonStructuralMaterial,
@@ -16,7 +16,7 @@ def material_from_windio(m: object, shear: float | None = None,
                          strengths: Strengths | None = None) -> Material:
     """windIO material -> MAT8 (orthotropic) or MAT1; absent strengths stay zero.
     ``strengths`` replaces the file's allowables (Xt, Xc, Yt, Yc, S12)."""
-    from ..io.windio import Material as WMat
+    from ..io import Material as WMat
 
     assert isinstance(m, WMat)
     if m.non_structural:

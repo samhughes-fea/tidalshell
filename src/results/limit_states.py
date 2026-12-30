@@ -39,10 +39,12 @@ from typing import Any, TypeGuard
 
 import numpy as np
 
-from ..composite.materials import OrthotropicMaterial
-from ..model_options import BEAM_ELEMENT, TIMOSHENKO_ELEMENT, ModelOptions
-from ..stage_log import (
+from ..composite import OrthotropicMaterial
+from ..core import (
+    BEAM_ELEMENT,
     STAGE,
+    TIMOSHENKO_ELEMENT,
+    ModelOptions,
     RunHeader,
     StageCollector,
     StageReport,
@@ -51,8 +53,7 @@ from ..stage_log import (
     fold_reports,
     stage,
 )
-from ..strength.evaluate import FailureEvaluator
-from ..strength.recovery import POSITIONS, PlyResults
+from ..strength import POSITIONS, FailureEvaluator, PlyResults
 from .added_mass import Buoyancy, StripHeavePlates
 from .matrix_run import STATUS_RUN, TRACKS, CaseRecord, MatrixRun
 from .performance import write_performance_report
@@ -428,7 +429,7 @@ def _beam_case(beam: BeamModel | None, case: CaseRecord, length: float,
     built: dict[str, object] | None = None
     runner: object | None = None
     try:
-        from onedfem.post_processing.limit_states import deflection_profile, extreme_fibre_profile
+        from onedfem import deflection_profile, extreme_fibre_profile
         with stage("onedfem", "beam_static"):
             built = _elements(beam, beam.distributed(case))
             displacement, runner = _static(built, full=store_levels)
@@ -844,7 +845,7 @@ def _element_class(name: str) -> type:
 
 def _static(built: dict[str, object], *, full: bool = False,
             ) -> tuple[np.ndarray, object | None]:
-    from onedfem.simulation_runner.static.linear_static_simulation import (
+    from onedfem import (
         LinearStaticSimulationRunner,
     )
 
@@ -869,7 +870,7 @@ def _static(built: dict[str, object], *, full: bool = False,
 
 def _beam_buckle(built: dict[str, object]) -> dict[str, object]:
     try:
-        from onedfem.post_processing.limit_states import buckling_result
+        from onedfem import buckling_result
         buckle = buckling_result(_buckling(built))
     except (RuntimeError, ValueError, TypeError, OSError) as exc:
         return _absent(str(exc))
@@ -884,7 +885,7 @@ def _beam_buckle(built: dict[str, object]) -> dict[str, object]:
 
 
 def _buckling(built: dict[str, object]) -> object:
-    from onedfem.simulation_runner.buckling.buckling_simulation import (
+    from onedfem import (
         LinearBucklingSimulationRunner,
     )
 
@@ -908,7 +909,7 @@ def _vibration_modes(built: dict[str, object], options: ModelOptions,
     rotating-frame path stores ``rotating_frame_result`` and does not set
     ``vibration_frequencies_hz``, so this reads that result when present.
     """
-    from onedfem.post_processing.limit_states import blade_vibration_modes
+    from onedfem import blade_vibration_modes
 
     runner = _make_eigen_runner(built, options, omega)
     _silence()
@@ -930,7 +931,7 @@ def _vibration_modes(built: dict[str, object], options: ModelOptions,
 
 def _make_eigen_runner(built: dict[str, object], options: ModelOptions,
                        omega: float | None) -> object:
-    from onedfem.simulation_runner.eigen.eigen_simulation import EigenSimulationRunner
+    from onedfem import EigenSimulationRunner
 
     origin = np.asarray(built["coordinates"][0], dtype=float)
     settings = _spectral(built)
@@ -1008,11 +1009,11 @@ def _shell_mode_span(shell: ShellModel, modes: object) -> dict[str, object] | No
     if column is None:
         return None
     try:
-        from shell_fem.simulation_runner.shell_mesh import as_shell_mesh
-        mesh = as_shell_mesh(shell.mesh)
+        # A blade mesh holds the finite element mesh in ``mesh``.
+        mesh: Any = getattr(shell.mesh, "mesh", shell.mesh)
         nodal = np.asarray(mesh.standard_array(column), dtype=float)
         xyz = np.asarray(mesh.coordinates_array(), dtype=float)
-    except (TypeError, ValueError, IndexError, KeyError):
+    except (AttributeError, TypeError, ValueError, IndexError, KeyError):
         return None
     if nodal.ndim != 2 or nodal.shape[0] != xyz.shape[0] or nodal.shape[1] < 3:
         return None

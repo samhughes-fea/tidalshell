@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from ..core.types import FloatArray, IntArray
+from ..core import FloatArray, IntArray
 from .materials import (
     Material,
     Ply,

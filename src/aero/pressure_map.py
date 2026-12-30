@@ -10,7 +10,7 @@ from the mesh topology) select the Cp value; ``p = 0.5 rho W^2 Cp``.
 
 Per station band the field then reproduces both BEM force components, thrust ``dFn/dr``
 (rotor axis) and in-plane ``dFt/dr`` (driving direction), expressed in the blade frame at the
-operating pitch (:func:`tidalshell.loads.cards.rotor_to_blade`): the pressure is scaled by
+operating pitch (:func:`tidalshell.cards.rotor_to_blade`): the pressure is scaled by
 its chord-normal resultant matching the BEM force's chord-normal component (chord normal
 from the band's twist, the section frame of the mesh), and the remainder, which a Cp model
 normal to the surface cannot carry (leading-edge suction, skin friction, the
@@ -28,12 +28,11 @@ from dataclasses import dataclass
 import numpy as np
 from bem import CpCurve, CpProvider, XfoilAnalysis, XfoilCpProvider, cavitation_margin
 
-from ..blade.planform import BladePlanform
-from ..core.features import FeatureTable
-from ..core.types import AnyArray, FeatureClass, FloatArray
-from ..geometry.outer_shape import unit_coordinates
-from ..loads.cards import rotor_to_blade
-from ..mesh.shell import ShellMesh
+from ..blade import BladePlanform
+from ..cards import rotor_to_blade
+from ..core import AnyArray, FeatureClass, FeatureTable, FloatArray
+from ..geometry import unit_coordinates
+from ..mesh import ShellMesh
 from ..params import AeroParams
 from .rotor import RotorBem
 

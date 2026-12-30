@@ -21,9 +21,9 @@ from typing import Any
 import numpy as np
 import yaml
 
+from ..core import ModelOptions
 from ..loads.matrix import run_dlc_matrix
 from ..loads.tidal import Site
-from ..model_options import ModelOptions
 from .added_mass import (
     Buoyancy,
     StripHeavePlates,
@@ -157,7 +157,7 @@ def _blade_definition(root: Path, spec: dict[str, Any], blade: str, length: floa
 
 
 def _published_laminate(path: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    from ..io.windio import read_windio
+    from ..io import read_windio
 
     wind = read_windio(path)
     profiles = [
@@ -215,7 +215,7 @@ def _laminate_file(root: Path, blade: str) -> Path | None:
 
 
 def _has_layers(path: Path) -> bool:
-    from ..io.windio import read_windio
+    from ..io import read_windio
 
     return bool(read_windio(path).layers)
 
@@ -229,7 +229,7 @@ def _shell(root: Path, blade: str, hub_radius: float,
     if path is None:
         return None, (), _NO_LAMINATE
     model, materials, n_elements = _kernel_shell(path, edge, hub_radius, options)
-    from ..solvers.shellfem import kinematics_model
+    from ..solvers import kinematics_model
     kinematics = kinematics_model(options)
     note = (
         "kernel production mesh of the published laminate "
@@ -255,16 +255,13 @@ def _kernel_shell(path: Path, element_edge: float, hub_radius: float,
         PcompAssignment,
     )
 
-    from ..composite.laminates import material_card
-    from ..composite.layups import LayupLibrary
-    from ..composite.materials import OrthotropicMaterial
+    from ..composite import LayupLibrary, OrthotropicMaterial, material_card
     from ..design_loop import distributed_forces
-    from ..geometry.blade import kernel_blade_from_windio
-    from ..geometry.kernel import KernelShellGeometry
+    from ..geometry import KernelShellGeometry, kernel_blade_from_windio
     from ..geometry.production import _structural, element_stations
-    from ..io.windio import read_windio
-    from ..reference.materials import material_from_windio
-    from ..solvers.shellfem import kinematics_model
+    from ..io import read_windio
+    from ..reference import material_from_windio
+    from ..solvers import kinematics_model
 
     wind = read_windio(path)
     kernel = kernel_blade_from_windio(wind)
@@ -482,8 +479,8 @@ def _in_water(root: Path, spec: dict[str, Any], blade: str,
     The parked blade sits at the run's azimuth and pitch (``_AZIMUTH_DEG``,
     ``_PITCH_DEG``), in the run's fluid density and the site's gravity.
     """
-    from ..geometry.blade import kernel_blade_from_windio
-    from ..io.windio import read_windio
+    from ..geometry import kernel_blade_from_windio
+    from ..io import read_windio
 
     path = _geometry_file(root, blade)
     if path is None:
@@ -545,8 +542,8 @@ def _coupled_6x6(
         chosen: ModelOptions,
 ) -> tuple[BeamModel, dict[str, Any]]:
     """Replace ElastoDyn scalars with ASM 6x6 sections, pretwist and taper."""
-    from ..geometry.blade import kernel_blade_from_windio, placed_twist_rad
-    from ..io.windio import read_windio
+    from ..geometry import kernel_blade_from_windio, placed_twist_rad
+    from ..io import read_windio
     from .beam_6x6 import (
         analysis_from_thin_walled,
         beam_from_analyses,
@@ -620,12 +617,12 @@ def _layered_section(cut: Any, layers: Any, laminate_for: Any) -> tuple[Any, dic
     pitch axis, as ``thin_walled_from_cut`` does. A segment without a layer raises
     ``KeyError``.
     """
-    from anisotropic_section_model.thin_walled.from_geometry import segment_laminates
-    from anisotropic_section_model.thin_walled.laminate import WallLaminate
-    from anisotropic_section_model.thin_walled.thin_walled_geometry import (
+    from anisotropic_section_model.thin_walled import (
         MidlineGeometry,
         MidlineWall,
+        WallLaminate,
     )
+    from anisotropic_section_model.thin_walled.from_geometry import segment_laminates
 
     mid = cut.mid_surface()
     ids: dict[int, int] = {}
@@ -657,8 +654,8 @@ def _section_taper(kernel: Any, z: float, section: Any, laminates: Mapping[int, 
     along the span. Where a cut's walls differ from the section's the step is halved, up
     to four times, then ``ValueError``.
     """
+    from anisotropic_section_model.thin_walled import MidlineGeometry
     from anisotropic_section_model.thin_walled.taper import section_taper
-    from anisotropic_section_model.thin_walled.thin_walled_geometry import MidlineGeometry
 
     joins = [(wall.start, wall.end) for wall in section.walls]
     for h in step * 0.5 ** np.arange(5):

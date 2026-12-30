@@ -13,8 +13,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from plybook import PlyBook, PlyDefinition, PlyStack
 
-from ..core.errors import ParameterError
-from ..core.types import FloatArray
+from ..core import FloatArray, ParameterError
 from .laminates import material_card
 from .materials import Material, Ply
 

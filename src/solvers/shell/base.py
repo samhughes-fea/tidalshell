@@ -15,10 +15,7 @@ from typing import Any
 
 import numpy as np
 from laminate_constitutive_model import Laminate
-from shell_fem import ThicknessProfile
-from shell_fem.pre_processing.containers.boundary_conditions import BoundaryConditions
-from shell_fem.pre_processing.containers.mesh import FEAMesh
-from shell_fem.pre_processing.load_library.load_case import LoadCase
+from shell_fem import BoundaryConditions, FEAMesh, LoadCase, ThicknessProfile
 
 from ..contract import ProcessRunner, Solver, SolverStatus, UnsupportedFeatureError
 

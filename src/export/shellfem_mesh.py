@@ -13,22 +13,20 @@ from typing import Any
 
 import numpy as np
 
-from ..composite.laminates import material_card
-from ..composite.properties import ElementProperties, ShellProperty
-from ..mesh.axes import MaterialAxes
-from ..mesh.shell import ShellMesh
-from ..solvers.runner import SolverError
+from ..composite import ElementProperties, ShellProperty, material_card
+from ..mesh import MaterialAxes, ShellMesh
+from ..solvers import SolverError
 from .steps import CcxLoadCase
 
 
 def shell_fem_backends() -> Any:
-    """shell-fem's adapters to external programs."""
+    """shell-fem, whose public names include its writers for external programs."""
     try:
-        from shell_fem.simulation_runner import backends
+        import shell_fem
     except ImportError as exc:
         raise SolverError("CalculiX decks are written by shell-fem, which is not installed "
                           "(pip install -e .[suite])") from exc
-    return backends
+    return shell_fem
 
 
 def fea_mesh(mesh: ShellMesh, props: ElementProperties, axes: MaterialAxes) -> Any:

@@ -29,8 +29,7 @@ from bem import (
 )
 from bem import OperatingPoint as BemOperatingPoint
 
-from ..core.interfaces import PolarProvider
-from ..core.types import AnyArray, FloatArray
+from ..core import AnyArray, FloatArray, PolarProvider
 
 
 @dataclass(frozen=True)

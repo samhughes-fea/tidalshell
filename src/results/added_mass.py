@@ -131,7 +131,7 @@ class StripHeavePlates:
 def plates_from_kernel(kernel: Any, z_sections: Sequence[float] | np.ndarray, rho_fluid: float,
                        density_source: str = "") -> StripHeavePlates:
     """The plate of each element from the kernel blade's sections at ``z_sections``."""
-    from ..geometry.blade import chord_points_b
+    from ..geometry import chord_points_b
 
     z = np.asarray(z_sections, dtype=float).reshape(-1)
     leading = chord_points_b(kernel, z, 0.0)
@@ -149,13 +149,13 @@ def plates_from_kernel(kernel: Any, z_sections: Sequence[float] | np.ndarray, rh
 def gravity_in_b(azimuth_deg: float, g: float, pitch_deg: float = 0.0) -> np.ndarray:
     """Gravity on a blade at ``azimuth_deg`` (0 at 12 o'clock) in B, ``(X, Y, Z)`` m/s**2.
 
-    The rotor-aligned blade frame of ``loads.cards`` (``x`` towards the trailing
+    The rotor-aligned blade frame of ``cards`` (``x`` towards the trailing
     edge in the rotor plane, ``y`` downstream along the rotor axis, ``z`` root to
     tip) has the blade pointing up ``(sin a, 0, cos a)``. It is turned into the
     pitched blade frame (``rotor_to_blade``) and relabelled to B, whose ``(X, Y)``
     are the frame's ``(y, x)`` (kernel decision 0025).
     """
-    from ..loads.cards import rotor_to_blade
+    from ..cards import rotor_to_blade
 
     a = np.radians(float(azimuth_deg))
     down = -float(g) * np.array([np.sin(a), 0.0, np.cos(a)])
@@ -239,7 +239,7 @@ def buoyancy_from_kernel(kernel: Any, z_sections: Sequence[float] | np.ndarray, 
                          gravity_b: Sequence[float] | np.ndarray, density_source: str = "",
                          azimuth_deg: float = 0.0) -> Buoyancy:
     """Each element's displaced area and buoyancy centre from the kernel blade at ``z_sections``."""
-    from ..geometry.blade import oml_areas_b
+    from ..geometry import oml_areas_b
 
     z = np.asarray(z_sections, dtype=float).reshape(-1)
     area, centre = oml_areas_b(kernel, z)

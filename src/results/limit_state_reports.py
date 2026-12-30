@@ -30,7 +30,7 @@ from typing import Any
 
 import numpy as np
 
-from ..model_options import (
+from ..core import (
     DEFAULT_RUNGS,
     LABELS,
     ROLE_DEFAULT,

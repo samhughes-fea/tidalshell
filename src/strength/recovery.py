@@ -20,12 +20,9 @@ from dataclasses import dataclass
 import numpy as np
 from laminate_constitutive_model import strain_transformation
 
-from ..composite.laminates import reduced_stiffness
-from ..composite.materials import IsotropicMaterial, Material, Ply
-from ..composite.properties import ElementProperties
-from ..core.types import AnyArray, FloatArray, IntArray
-from ..mesh.axes import MaterialAxes
-from ..mesh.shell import ShellMesh
+from ..composite import ElementProperties, IsotropicMaterial, Material, Ply, reduced_stiffness
+from ..core import AnyArray, FloatArray, IntArray
+from ..mesh import MaterialAxes, ShellMesh
 
 #: through-thickness sample points within each ply
 POSITIONS = ("bottom", "mid", "top")

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..core.types import AnyArray, FloatArray
+from ..core import AnyArray, FloatArray
 from .shell import ShellMesh
 
 #: aspect ratio (longest / shortest edge) above which an element is reported as a warning
