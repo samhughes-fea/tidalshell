@@ -22,12 +22,11 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import numpy as np
-
 from .. import __version__
 from ..composite import ElementProperties, IsotropicMaterial, OrthotropicMaterial
-from ..core import AnyArray, LoadCaseSource, Subcase, large_card, small_card, write_lines
+from ..core import LoadCaseSource, Subcase, large_card, small_card, write_lines
 from ..mesh import ShellMesh
+from ..mesh import node_masses as node_masses  # moved to mesh; this path stays
 
 SPC_SET = 1
 BLADE_CID = 1
@@ -294,15 +293,3 @@ class BdfDeck:
         bulk.insert(-1, f"EIGRL,20,0.0,,{self.n_buckling}")
         path.write_text("\n".join(lines + bulk) + "\n", encoding="ascii")
         return path
-
-
-def node_masses(mesh: ShellMesh, props: ElementProperties) -> AnyArray:
-    """Lumped nodal masses (element mass split equally over its corners)."""
-    mass = mesh.areas() * props.element_areal_mass
-    out = np.zeros(mesh.n_nodes)
-    tri = mesh.is_tri
-    for c in range(4):
-        sel = ~tri if c == 3 else np.ones(mesh.n_elements, dtype=bool)
-        share = np.where(tri, 1.0 / 3.0, 0.25)
-        np.add.at(out, mesh.quads[sel, c], (mass * share)[sel])
-    return out

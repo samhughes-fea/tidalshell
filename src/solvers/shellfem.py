@@ -15,15 +15,15 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from ..composite import ShellProperty, material_card
-from ..core import LoadCaseSource, ModelOptions, options_of
-from ..loads.cards import (
+from ..cards import (
     CentrifugalLoad,
     CombinedLoad,
     GravityLoad,
     NodalForceLoad,
     PressureLoad,
 )
+from ..composite import ShellProperty, material_card
+from ..core import LoadCaseSource, ModelOptions, options_of
 from .runner import SolverError
 
 if TYPE_CHECKING:

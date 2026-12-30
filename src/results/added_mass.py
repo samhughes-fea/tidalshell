@@ -149,13 +149,13 @@ def plates_from_kernel(kernel: Any, z_sections: Sequence[float] | np.ndarray, rh
 def gravity_in_b(azimuth_deg: float, g: float, pitch_deg: float = 0.0) -> np.ndarray:
     """Gravity on a blade at ``azimuth_deg`` (0 at 12 o'clock) in B, ``(X, Y, Z)`` m/s**2.
 
-    The rotor-aligned blade frame of ``loads.cards`` (``x`` towards the trailing
+    The rotor-aligned blade frame of ``cards`` (``x`` towards the trailing
     edge in the rotor plane, ``y`` downstream along the rotor axis, ``z`` root to
     tip) has the blade pointing up ``(sin a, 0, cos a)``. It is turned into the
     pitched blade frame (``rotor_to_blade``) and relabelled to B, whose ``(X, Y)``
     are the frame's ``(y, x)`` (kernel decision 0025).
     """
-    from ..loads.cards import rotor_to_blade
+    from ..cards import rotor_to_blade
 
     a = np.radians(float(azimuth_deg))
     down = -float(g) * np.array([np.sin(a), 0.0, np.cos(a)])
