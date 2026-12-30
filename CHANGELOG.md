@@ -100,6 +100,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- Every other directory imports the names of `aero`, `export` and `loads` from the directory itself, now that no pair of them import each other (#PRNUM).
 - The load cards live in the new directory `cards` and `node_masses` in `mesh`; the old module paths stay and give the same objects (#149).
 - `model_options` and `stage_log` live in `core`; the old module paths stay and give the same objects (#148).
 - Names of bem, shell-fem, 1d-fem and anisotropic-section-model that are public there are imported from the public list, not from the files behind it (#147).

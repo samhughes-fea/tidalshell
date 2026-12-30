@@ -503,7 +503,7 @@ def _load_ply_mid(
             pairs = [row for row in raw if isinstance(row, dict)]
             return pairs, str(stored.ply_mid)
     if stored.mystran_f06 is not None and stored.mystran_f06.is_file():
-        from tidalshell.solvers.runner import SolverResult
+        from ..solvers import SolverResult
 
         result = SolverResult(
             stored.mystran_f06, 0, True, stored.mystran_f06, None)

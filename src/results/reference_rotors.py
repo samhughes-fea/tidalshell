@@ -22,8 +22,7 @@ import numpy as np
 import yaml
 
 from ..core import ModelOptions
-from ..loads.matrix import run_dlc_matrix
-from ..loads.tidal import Site
+from ..loads import Site, run_dlc_matrix
 from .added_mass import (
     Buoyancy,
     StripHeavePlates,

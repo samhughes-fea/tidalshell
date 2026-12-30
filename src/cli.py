@@ -31,7 +31,7 @@ from .results import (
 )
 
 if TYPE_CHECKING:
-    from .aero.pipeline import HydroLoadResult
+    from .aero import HydroLoadResult
     from .app import BladeModel
     from .solvers import SolverRunner
 
@@ -44,9 +44,7 @@ def _params(path: str | None, preset: str) -> ModelParams:
 def _hydro(model: BladeModel, use_xfoil: bool, cache: Path | None) -> HydroLoadResult:
     from bem import ThinAerofoilCpProvider, XfoilAnalysis, XfoilCache, XfoilRunner
 
-    from .aero.pipeline import HydroLoadPipeline
-    from .aero.polars import AnalyticPolarSource, XfoilPolarSource
-    from .aero.pressure_map import XfoilCpSource
+    from .aero import AnalyticPolarSource, HydroLoadPipeline, XfoilCpSource, XfoilPolarSource
 
     m = model
     if use_xfoil:
