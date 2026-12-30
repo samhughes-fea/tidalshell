@@ -17,7 +17,7 @@ counted on the reference surface, so it falls a little at corners, where the wal
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Set
 from dataclasses import dataclass, replace
 from types import SimpleNamespace
 from typing import Any
@@ -90,7 +90,7 @@ def refine(model: Any, blade: Any, options: ShellOptions) -> Any:
     moves = {i: np.zeros(2) for i in model.mesh.node_ids}
     middle, report = {}, {}
     if options.mid_plane:
-        moves, report = mid_plane_moves(model.mesh)
+        moves, report = mid_plane_moves(model.mesh, web_nodes(model.shell))
     if options.curved:
         middle, curved = curved_middles(model, blade, moves if options.mid_plane else None)
         report |= curved
@@ -157,14 +157,25 @@ def _spoilt(x: np.ndarray, y: np.ndarray) -> bool:
                 or np.any(_corner_areas(y, n) < KEEP_CORNER * _corner_areas(x, n)))
 
 
-def mid_plane_moves(mesh: Any) -> tuple[dict[int, np.ndarray], dict[str, float]]:
+def web_nodes(shell: Any) -> set[int]:
+    """The model's ids of the nodes that lie on webs alone: a web's own nodes, without its feet."""
+    web: set[int] = set()
+    other: set[int] = set()
+    for ids, surface in zip(shell.elements, shell.surface, strict=True):
+        (web if surface == "web" else other).update(int(i) + 1 for i in ids)
+    return web - other
+
+
+def mid_plane_moves(mesh: Any, webs: Set[int] = frozenset(),
+                    ) -> tuple[dict[int, np.ndarray], dict[str, float]]:
     """How far each node moves in its section's plane to lie on its walls' mid-planes, and a count
     of what was done.
 
     A node's move ``d`` solves ``n . d = offset`` for the walls that meet there, ``n`` their normals
     in the section's plane, by least squares weighted by area. Walls drawn on their mid-planes
     already (webs) are left out, so a web's foot follows the skin, and the web's own nodes follow
-    its feet (:func:`_follow`). A node whose move would spoil an element stays."""
+    its feet (``webs``, their ids; :func:`_follow`). A node whose move would spoil an element
+    stays."""
     x = {i: np.asarray(mesh.node_coordinates(i), dtype=float) for i in mesh.node_ids}
     walls = [(list(e.node_ids), _normal(e), float(e.area), float(e.laminate.offset))
              for e in mesh.elements]
@@ -192,7 +203,7 @@ def mid_plane_moves(mesh: Any) -> tuple[dict[int, np.ndarray], dict[str, float]]
         moves[i] = move * min(1.0, far / max(float(np.linalg.norm(move)), 1e-30))
     for a, b in twin.items():
         moves[a] = moves[b] = (moves[a] + moves[b]) / 2
-    _follow(moves, x, {i for i, here in at.items() if not here}, walls)
+    _follow(moves, x, {i for i in webs if not at[i]}, walls)
     kept: set[int] = set()
     for _ in range(ROUNDS):
         bad = [ids for ids, *_ in walls
@@ -208,18 +219,20 @@ def mid_plane_moves(mesh: Any) -> tuple[dict[int, np.ndarray], dict[str, float]]
                 moves[j] = np.zeros(2)
     else:
         raise RuntimeError("moving the nodes to the mid-planes spoils elements every time")
+    # webs aside: one shifts sideways a little with its feet, but it is flat, and an offset on a
+    # flat wall costs no accuracy
     before = sum(area * abs(offset) for *_, area, offset in walls)
     left = sum(area * abs(offset - n[:2] @ np.mean([moves[i] for i in ids], axis=0))
-               for ids, n, area, offset in walls)
+               for ids, n, area, offset in walls if not webs.intersection(ids))
     return moves, {"nodes_kept": len(kept), "offset_left": float(left / before) if before else 0.0}
 
 
-def _follow(moves: dict[int, np.ndarray], x: Mapping[int, np.ndarray], free: set[int],
+def _follow(moves: dict[int, np.ndarray], x: Mapping[int, np.ndarray], free: Set[int],
             walls: Iterable[tuple[list[int], np.ndarray, float, float]]) -> None:
-    """Spread the moves of a web's feet over the web's own nodes, ``free``, those no wall with an
-    offset holds: each takes the mean of its neighbours' moves, the nearer ones counting more, so a
-    web that is one strip of elements high keeps its nodes' places between its feet. Without it the
-    elements beside the feet alone give up the whole move, and small ones are spoilt by it."""
+    """Spread the moves of a web's feet over the web's own nodes, ``free``: each takes the mean of
+    its neighbours' moves, the nearer ones counting more, so a web that is one strip of elements
+    high keeps its nodes' places between its feet. Without it the elements beside the feet alone
+    give up the whole move, and small ones are spoilt by it."""
     from scipy.sparse import csc_matrix
     from scipy.sparse.csgraph import connected_components
     from scipy.sparse.linalg import splu

@@ -94,7 +94,7 @@ def test_a_node_stays_where_its_move_would_spoil_an_element():
 
 def _box_with_a_web(high: int) -> tuple[Any, list[int]]:
     """A box beam's skins, thick and drawn on their outer faces, joined by a thin web of ``high``
-    elements on its own middle; and the web's nodes at one end, foot to foot."""
+    elements on its own middle; and the web's nodes at both ends, foot to foot."""
     pytest.importorskip("shell_fem")
     from laminate_constitutive_model import FSDTModel, Laminate, create_default_library
     from shell_fem import FEAMesh
@@ -115,21 +115,33 @@ def _box_with_a_web(high: int) -> tuple[Any, list[int]]:
     for number, (a, b, laminate) in enumerate(walls, start=1):
         mesh.add_element(number, [1 + a, 1 + b, 1 + n + b, 1 + n + a], laminate, FSDTModel(),
                          material_axis=(0.0, 0.0, 1.0))
-    return mesh, [1 + j for j in chain]
+    return mesh, [[1 + n * k + j for j in chain] for k in range(2)]
 
 
 @pytest.mark.parametrize("high", [4, 10, 25])
 def test_a_webs_nodes_follow_its_feet_on_any_mesh(high):
     """The feet move 20 mm to the skins' middles, more than half of a small element's height: every
     node of the web gives way in proportion, so no foot is left on the outer face."""
-    mesh, web = _box_with_a_web(high)
-    moves, report = shell_reference.mid_plane_moves(mesh)
+    mesh, ends = _box_with_a_web(high)
+    own = {i for end in ends for i in end[1:-1]}
+    moves, report = shell_reference.mid_plane_moves(mesh, own)
+    web = ends[0]
     height = np.array([mesh.node_coordinates(i)[1] for i in web])
     signs = {np.sign(moves[web[0]][1]), np.sign(moves[web[-1]][1])}
     assert signs == {-1.0, 1.0}
     np.testing.assert_allclose([moves[i][1] for i in web], -0.2 * height, atol=1e-12)
     np.testing.assert_allclose([moves[i][0] for i in web], 0.0, atol=1e-12)
     assert report["nodes_kept"] == 0 and report["offset_left"] < 1e-9
+
+
+def test_only_webs_follow_their_feet(model):  # noqa: F811
+    """This blade's skin panels are drawn on their middles, as its webs are. They stay: only a
+    web's own nodes follow its feet."""
+    own = shell_reference.web_nodes(model.shell)
+    moves, _ = shell_reference.mid_plane_moves(model.mesh, own)
+    skins = {i for e in model.mesh.elements for i in e.node_ids if abs(e.laminate.offset) > 1e-9}
+    moved = {i for i, move in moves.items() if move.any()}
+    assert skins & moved and moved <= own | skins
 
 
 def test_the_shear_option_changes_the_kinematics_alone():
