@@ -245,8 +245,8 @@ not the kernel's.
 ### Shell model: shell-fem
 
 The high-fidelity reference: shell and layered solid elements, the 3D blade model built
-on the kernel's mesh with laminates from plybook, nonlinear statics, buckling, through-thickness
-stresses and failure. Beam section properties extracted from a shell model are a
+on the kernel's mesh with laminates from plybook, nonlinear statics, buckling of panels and
+whole blades, through-thickness stresses and failure. Beam section properties extracted from a shell model are a
 reference for anisotropic-section-model, not a replacement for it: shell-fem is a
 reference, never a source, and none of its results is an input to another tool's `src/`.
 Its curved, tapered, heated and drop-region cases are what the section and beam tools'
@@ -282,7 +282,7 @@ this table is the line with each neighbour, and where they disagree this table w
 | laminate-constitutive-model | Everything at a point of a ply or a laminate: Q, Q-bar, ABD and offsets, the wall's transverse shear stiffness (FSDT, with its shear correction), the 3D ply stiffness and its rotation to the section, expansion coefficients, free thermal and hygral strains (`HygrothermalEngine`), temperature-dependent properties, failure criteria, exposures and their stress gradients | nothing | computes a ply or laminate constitutive law, a strength criterion or a free strain itself, or keeps its own material or strength types beyond a thin adapter |
 | plybook | The laminate of each wall or element, as the laminates map keyed by the kernel's layer, wall or element keys; ply angles about e1 of the kernel's E | nothing (layup derivatives, per ply angle and thickness, go to 1d-fem and tidalshell) | builds, chooses or edits a layup, applies a drop or stagger rule, or guesses a wall's laminate from its name; it does not import plybook |
 | shell-fem | nothing in `src/` (shell-fem in tests and examples only, as a reference) | nothing (shell-fem never imports ASM) | builds a shell or solid model of the blade surface, or takes shell-extracted beam properties as an input to 1d-fem. ASM's wall elements, straight or curved, lie along the section contour in the section plane; they are not shell elements |
-| 1d-fem | the local rates and section loads of one station, passed in as numbers: twist and curvature rates, taper rates, a temperature and moisture field over the section | the section under the versioned `SECTION_API` contract: D, M, centres, constants, second-order (Wagner), GBT geometric and Brazier terms, thermal and hygral section forces, stress and strength influence, layup derivatives | holds a span coordinate, a neighbouring station, a beam element, shape functions, assembly, a solve, a buckling half-wavelength or signature curve, or a load case. The three reference beams (`TimoshenkoBeam`, `RestrainedTorsionBeam`, `GeneralizedBeam`) are the one exception: frozen, prismatic, for checking a section in tests and examples (ASM decision 0002) |
+| 1d-fem | the local rates and section loads of one station, passed in as numbers: twist and curvature rates, taper rates, a temperature and moisture field over the section | the section under the versioned `SECTION_API` contract: D, M, centres, constants, second-order (Wagner), GBT geometric and Brazier terms, thermal and hygral section forces, stress and strength influence, layup derivatives | holds a span coordinate, a neighbouring station, a beam element, shape functions, assembly, a solve, a buckling half-wavelength or signature curve (except the scanned half-wavelength of the local wall buckling check, below), or a load case. The three reference beams (`TimoshenkoBeam`, `RestrainedTorsionBeam`, `GeneralizedBeam`) are the exception for beam elements: frozen, prismatic, for checking a section in tests and examples (ASM decision 0002) |
 | tidalshell | parsed data and run inputs (the tool's `src/` reads no database) | section results; the adapters to the section codes (`external`: BECAS, PreComp, ANBA4, OpenSG, VABS) and their recorded numbers, which tidalshell imports (G-0024) | runs studies of reference or private blades against other section codes (tidalshell's global V&V) |
 
 **Thermal and hygral loads** split three ways: laminate-constitutive-model gives each ply's
@@ -303,6 +303,15 @@ and geometric rates alone do not give the modes' own rates. ASM may therefore co
 section with the same section at neighbouring stations, for this purpose only
 (`gbt_neighbours` and `gbt_step`, contract 3.21, ASM #398). 1d-fem chooses the stations and
 the step and hands the sections over; ASM still holds no span coordinate, element or solve.
+
+**Local wall buckling of one section** is ASM's, as an optional check (owner, 2026-12-30,
+[ASM #657](https://github.com/samhughes-fea/anisotropic-section-model/issues/657)): do the
+walls of this section buckle under the wall forces at this station? The half-wavelength is a
+number the check scans, up to a longest one the caller gives. It is not a position along the
+span, so the section still has no span coordinate, second station or beam element. The check
+changes no stiffness, mass or stress, and sets no limit or safety factor. The blade buckling
+as a beam, and GBT buckling along a member with its signature curve, stay 1d-fem's; panels and
+whole blades stay shell-fem's. The check is not in an ASM release yet.
 
 ### Beam: 1d-fem
 
@@ -463,6 +472,7 @@ Some subjects touch three or four tools. Each part of them has one owner:
 | A wall junction (a web on a cap, a corner, a closure) | One rule for every junction (owner, 2026-12-25): the geometry stays on the mid-surfaces, and each wall's stiffness and mass count only the material really there. Kernel: where walls meet, and the overlaps and offsets that follow from the layer intervals. Section model: the rule itself for beam sections (`junctions="faces"`, ASM #388; an option, not yet the default) and the joint's flexibility. shell-fem: the same rule on its own elements, checked against solids; it does not take the section model's numbers. plybook: the laminates only. 1d-fem: passes the choice through |
 | Water loads | bem: added mass, buoyancy and cavitation margin per station. Kernel: chord points and displaced area. 1d-fem and shell-fem: the matrices and load vectors from the coefficients handed to them. tidalshell: density, depth, currents, waves and the blade's position |
 | Stresses at a laminate's edge or a ply drop | laminate-constitutive-model: solutions that need only the laminates, the direction of the edge and the local strains or resultants, with no mesh in the plane (its decision 0005): a straight free edge (built on its main, #150), then the energy release rate there, holes and square ply drops (planned). shell-fem: solid elements for tapered drops, holes about as small as the laminate is thick, and corners. Shell and section tools call the solution and pass their local loads |
+| Buckling | Section model: local wall buckling of one section, as an optional check with the half-wavelength scanned as a number (owner, 2026-12-30). 1d-fem: the blade buckling as a beam, and GBT buckling along a member. shell-fem: panels and whole blades. Whether a load factor is good enough is for whoever selects the section |
 | Strength | laminate-constitutive-model: the criteria and exposures at a point. Section model: ply stresses and exposures at one station. 1d-fem: the envelope along the span. tidalshell: design load cases and their factors |
 | Layup derivatives | plybook: the design variables and what each one moves. Kernel: geometric derivatives `dX/dp` of the blade field (decision 0045). laminate-constitutive-model: derivatives of ply stiffness and free strain. Section model: derivatives of section quantities. 1d-fem: the chain through the span solve |
 
@@ -645,7 +655,8 @@ When work needs a capability on the other side of a line, the line does not bend
    hand-off, updates this document and `repos.toml` in the same round.
 4. **Stations stay stations.** The section model takes everything as values at one
    station; nothing gives it a span coordinate or a neighbouring station, except the
-   neighbouring sections of a GBT section that changes shape (owner, 2026-12-26).
+   neighbouring sections of a GBT section that changes shape (owner, 2026-12-26). The
+   half-wavelength of its local wall buckling check is a scanned number, not a station.
 
 ### Resolving an overlap
 

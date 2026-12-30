@@ -172,7 +172,7 @@ owns = [
   "shell and layered solid elements, links, springs and supports",
   "the 3D blade model built on the kernel's shell mesh, with laminates from plybook; its sections read with the kernel's mesh probe",
   "a mesh-level Layup for meshes that are not the kernel's",
-  "linear and nonlinear statics, buckling, mass, through-thickness stress and failure",
+  "linear and nonlinear statics, buckling (panels and whole blades), mass, through-thickness stress and failure",
   "beam section properties extracted from the shell model, as a reference",
   "verification cases the section and beam tools compare with in their tests and examples (curved, tapered, heated boxes, drop regions)",
   "optional writers, runners and readers of the external shell codes its own local checks use (Nastran, CalculiX, Abaqus), lazily loaded (G-0024)",
@@ -197,6 +197,7 @@ owns = [
   "thin-walled and solid section models, warping and GBT cross-section modes",
   "station modifiers of one section from local rates: pretwist, initial curvature, taper",
   "section terms for geometric nonlinearity and stability: second-order (Wagner), GBT geometric and Brazier terms",
+  "an optional check of local wall buckling of one section: the lowest load factor over half-wavelengths scanned as a number",
   "thermal and hygral section forces and residual ply stresses for a field given on the section",
   "section stress recovery, ply stresses, failure exposures and layup derivatives of section quantities",
   "the wall-junction rule of beam sections: each wall counts only the material really there",
@@ -206,7 +207,7 @@ owns = [
   "optional writers, runners and readers of the external section codes its own local checks use (BECAS, PreComp, SONATA, ANBA4, VABS, OpenSG), with their recorded numbers and provenance (G-0024)",
 ]
 never = [
-  "anything along the span: a span coordinate, a second station, beam elements, beam solves, buckling half-wavelengths or signature curves, solver load cases (1d-fem); two exceptions: the frozen reference beams, for tests and examples, and the neighbouring sections 1d-fem hands over for the distortion of a GBT section that changes shape",
+  "anything along the span: a span coordinate, a second station, beam elements, beam solves, buckling half-wavelengths or signature curves, solver load cases (1d-fem); three exceptions: the frozen reference beams, for tests and examples, the neighbouring sections 1d-fem hands over for the distortion of a GBT section that changes shape, and the half-wavelength scanned as a number in the check of local wall buckling of one section",
   "blade or section geometry: cutting a blade, placing plies in metres, wall curvature, the beam-axis rates or differentiating geometry along the span (implicit-geometry-kernel's section jet and cuts, read by duck typing)",
   "ply or laminate constitutive behaviour: Q, ABD, transverse shear stiffness, 3D ply stiffness and rotation, free thermal and hygral strains, failure criteria (laminate-constitutive-model)",
   "ply books or layups, or choosing a wall's laminate (plybook; it takes plybook's laminates through its laminates map, without importing it)",
@@ -224,7 +225,7 @@ package = "onedfem"
 summary = "What does the beam do? Beam finite elements for slender composite structures."
 owns = [
   "beam, bar and truss elements, from Euler-Bernoulli to geometrically exact",
-  "assembly, supports, loads; static, eigen, buckling, harmonic, transient solves",
+  "assembly, supports, loads; static, eigen, buckling (the blade as a beam, GBT buckling along a member), harmonic, transient solves",
   "rotating structures and the blade's own (centrifugally stiffened) modes",
   "ply checks along the beam, envelopes of beam responses over the solver load cases it is given, and sensitivities",
   "optional adapters to external beam programs its own local checks use, with recorded numbers and provenance (G-0024)",

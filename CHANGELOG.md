@@ -9,6 +9,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Added
 
+- The bug log has a section on loads, with four open faults in how the design loop puts bem's lift, drag and pitch moment on the shell (LDS-001 to LDS-004, issue #151). Nothing is changed yet (#152).
 - A blade whose parameters name no ribs says so when it is built: a warning names the two default ribs it was given, where they are, and how to have none. The defaults are unchanged (#123).
 - `benchmarks/beam_vs_shell/whole_blade` checks the trailing edge before it solves a blade: it prints and stores how the edge is closed (`"pinch"`, `"medial"`) and, by cut, whether the outline asks for a closing wall or a bond, beside the members the sections and the shell have. The comparison refuses a shell and a beam closed in two ways. No model and no stored result changes (#118, #119).
 - The whole-blade benchmark's shell has three options that take it nearer to the blade, each off by default: `--curved-edges` puts the mid-side nodes of quadratic elements on the blade's surface, `--mid-plane-nodes` moves the skin's nodes from its outer face to its laminates' mid-planes, and `--shear-factor laminate` uses each laminate's own transverse shear correction instead of 5/6. An offset skin on straight-edged elements makes a closed section too soft in torsion (shell-fem SO-006). The options are in a result's name and settings. Every result also stores the commit of tidalshell it was solved with, and a shell its drilling factor. The plain shell gives the same numbers; its files get new names because its source changed (#117).
@@ -101,6 +102,8 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- `docs/boundaries.md` and `repos.toml` give the section model an optional check of local wall buckling of one section, with the half-wavelength scanned as a number. 1d-fem keeps buckling of the blade as a beam, and shell-fem keeps panels and whole blades (#154).
+- Every other directory imports the names of `aero`, `export` and `loads` from the directory itself, now that no pair of them import each other (#150).
 - The load cards live in the new directory `cards` and `node_masses` in `mesh`; the old module paths stay and give the same objects (#149).
 - `model_options` and `stage_log` live in `core`; the old module paths stay and give the same objects (#148).
 - Names of bem, shell-fem, 1d-fem and anisotropic-section-model that are public there are imported from the public list, not from the files behind it (#147).
