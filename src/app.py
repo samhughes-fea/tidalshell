@@ -38,12 +38,11 @@ from .loads.cards import (
 from .mesh import ChordDirections, MaterialAxes, MaterialAxisCalculator, ShellMesh, unique_edges
 from .mesh.quality import ASPECT_GATE, QualityMetrics, aspect_warnings, quality
 from .params import ModelParams, StructureParams
-from .solvers.runner import NASTRAN_DIALECT, SolverDialect
+from .solvers import NASTRAN_DIALECT, SolverDialect
 
 if TYPE_CHECKING:
-    from .solvers.contract import SolverRegistry
+    from .solvers import ShellFemRunner, SolverRegistry
     from .solvers.shell import ShellSolver
-    from .solvers.shellfem import ShellFemRunner
 
 log = logging.getLogger(__name__)
 
@@ -272,7 +271,7 @@ def create_solver() -> ShellFemRunner:
     Nastran, MYSTRAN, CalculiX and Gmsh stay the benchmark set. They are not
     removed, and they still run from ``--solve mystran|nastran|calculix`` and
     from ``create_builder(kernel_mesh=False)``."""
-    from .solvers.shellfem import ShellFemRunner
+    from .solvers import ShellFemRunner
 
     return ShellFemRunner()
 

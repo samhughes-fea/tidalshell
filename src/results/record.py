@@ -24,11 +24,11 @@ import numpy as np
 
 from ..export.bdf import node_masses
 from ..mesh import ShellMesh
-from ..solvers.runner import CcxResult, SolverError, SolverResult
+from ..solvers import CcxResult, SolverError, SolverResult
 
 if TYPE_CHECKING:
     from ..app import BladeModel
-    from ..solvers.shellfem import ShellFemRun
+    from ..solvers import ShellFemRun
 
 SOLVER_SHELL_FEM = "shell-fem"
 SOLVER_NASTRAN = "nastran"
