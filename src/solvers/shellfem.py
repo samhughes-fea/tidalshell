@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from ..composite import ShellProperty, material_card
-from ..core import LoadCaseSource
+from ..core import LoadCaseSource, ModelOptions, options_of
 from ..loads.cards import (
     CentrifugalLoad,
     CombinedLoad,
@@ -24,7 +24,6 @@ from ..loads.cards import (
     NodalForceLoad,
     PressureLoad,
 )
-from ..model_options import ModelOptions, options_of
 from .runner import SolverError
 
 if TYPE_CHECKING:

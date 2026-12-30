@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from ..stage_log import RunHeader, StageReport
+from ..core import RunHeader, StageReport
 
 
 def write_performance_report(

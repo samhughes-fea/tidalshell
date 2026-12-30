@@ -37,9 +37,8 @@ from bem import (
 from rotor_dynamics import BladeModalModel, HubShaft, RotorResult, assemble_rotor
 
 from .aero.rotor import section_polar as section_polar
-from .core import FloatArray
+from .core import FloatArray, options_of
 from .loads.cards import SID_TRACTION, NodalForceLoad
-from .model_options import options_of
 from .results import (
     SOLVER_CALCULIX,
     SOLVER_GMSH,

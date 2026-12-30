@@ -357,6 +357,10 @@
    "kind": "type",
    "value": "NDArray[typing.Any]"
   },
+  "tidalshell.core.BEAM_ELEMENT": {
+   "kind": "constant",
+   "value": "'LinearEulerBernoulliBeamElement3D'"
+  },
   "tidalshell.core.ConstantLaw": {
    "kind": "class",
    "bases": [
@@ -370,6 +374,10 @@
    "attributes": [
     "value"
    ]
+  },
+  "tidalshell.core.DEFAULT_RUNGS": {
+   "kind": "constant",
+   "value": "{'beam_theory': 'euler_bernoulli', 'section_source': 'elastodyn_scalars', 'shell_kinematics': 'fsdt', 'loss_model': 'none', 'rotation_terms': 'none'}"
   },
   "tidalshell.core.FeatureClass": {
    "kind": "class",
@@ -407,6 +415,10 @@
    "kind": "type",
    "value": "NDArray[numpy.float64]"
   },
+  "tidalshell.core.IMPLEMENTED_RUNGS": {
+   "kind": "constant",
+   "value": "{'beam_theory': ('euler_bernoulli', 'timoshenko'), 'section_source': ('elastodyn_scalars', 'coupled_6x6'), 'shell_kinematics': ('fsdt', 'condensed_refined_zigzag'), 'loss_model': ('none', 'prandtl', 'prandtl_buhl'), 'rotation_terms': ('none', 'centrifugal', 'centrifugal_coriolis', 'added_mass')}"
+  },
   "tidalshell.core.IntArray": {
    "kind": "type",
    "value": "NDArray[numpy.int32]"
@@ -423,6 +435,14 @@
     "SHARED": "'shared'",
     "TIED": "'tied'"
    }
+  },
+  "tidalshell.core.LABELS": {
+   "kind": "constant",
+   "value": "dict of length 20, sha256 60459e4148cb"
+  },
+  "tidalshell.core.LOGGER_NAME": {
+   "kind": "constant",
+   "value": "'blade.stage'"
   },
   "tidalshell.core.LawPath": {
    "kind": "class",
@@ -451,6 +471,25 @@
     "bulk_lines": "(self) -> 'Sequence[str]'",
     "subcases": "(self) -> 'Sequence[Subcase]'"
    }
+  },
+  "tidalshell.core.ModelOptions": {
+   "kind": "class",
+   "signature": "(beam_theory: 'str' = 'euler_bernoulli', section_source: 'str' = 'elastodyn_scalars', shell_kinematics: 'str' = 'fsdt', loss_model: 'str' = 'none', rotation_terms: 'str' = 'none') -> None",
+   "members": {
+    "record": "(self) -> 'dict[str, Any]'",
+    "require_implemented": "(self) -> 'None'",
+    "require_production": "(self) -> 'None'",
+    "require_stage": "(self, stage: 'str') -> 'str'",
+    "role": "(self, stage: 'str') -> 'str'",
+    "variant_stages": "(self) -> 'tuple[str, ...]'"
+   },
+   "attributes": [
+    "beam_theory",
+    "loss_model",
+    "rotation_terms",
+    "section_source",
+    "shell_kinematics"
+   ]
   },
   "tidalshell.core.ParameterError": {
    "kind": "class",
@@ -491,6 +530,35 @@
     "pitching_moment": "(self, alpha: 'FloatArray', r: 'FloatArray') -> 'FloatArray'"
    }
   },
+  "tidalshell.core.ROLE_DEFAULT": {
+   "kind": "constant",
+   "value": "'default'"
+  },
+  "tidalshell.core.ROLE_VARIANT": {
+   "kind": "constant",
+   "value": "'variant'"
+  },
+  "tidalshell.core.RUNGS": {
+   "kind": "constant",
+   "value": "dict of length 5, sha256 5af6c2d998d3"
+  },
+  "tidalshell.core.RunHeader": {
+   "kind": "class",
+   "signature": "(python: 'str | None' = None, cpu_count: 'int | None' = None, revisions: 'Mapping[str, str]' = <factory>) -> None",
+   "attributes": [
+    "cpu_count",
+    "python",
+    "revisions"
+   ]
+  },
+  "tidalshell.core.STAGE": {
+   "kind": "constant",
+   "value": "25"
+  },
+  "tidalshell.core.STAGES": {
+   "kind": "constant",
+   "value": "('beam_theory', 'section_source', 'shell_kinematics', 'loss_model', 'rotation_terms')"
+  },
   "tidalshell.core.ScaledLaw": {
    "kind": "class",
    "bases": [
@@ -518,6 +586,54 @@
     "span": "property -> tuple[float, float]"
    }
   },
+  "tidalshell.core.StageCollector": {
+   "kind": "class",
+   "bases": [
+    "logging.Handler",
+    "logging.Filterer"
+   ],
+   "signature": "() -> 'None'",
+   "members": {
+    "emit": "(self, record: 'logging.LogRecord') -> 'None'",
+    "take": "(self) -> 'list[StageReport]'"
+   },
+   "attributes": [
+    "reports"
+   ]
+  },
+  "tidalshell.core.StagePrinter": {
+   "kind": "class",
+   "bases": [
+    "logging.Handler",
+    "logging.Filterer"
+   ],
+   "signature": "() -> 'None'",
+   "members": {
+    "emit": "(self, record: 'logging.LogRecord') -> 'None'"
+   }
+  },
+  "tidalshell.core.StageReport": {
+   "kind": "class",
+   "signature": "(package: 'str', stage: 'str', seconds: 'float', error: 'str | None', depth: 'int', started: 'float', cpu_seconds: 'float' = 0.0, measures: 'Mapping[str, int | float | str]' = <factory>) -> None",
+   "attributes": [
+    "cpu_seconds",
+    "depth",
+    "error",
+    "measures",
+    "package",
+    "seconds",
+    "stage",
+    "started"
+   ]
+  },
+  "tidalshell.core.StageSlot": {
+   "kind": "class",
+   "signature": "() -> 'None'",
+   "members": {
+    "set": "(self, name: 'str', value: 'int | float | str') -> 'None'",
+    "snapshot": "(self) -> 'Mapping[str, int | float | str]'"
+   }
+  },
   "tidalshell.core.Subcase": {
    "kind": "class",
    "signature": "(id: 'int', label: 'str', load_set: 'int') -> None",
@@ -526,6 +642,10 @@
     "label",
     "load_set"
    ]
+  },
+  "tidalshell.core.TIMOSHENKO_ELEMENT": {
+   "kind": "constant",
+   "value": "'LinearTimoshenkoBeamElement3D'"
   },
   "tidalshell.core.TableLaw": {
    "kind": "class",
@@ -562,6 +682,18 @@
     "scalar": "(self, z: 'float') -> 'float'"
    }
   },
+  "tidalshell.core.collecting": {
+   "kind": "function",
+   "signature": "() -> 'Iterator[StageCollector]'"
+  },
+  "tidalshell.core.echoing": {
+   "kind": "function",
+   "signature": "() -> 'Iterator[None]'"
+  },
+  "tidalshell.core.fold_reports": {
+   "kind": "function",
+   "signature": "(reports: 'Sequence[StageReport]') -> 'dict[str, object]'"
+  },
   "tidalshell.core.format_float": {
    "kind": "function",
    "signature": "(value: 'float', width: 'int' = 8) -> 'str'"
@@ -570,6 +702,22 @@
    "kind": "function",
    "signature": "(fields: 'Sequence[Field]') -> 'list[str]'"
   },
+  "tidalshell.core.options_of": {
+   "kind": "function",
+   "signature": "(params: 'object') -> 'ModelOptions'"
+  },
+  "tidalshell.core.production_options": {
+   "kind": "function",
+   "signature": "() -> 'ModelOptions'"
+  },
+  "tidalshell.core.report_stage": {
+   "kind": "function",
+   "signature": "(package: 'str', name: 'str', seconds: 'float', error: 'str | None', started: 'float', depth: 'int | None' = None, *, cpu_seconds: 'float' = 0.0, measures: 'Mapping[str, int | float | str] | None' = None) -> 'None'"
+  },
+  "tidalshell.core.run_header": {
+   "kind": "function",
+   "signature": "(packages: 'Mapping[str, str | Path] | None' = None) -> 'RunHeader'"
+  },
   "tidalshell.core.section_x_axis": {
    "kind": "function",
    "signature": "(path: 'SweepPath', z: 'FloatArray') -> 'FloatArray'"
@@ -577,6 +725,10 @@
   "tidalshell.core.small_card": {
    "kind": "function",
    "signature": "(fields: 'Sequence[Field]') -> 'list[str]'"
+  },
+  "tidalshell.core.stage": {
+   "kind": "function",
+   "signature": "(package: 'str', name: 'str') -> 'Iterator[StageSlot]'"
   },
   "tidalshell.core.write_lines": {
    "kind": "function",
@@ -1583,23 +1735,7 @@
    ]
   },
   "tidalshell.results.ModelOptions": {
-   "kind": "class",
-   "signature": "(beam_theory: 'str' = 'euler_bernoulli', section_source: 'str' = 'elastodyn_scalars', shell_kinematics: 'str' = 'fsdt', loss_model: 'str' = 'none', rotation_terms: 'str' = 'none') -> None",
-   "members": {
-    "record": "(self) -> 'dict[str, Any]'",
-    "require_implemented": "(self) -> 'None'",
-    "require_production": "(self) -> 'None'",
-    "require_stage": "(self, stage: 'str') -> 'str'",
-    "role": "(self, stage: 'str') -> 'str'",
-    "variant_stages": "(self) -> 'tuple[str, ...]'"
-   },
-   "attributes": [
-    "beam_theory",
-    "loss_model",
-    "rotation_terms",
-    "section_source",
-    "shell_kinematics"
-   ]
+   "same as": "tidalshell.core.ModelOptions"
   },
   "tidalshell.results.PLY_POINT_ABSENT": {
    "kind": "constant",
@@ -1780,12 +1916,10 @@
    "signature": "(mesh: 'object') -> 'str'"
   },
   "tidalshell.results.options_of": {
-   "kind": "function",
-   "signature": "(params: 'object') -> 'ModelOptions'"
+   "same as": "tidalshell.core.options_of"
   },
   "tidalshell.results.production_options": {
-   "kind": "function",
-   "signature": "() -> 'ModelOptions'"
+   "same as": "tidalshell.core.production_options"
   },
   "tidalshell.results.recover_plies": {
    "kind": "function",

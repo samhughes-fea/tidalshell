@@ -17,7 +17,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from ..model_options import ModelOptions
+from ..core import ModelOptions
 from .suite_manifest import attach_suite_mismatch
 
 

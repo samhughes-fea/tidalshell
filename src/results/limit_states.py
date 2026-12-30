@@ -40,9 +40,11 @@ from typing import Any, TypeGuard
 import numpy as np
 
 from ..composite import OrthotropicMaterial
-from ..model_options import BEAM_ELEMENT, TIMOSHENKO_ELEMENT, ModelOptions
-from ..stage_log import (
+from ..core import (
+    BEAM_ELEMENT,
     STAGE,
+    TIMOSHENKO_ELEMENT,
+    ModelOptions,
     RunHeader,
     StageCollector,
     StageReport,

@@ -14,7 +14,7 @@ from typing import Any
 
 import numpy as np
 
-from ..model_options import ModelOptions
+from ..core import ModelOptions
 
 _STACK_POSITIONS = ("bottom", "mid", "top")
 _RECOVERER = "exact+equilibrium"
