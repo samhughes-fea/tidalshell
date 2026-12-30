@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..blade.planform import BladePlanform
+from ..blade import BladePlanform
 from ..core import FeatureClass, FeatureTable, FloatArray, section_x_axis
 from .shell import ShellMesh
 

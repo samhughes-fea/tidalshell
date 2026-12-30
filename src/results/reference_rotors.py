@@ -542,7 +542,7 @@ def _coupled_6x6(
         chosen: ModelOptions,
 ) -> tuple[BeamModel, dict[str, Any]]:
     """Replace ElastoDyn scalars with ASM 6x6 sections, pretwist and taper."""
-    from ..geometry.blade import kernel_blade_from_windio, placed_twist_rad
+    from ..geometry import kernel_blade_from_windio, placed_twist_rad
     from ..io import read_windio
     from .beam_6x6 import (
         analysis_from_thin_walled,

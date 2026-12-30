@@ -12,6 +12,10 @@ moved from shell-fem). The plan that brings the blade decks, the section codes a
 OpenFAST onto it is ``docs/solver_adapters.md``.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from .contract import SolverRegistry, SolverStatus
 from .runner import (
     MYSTRAN_DIALECT,
@@ -29,6 +33,9 @@ from .runner import (
 )
 from .shellfem import ShellFemCase, ShellFemRun, ShellFemRunner, kinematics_model
 
+if TYPE_CHECKING:
+    from .shell import ShellSolver, shell_solvers
+
 __all__ = [
     "MYSTRAN_DIALECT",
     "NASTRAN_DIALECT",
@@ -41,6 +48,7 @@ __all__ = [
     "ShellFemCase",
     "ShellFemRun",
     "ShellFemRunner",
+    "ShellSolver",
     "SolverDialect",
     "SolverError",
     "SolverRegistry",
@@ -48,4 +56,14 @@ __all__ = [
     "SolverRunner",
     "SolverStatus",
     "kinematics_model",
+    "shell_solvers",
 ]
+
+
+def __getattr__(name: str) -> Any:
+    """The shell family's names, loaded on first use: it needs the suite extra."""
+    if name in ("ShellSolver", "shell_solvers"):
+        from . import shell
+
+        return getattr(shell, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from plybook import PlyGroup, PlyStack
 
-from .blade.planform import BladePlanform
+from .blade import BladePlanform
 from .composite import (
     IsotropicMaterial,
     Layup,
