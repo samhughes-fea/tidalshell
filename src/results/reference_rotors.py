@@ -157,7 +157,7 @@ def _blade_definition(root: Path, spec: dict[str, Any], blade: str, length: floa
 
 
 def _published_laminate(path: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    from ..io.windio import read_windio
+    from ..io import read_windio
 
     wind = read_windio(path)
     profiles = [
@@ -215,7 +215,7 @@ def _laminate_file(root: Path, blade: str) -> Path | None:
 
 
 def _has_layers(path: Path) -> bool:
-    from ..io.windio import read_windio
+    from ..io import read_windio
 
     return bool(read_windio(path).layers)
 
@@ -257,11 +257,10 @@ def _kernel_shell(path: Path, element_edge: float, hub_radius: float,
 
     from ..composite import LayupLibrary, OrthotropicMaterial, material_card
     from ..design_loop import distributed_forces
-    from ..geometry.blade import kernel_blade_from_windio
-    from ..geometry.kernel import KernelShellGeometry
+    from ..geometry import KernelShellGeometry, kernel_blade_from_windio
     from ..geometry.production import _structural, element_stations
-    from ..io.windio import read_windio
-    from ..reference.materials import material_from_windio
+    from ..io import read_windio
+    from ..reference import material_from_windio
     from ..solvers import kinematics_model
 
     wind = read_windio(path)
@@ -480,8 +479,8 @@ def _in_water(root: Path, spec: dict[str, Any], blade: str,
     The parked blade sits at the run's azimuth and pitch (``_AZIMUTH_DEG``,
     ``_PITCH_DEG``), in the run's fluid density and the site's gravity.
     """
-    from ..geometry.blade import kernel_blade_from_windio
-    from ..io.windio import read_windio
+    from ..geometry import kernel_blade_from_windio
+    from ..io import read_windio
 
     path = _geometry_file(root, blade)
     if path is None:
@@ -544,7 +543,7 @@ def _coupled_6x6(
 ) -> tuple[BeamModel, dict[str, Any]]:
     """Replace ElastoDyn scalars with ASM 6x6 sections, pretwist and taper."""
     from ..geometry.blade import kernel_blade_from_windio, placed_twist_rad
-    from ..io.windio import read_windio
+    from ..io import read_windio
     from .beam_6x6 import (
         analysis_from_thin_walled,
         beam_from_analyses,

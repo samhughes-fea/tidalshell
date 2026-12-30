@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 
-from ..io.private_data import blade_folder, private_data_root
+from ..io import blade_folder, private_data_root
 from .result_levels import Locator
 
 # 1d-fem tertiary CSV / archive row: SF = N,Vy,Vz; SM = T,My,Mz.

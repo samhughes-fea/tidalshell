@@ -27,7 +27,7 @@ from .factories import geometry_from_params, library_from_params
 from .geometry import KernelShellGeometry, kernel_blade_from_params, kernel_blade_from_windio
 from .geometry.comparison import comparison_shell_mesh
 from .geometry.production import mesh_from_kernel, properties_from_kernel
-from .io.windio import WindIOBlade
+from .io import WindIOBlade
 from .loads.cards import (
     SID_CENTRIFUGAL,
     SID_GRAVITY,

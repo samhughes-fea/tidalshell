@@ -207,7 +207,7 @@ _YAML_TO_FIDELITY = {
 
 def published_from_catalogue(blade: str, *, station: int = 0) -> dict[str, float]:
     """Named published terms this dump holds. Nothing is invented."""
-    from ..io.private_data import blade_folder, private_data_root
+    from ..io import blade_folder, private_data_root
     from .section_recovery import load_published
 
     out: dict[str, float] = {}
