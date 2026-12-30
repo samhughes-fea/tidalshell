@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from ..core import FloatArray
-from ..loads.wind import WindSite
+from ..loads import WindSite
 
 
 @dataclass(frozen=True)
