@@ -298,7 +298,7 @@ class CcxResult:
         if self.dat is None:
             raise SolverError(f"{self.deck.name}: no .dat output")
         try:
-            from shell_fem.simulation_runner.backends import CalculiXResultReader
+            from shell_fem import CalculiXResultReader
         except ImportError as exc:
             raise SolverError("CalculiX results are read by shell-fem, which is not installed "
                               "(pip install -e .[suite])") from exc

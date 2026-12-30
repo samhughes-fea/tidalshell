@@ -42,8 +42,7 @@ def _params(path: str | None, preset: str) -> ModelParams:
 
 
 def _hydro(model: BladeModel, use_xfoil: bool, cache: Path | None) -> HydroLoadResult:
-    from bem import ThinAerofoilCpProvider
-    from bem.xfoil import XfoilAnalysis, XfoilCache, XfoilRunner
+    from bem import ThinAerofoilCpProvider, XfoilAnalysis, XfoilCache, XfoilRunner
 
     from .aero.pipeline import HydroLoadPipeline
     from .aero.polars import AnalyticPolarSource, XfoilPolarSource

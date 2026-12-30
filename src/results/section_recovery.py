@@ -293,7 +293,7 @@ def recover_plies(
         points_per_ply: int = 3,
 ) -> list[RecoveredPly]:
     """Ply stress at wall points. ``samples`` are ``(wall_id, s, region)``."""
-    from anisotropic_section_model.thin_walled.stress_recovery import SaintVenantRecovery
+    from anisotropic_section_model.thin_walled import SaintVenantRecovery
 
     recovery = SaintVenantRecovery(analysis)
     f = np.asarray(forces, dtype=float).reshape(6)

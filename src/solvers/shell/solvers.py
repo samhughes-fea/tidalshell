@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from shell_fem.simulation_runner.backends import (
+from shell_fem import (
     AnalysisModel,
     CalculiXKernelAdapter,
     FEAKernel,
