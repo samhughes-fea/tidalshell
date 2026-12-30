@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from ..model_options import ModelOptions
+from ..core import ModelOptions
 
 ADDED_MASS_RUNG = "added_mass"
 ROTATING_RUNGS = frozenset({"centrifugal", "centrifugal_coriolis", ADDED_MASS_RUNG})

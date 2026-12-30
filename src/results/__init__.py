@@ -11,7 +11,7 @@ solver printed them, and the station-wise compliance or displacement summary
 the solver already produced.
 """
 
-from ..model_options import (
+from ..core import (
     BEAM_ELEMENT,
     DEFAULT_RUNGS,
     LABELS,

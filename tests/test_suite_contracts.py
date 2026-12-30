@@ -115,7 +115,8 @@ def _code_without_docstrings(source: str) -> str:
 
 
 def test_vendored_stage_log_matches_tidalshell() -> None:
-    expected = _code_without_docstrings((ROOT / "src" / "stage_log.py").read_text(encoding="utf-8"))
+    source = ROOT / "src" / "core" / "stage_log.py"
+    expected = _code_without_docstrings(source.read_text(encoding="utf-8"))
     for name, module_name, parts in _STAGE_LOG_CANDIDATES:
         module = importlib.import_module(module_name)
         file = getattr(module, "__file__", None)

@@ -21,9 +21,9 @@ from typing import Any
 import numpy as np
 import yaml
 
+from ..core import ModelOptions
 from ..loads.matrix import run_dlc_matrix
 from ..loads.tidal import Site
-from ..model_options import ModelOptions
 from .added_mass import (
     Buoyancy,
     StripHeavePlates,

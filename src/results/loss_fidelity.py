@@ -11,8 +11,8 @@ from typing import Any
 
 import numpy as np
 
+from ..core import RUNGS
 from ..loads.matrix import aerodynamic_load_case
-from ..model_options import RUNGS
 
 Polar = Callable[[str, float], tuple[float, float, float]]
 
