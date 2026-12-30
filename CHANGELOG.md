@@ -102,6 +102,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Changed
 
+- `docs/boundaries.md` and `repos.toml` make the geometry kernel the source of truth on all meshing: every mesher that turns geometry into a blade or section mesh, and the Gmsh comparisons that check them. The Gmsh remesh in `src/geometry/comparison.py` is listed as an overlap to move; no code moves here (#PRNUM).
 - `docs/boundaries.md` and `repos.toml` give the section model an optional check of local wall buckling of one section, with the half-wavelength scanned as a number. 1d-fem keeps buckling of the blade as a beam, and shell-fem keeps panels and whole blades (#154).
 - Every other directory imports the names of `aero`, `export` and `loads` from the directory itself, now that no pair of them import each other (#150).
 - The load cards live in the new directory `cards` and `node_masses` in `mesh`; the old module paths stay and give the same objects (#149).
