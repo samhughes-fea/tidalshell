@@ -93,6 +93,7 @@ summarised in [docs/status.md](docs/status.md).
 
 ### Fixed
 
+- A geometry kernel whose version carries a local label, such as `0.9.19+fixes.1`, is accepted as the release it patches; it stopped with a `ValueError`. A pre-release is refused with the message that names the supported releases, as pip refuses it. No result changes (GEO-001) (#158).
 - On a sealed blade under water (`hydrostatic=True`) the plate that closes the tip carries the water's pressure, as the skin does, so the pressure on the whole blade adds up to its buoyancy. Load cases of blades with a closed tip move: on the 12 m example up to 7.3 kN towards the root, 5 % of what the skin already carries that way. Flooded blades and the whole-blade benchmark don't move (#125).
 - The whole-blade benchmark's `--mid-plane-nodes` moves a web's nodes with its feet. Only the feet moved before, so on a fine mesh they were put back on the skin's outer face, and two mesh sizes were two models (RES-002). Runs without the option are unchanged (#139).
 - Results on the plate that closes the tip are labelled `tip_closure`, not `skin` (`region_of`), so failure and strain energy by region no longer count it as skin. Labels only: no stress or load changes. `docs/bug_log.md` starts here, with this fault as RES-001 (#122).

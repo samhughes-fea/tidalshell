@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import numpy as np
@@ -25,8 +26,18 @@ from ..core import PartitionedShellMesh, ShellGeometry
 KERNEL_SERIES = ((0, 9, 19), (0, 9, 20))
 
 
-def _version_tuple(text: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in text.split(".")[:3])
+#: A release number, with or without a post-release or a local label (PEP 440: ``0.9.19+fixes.1``).
+_RELEASE = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:\.post\d+)?(?:\+[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*)?")
+
+
+def _version_tuple(text: str) -> tuple[int, ...] | None:
+    """The release ``text`` is, or None for anything else, such as a pre-release.
+
+    A local label marks a patched build of that release, so it counts as the release,
+    as it does for pip's ``>=`` and ``<``.
+    """
+    match = _RELEASE.fullmatch(text)
+    return None if match is None else tuple(int(part) for part in match.groups())
 
 
 def kernel_version() -> str:
@@ -35,7 +46,8 @@ def kernel_version() -> str:
 
     version = str(igk.__version__)
     low, high = KERNEL_SERIES
-    if not low <= _version_tuple(version) < high:
+    release = _version_tuple(version)
+    if release is None or not low <= release < high:
         raise ImportError(
             f"implicit-geometry-kernel {version} is installed; tidalshell needs "
             f">= {'.'.join(map(str, low))}, < {'.'.join(map(str, high))} "
