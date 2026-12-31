@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 
 import numpy as np
@@ -10,7 +11,7 @@ import pytest
 
 from tidalshell.app import create_kernel_geometry
 from tidalshell.core.interfaces import PartitionedShellMesh, ShellGeometry
-from tidalshell.geometry import KernelShellGeometry, geos_ready, kernel_version
+from tidalshell.geometry import KERNEL_SERIES, KernelShellGeometry, geos_ready, kernel_version
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 
@@ -28,9 +29,32 @@ def test_only_the_adapter_imports_the_kernel() -> None:
 
 
 def test_kernel_version_is_in_the_supported_series() -> None:
-    major, minor, patch = (int(x) for x in kernel_version().split(".")[:3])
+    major, minor, patch = (int(x) for x in kernel_version().split("+")[0].split("."))
     assert (0, 9, 2) <= (major, minor, patch) < (0, 10, 0)
     assert geos_ready()
+
+
+def _series_version(end: int, step: int = 0) -> str:
+    major, minor, patch = KERNEL_SERIES[end]
+    return f"{major}.{minor}.{patch + step}"
+
+
+@pytest.mark.parametrize("label", ["", ".post1", "+fixes.1", "+g1a2b3c4", "+2"])
+def test_a_patched_build_of_a_supported_kernel_is_accepted(
+        monkeypatch: pytest.MonkeyPatch, label: str) -> None:
+    version = _series_version(0) + label
+    monkeypatch.setattr("implicit_geometry_kernel.__version__", version)
+    assert kernel_version() == version  # the label stays in what is reported
+
+
+@pytest.mark.parametrize("version", [
+    _series_version(0, -1) + "+fixes.1", _series_version(1), _series_version(1) + "+fixes.1",
+    _series_version(1) + "rc1", _series_version(0) + ".dev1", _series_version(0) + "+", "unknown"])
+def test_any_other_kernel_is_refused_by_name(
+        monkeypatch: pytest.MonkeyPatch, version: str) -> None:
+    monkeypatch.setattr("implicit_geometry_kernel.__version__", version)
+    with pytest.raises(ImportError, match=re.escape(f"implicit-geometry-kernel {version} is")):
+        kernel_version()
 
 
 def _blade() -> object:
